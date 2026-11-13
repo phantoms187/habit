@@ -1,0 +1,39 @@
+import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { renderWithTheme } from "../../test-utils";
+import Dashboard from "./Dashboard";
+import * as api from "../../api/client";
+
+jest.mock("../../api/client");
+
+const payload = {
+  id: 1,
+  date: "2026-11-13",
+  todos: [{ id: 10, title: "Make tea", completed: false, position: 0 }],
+  schedule_items: [{ id: 20, title: "Walk", starts_at: "08:00", ends_at: "08:30" }],
+  notes: [{ id: 30, title: "Intention", body: "Go slowly.", updated_at: "2026-11-13T12:00:00Z" }]
+};
+
+describe("Dashboard", () => {
+  beforeEach(() => {
+    api.fetchDay.mockResolvedValue(payload);
+    api.createTodo.mockResolvedValue({});
+  });
+
+  it("loads the day and can add a todo", async () => {
+    const user = userEvent.setup();
+    renderWithTheme(<Dashboard />);
+
+    expect(await screen.findByText("Make tea")).toBeInTheDocument();
+    expect(screen.getByText("Walk")).toBeInTheDocument();
+    expect(screen.getByText("Go slowly.")).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText("New todo"), "Write");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    await waitFor(() => {
+      expect(api.createTodo).toHaveBeenCalled();
+      expect(api.fetchDay.mock.calls.length).toBeGreaterThan(1);
+    });
+  });
+});

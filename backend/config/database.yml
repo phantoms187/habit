@@ -1,0 +1,22 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: <%= ENV.fetch("DB_HOST", "/tmp") %>
+  port: <%= ENV.fetch("DB_PORT", 5432) %>
+  username: <%= ENV.fetch("DB_USERNAME", "trip") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "") %>
+
+development:
+  <<: *default
+  database: habit_development
+
+test:
+  <<: *default
+  database: habit_test
+
+production:
+  <<: *default
+  database: habit_production
+  username: habit
+  password: <%= ENV["HABIT_DATABASE_PASSWORD"] %>

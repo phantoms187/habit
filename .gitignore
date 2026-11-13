@@ -1,0 +1,33 @@
+# Dependencies
+node_modules
+frontend/node_modules
+backend/vendor/bundle/
+
+# Build
+frontend/dist/
+frontend/storybook-static/
+backend/tmp/
+backend/log/
+backend/storage/
+backend/.bundle
+
+# Secrets and env
+.env
+.env.*
+backend/config/master.key
+backend/config/credentials/*.key
+
+# Test / coverage
+coverage/
+frontend/coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local postgres / scripts
+tmp-*.sh
+*.log

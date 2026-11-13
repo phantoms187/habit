@@ -1,0 +1,56 @@
+const API_BASE = "/api/v1";
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+    ...options
+  });
+
+  if (response.status === 204) {
+    return null;
+  }
+
+  const data = await response.json();
+  if (!response.ok) {
+    const message = Array.isArray(data.error) ? data.error.join(", ") : data.error;
+    throw new Error(message || "Request failed");
+  }
+
+  return data;
+}
+
+export const fetchDay = (date) => request(`/days/${date}`);
+
+export const createTodo = (date, todo) =>
+  request("/todos", { method: "POST", body: JSON.stringify({ date, todo }) });
+
+export const updateTodo = (id, todo) =>
+  request(`/todos/${id}`, { method: "PATCH", body: JSON.stringify({ todo }) });
+
+export const deleteTodo = (id) => request(`/todos/${id}`, { method: "DELETE" });
+
+export const createScheduleItem = (date, schedule_item) =>
+  request("/schedule_items", {
+    method: "POST",
+    body: JSON.stringify({ date, schedule_item })
+  });
+
+export const updateScheduleItem = (id, schedule_item) =>
+  request(`/schedule_items/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ schedule_item })
+  });
+
+export const deleteScheduleItem = (id) =>
+  request(`/schedule_items/${id}`, { method: "DELETE" });
+
+export const createNote = (date, note) =>
+  request("/notes", { method: "POST", body: JSON.stringify({ date, note }) });
+
+export const updateNote = (id, note) =>
+  request(`/notes/${id}`, { method: "PATCH", body: JSON.stringify({ note }) });
+
+export const deleteNote = (id) => request(`/notes/${id}`, { method: "DELETE" });

@@ -1,0 +1,69 @@
+# Grove
+
+A daily habit tracker with a React frontend, a Rails API, and PostgreSQL. Each day has a todo list, a schedule, and notes. The UI uses an earthy palette centered on dark forest green.
+
+## Project layout
+
+- `backend/` — Rails 8 API
+- `frontend/` — React + Vite, styled-components, Jest, and Storybook
+- `scripts/` — helpers for WSL Postgres, Rails, and the frontend
+
+Every frontend component lives in its own folder with:
+
+- the component
+- a styled-components file
+- a Jest test
+- a Storybook story
+
+## Prerequisites
+
+This app is set up to run in Ubuntu on WSL, which already has Ruby, Rails, Node, and PostgreSQL on this machine.
+
+- Ruby 3.2 and Rails 8.1
+- PostgreSQL 12+
+- Node 18+ (Node 21 works)
+
+Start the local Postgres cluster before Rails:
+
+```bash
+export PATH="/usr/lib/postgresql/12/bin:$PATH"
+pg_ctl -D "$HOME/pgdata" -l "$HOME/pg.log" start
+```
+
+If you use a normal Postgres install, set `DB_HOST=localhost` (and username/password as needed).
+
+## Backend
+
+```bash
+cd backend
+bundle install
+bundle exec rails db:prepare
+bundle exec rails db:seed
+bundle exec rails server -b 0.0.0.0 -p 3000
+```
+
+API examples:
+
+- `GET /api/v1/days/2026-11-13`
+- `POST /api/v1/todos` with `{ "date": "2026-11-13", "todo": { "title": "Walk" } }`
+- `POST /api/v1/schedule_items` with `{ "date": "...", "schedule_item": { "title": "Deep work", "starts_at": "09:00", "ends_at": "11:30" } }`
+- `POST /api/v1/notes` with `{ "date": "...", "note": { "title": "Intention", "body": "..." } }`
+
+## Frontend
+
+From WSL, install packages (this avoids Windows filesystem issues with native modules):
+
+```bash
+python3 scripts/install_frontend.py
+cd frontend
+npm run dev
+```
+
+The Vite dev server runs at `http://127.0.0.1:5173` and proxies `/api` to Rails on port 3000.
+
+```bash
+npm test
+npm run storybook
+```
+
+Storybook runs at `http://localhost:6006`.
