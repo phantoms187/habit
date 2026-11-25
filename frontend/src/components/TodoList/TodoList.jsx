@@ -72,6 +72,9 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
             placeholder="Write a letter, stretch, cook"
             tabIndex={adding ? 0 : -1}
           />
+          <Button type="submit" variant="icon" aria-label="Save todo" tabIndex={adding ? 0 : -1}>
+            ✓
+          </Button>
         </Control>
       </FadeForm>
     </Card>

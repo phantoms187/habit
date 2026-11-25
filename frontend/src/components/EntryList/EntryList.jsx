@@ -74,6 +74,14 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
             placeholder={placeholder}
             tabIndex={adding ? 0 : -1}
           />
+          <Button
+            type="submit"
+            variant="icon"
+            aria-label={`Save ${fieldLabel}`}
+            tabIndex={adding ? 0 : -1}
+          >
+            ✓
+          </Button>
         </Control>
       </FadeForm>
     </Card>

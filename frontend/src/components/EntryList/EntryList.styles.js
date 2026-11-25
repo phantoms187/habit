@@ -39,6 +39,10 @@ export const Control = styled.div`
     width: 0;
     max-width: 100%;
   }
+
+  button {
+    flex-shrink: 0;
+  }
 `;
 
 export const Row = styled.div`
