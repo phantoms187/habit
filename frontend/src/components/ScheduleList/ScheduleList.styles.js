@@ -157,42 +157,52 @@ const categoryDeepFill = (name, customColor) => {
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
 
-export const Entries = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin: 0.75rem 0 0.75rem 0.35rem;
+/** Classic day calendar: hour rail + half-hour grid lane. */
+export const DayGrid = styled.div`
+  --slot-h: 2.35rem;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  margin: 0.65rem 0 0.75rem;
   position: relative;
 `;
 
-/** One half-hour division between wake and bed. */
-export const Slot = styled.div`
+export const HourRail = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  /* Even half-hour beat wake→bed (empty :30 rows stay as rhythm spacers). */
-  min-height: ${({ $emptyHalf }) => ($emptyHalf ? "1.15rem" : "2.35rem")};
-  /* Subtle whole-hour separator */
-  ${({ $hourMark, theme }) =>
-    $hourMark
-      ? `
-    margin-top: 0.2rem;
-    padding-top: 0.2rem;
-    border-top: 1px solid color-mix(in srgb, ${theme.colors.bark} 20%, transparent);
-  `
-      : ""}
+  position: relative;
+  z-index: 2;
+`;
+
+export const GridLane = styled.div`
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid
+    ${({ theme }) => `color-mix(in srgb, ${theme.colors.bark} 28%, transparent)`};
+`;
+
+export const GridRow = styled.div`
+  box-sizing: border-box;
+  height: var(--slot-h);
+  border-top: 1px solid
+    ${({ $hourMark, theme }) =>
+      $hourMark
+        ? `color-mix(in srgb, ${theme.colors.bark} 32%, transparent)`
+        : `color-mix(in srgb, ${theme.colors.bark} 12%, transparent)`};
 `;
 
 export const SlotTime = styled.div`
+  box-sizing: border-box;
+  height: var(--slot-h);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0 0.45rem 0 0;
   color: ${({ theme }) => theme.colors.bark};
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
   opacity: 0.85;
-  position: relative;
-  z-index: 2;
+  transform: translateY(-0.35em);
 `;
 
 export const BoundsPrompt = styled.p`
@@ -203,59 +213,44 @@ export const BoundsPrompt = styled.p`
   font-style: italic;
 `;
 
-export const SlotEntries = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  margin-left: 0.35rem;
-`;
-
-/**
- * Waterfall oval on a half-hour line.
- * Cascades LEFT→RIGHT down the day (no vertical stack overlap).
- * Width scales with event duration (longer → wider).
- */
+/** Full-width block spanning start→end on the day grid. */
 export const Entry = styled.div`
-  --cascade-indent: ${({ $cascade }) =>
-    `${Math.min(($cascade || 0) * 0.72, 4.2)}rem`};
-  --duration-width: ${({ $durationMin }) => {
-    const mins = Math.max(15, $durationMin || 30);
-    /* ~42% at 30m → ~78% at 2h → cap ~92% */
-    const pct = Math.min(92, 28 + (mins / 30) * 14);
-    return `${pct}%`;
-  }};
-  position: relative;
-  z-index: ${({ $open, $cascade }) => ($open ? 50 : 6 + ($cascade || 0))};
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.45rem;
+  position: absolute;
+  left: 0.35rem;
+  right: 0.2rem;
+  top: ${({ $top }) => $top};
+  height: ${({ $height }) => $height};
+  z-index: ${({ $open }) => ($open ? 40 : 8)};
   box-sizing: border-box;
-  min-width: 7.5rem;
-  max-width: calc(100% - var(--cascade-indent));
-  width: min(var(--duration-width), calc(100% - var(--cascade-indent)));
-  margin: 0 0 0 var(--cascade-indent);
-  padding: 0.55rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 0.25rem 0.45rem;
+  min-height: 1.35rem;
+  margin: 0;
+  padding: 0.28rem 0.55rem;
+  overflow: hidden;
   border: 1px solid
     ${({ $category, $color, theme }) =>
       $category
         ? colorBorder(categoryDeepFill($category, $color), theme)
         : theme.colors.parchment};
-  border-radius: 999px;
+  border-radius: ${({ theme }) => theme.radii.md};
   box-shadow: ${({ theme }) => theme.shadows.soft};
   color: ${({ $category, $color, theme }) =>
     $category
       ? categoryInk($category, categoryFill($category, $color), theme)
       : theme.colors.forest};
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   background: ${({ $category, $color }) => {
     if (!$category) {
-      return "linear-gradient(135deg, #E8DCC8 0%, #DECDB8 100%)";
+      return "linear-gradient(180deg, #E8DCC8 0%, #DECDB8 100%)";
     }
     const fill = categoryFill($category, $color);
     const deep = categoryDeepFill($category, $color);
-    return `linear-gradient(135deg, ${fill} 0%, ${deep} 100%)`;
+    return `linear-gradient(180deg, ${fill} 0%, ${deep} 100%)`;
   }};
 `;
 
@@ -263,50 +258,44 @@ export const EntryTime = styled.button`
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  align-self: center;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 13px;
-  font-weight: inherit;
-  line-height: inherit;
-  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
-  opacity: 0.92;
+  opacity: 0.9;
   cursor: pointer;
 `;
 
 export const TitleToggle = styled.button`
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
+  align-items: flex-start;
   margin: 0;
-  padding: 0.1rem 0.35rem;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
   font-weight: inherit;
-  line-height: 1.35;
-  text-align: center;
+  line-height: 1.25;
+  text-align: left;
   white-space: normal;
-  overflow: visible;
+  overflow: hidden;
   overflow-wrap: anywhere;
   cursor: pointer;
 `;
 
 export const Popover = styled.div`
   position: absolute;
-  top: calc(100% + 0.35rem);
+  top: calc(100% + 0.25rem);
   left: 0;
-  z-index: 30;
+  z-index: 50;
   width: min(18rem, 70vw);
   padding: 0.75rem 0.85rem;
   border: 1px solid ${({ theme }) => theme.colors.parchment};

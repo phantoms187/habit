@@ -14,8 +14,8 @@ import {
   ColorPicker,
   CustomCategoryRow,
   BoundsPrompt,
+  DayGrid,
   Empty,
-  Entries,
   Entry,
   EntryTime,
   EventDescription,
@@ -24,16 +24,20 @@ import {
   TitleField,
   TitleRow,
   TimeRow,
+  GridLane,
+  GridRow,
+  HourRail,
   Marker,
   MiniActions,
   Panel,
   Popover,
-  Slot,
-  SlotEntries,
   SlotTime,
   TitleToggle,
   Timeline
 } from "./ScheduleList.styles";
+
+/** Half-hour row height — keep in sync with DayGrid --slot-h. */
+const SLOT_REM = 2.35;
 
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
@@ -128,45 +132,6 @@ export const eventWithinBounds = (startsAt, endsAt, wakeAt, bedAt) => {
   if (end == null) return false;
   if (end < start) end += DAY_MINUTES;
   return end >= start && end <= endBound;
-};
-
-const buildSlotRows = (items, wakeAt, bedAt) => {
-  const slots = halfHourSlots(wakeAt, bedAt);
-  const wake = parseMinutes(wakeAt);
-  const bed = parseMinutes(bedAt);
-  const end = wake != null && bed != null ? (bed <= wake ? bed + DAY_MINUTES : bed) : null;
-
-  const rows = slots.map((time) => ({
-    time,
-    at: timelineMinutes(time, wakeAt),
-    items: []
-  }));
-
-  const leftover = [];
-  items.forEach((item) => {
-    const start = timelineMinutes(item.starts_at, wakeAt);
-    if (start == null || end == null || wake == null) {
-      leftover.push(item);
-      return;
-    }
-    if (start <= wake || start >= end) {
-      leftover.push(item);
-      return;
-    }
-    // Prefer exact tick; else the open half-hour window [slot, slot+30).
-    let row =
-      rows.find((r) => r.at === start) ||
-      rows.find((r) => start >= r.at && start < r.at + 30);
-    if (!row && rows.length) {
-      // Between wake and first tick → first; otherwise nearest earlier tick.
-      row = rows.reduce((best, r) => (r.at <= start && (!best || r.at > best.at) ? r : best), null);
-      if (!row) row = rows[0];
-    }
-    if (row) row.items.push(item);
-    else leftover.push(item);
-  });
-
-  return { rows, leftover };
 };
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
@@ -329,47 +294,44 @@ const ScheduleList = ({
     return "";
   };
 
-  const { rows: slotRows, leftover } = buildSlotRows(items, wakeAt, bedAt);
+  const slots = halfHourSlots(wakeAt, bedAt);
+  const gridOrigin = slots.length ? timelineMinutes(slots[0], wakeAt) : null;
+  const gridEnd =
+    slots.length && gridOrigin != null ? gridOrigin + slots.length * 30 : null;
 
-  const cascadeIndex = (() => {
-    const map = new Map();
-    let i = 0;
-    slotRows.forEach((row) => {
-      row.items.forEach((item) => {
-        map.set(item.id, i);
-        i += 1;
-      });
-    });
-    leftover.forEach((item) => {
-      map.set(item.id, i);
-      i += 1;
-    });
-    return map;
-  })();
-
-  const durationMinutes = (item) => {
+  const blockGeometry = (item) => {
+    if (gridOrigin == null || gridEnd == null) return null;
     const start = timelineMinutes(item.starts_at, wakeAt);
-    if (start == null) return 30;
-    if (!item.ends_at) return 30;
-    let end = timelineMinutes(item.ends_at, wakeAt);
-    if (end == null) return 30;
+    if (start == null) return null;
+    let end = item.ends_at ? timelineMinutes(item.ends_at, wakeAt) : start + 30;
+    if (end == null) end = start + 30;
     if (end < start) end += DAY_MINUTES;
-    return Math.max(15, end - start);
+    if (end <= start) end = start + 30;
+    const clampedStart = Math.max(start, gridOrigin);
+    const clampedEnd = Math.min(end, gridEnd);
+    if (clampedEnd <= gridOrigin || clampedStart >= gridEnd) return null;
+    const topMin = Math.max(0, clampedStart - gridOrigin);
+    const heightMin = Math.max(15, clampedEnd - clampedStart);
+    return {
+      top: `${(topMin / 30) * SLOT_REM}rem`,
+      height: `${(heightMin / 30) * SLOT_REM}rem`
+    };
   };
 
   const renderEntry = (item) => {
+    const geo = blockGeometry(item);
+    if (!geo) return null;
     const timeLabel = item.ends_at
       ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
       : formatClock(item.starts_at);
     const open = openId === item.id;
     const tint = entryTint(item);
-    const cascade = cascadeIndex.get(item.id) || 0;
     return (
       <Entry
         key={item.id}
         $open={open}
-        $cascade={cascade}
-        $durationMin={durationMinutes(item)}
+        $top={geo.top}
+        $height={geo.height}
         $category={item.category || ""}
         $color={tint}
         ref={open ? openEntryRef : null}
@@ -429,28 +391,21 @@ const ScheduleList = ({
             <Empty>Nothing scheduled yet.</Empty>
           </Panel>
         ) : (
-          <Entries aria-label="Half-hour schedule">
-            {slotRows.map((row) => {
-              const hourMark = isHourLabel(row.time);
-              const showHourLabel =
-                hourMark && !hourLabelBlockedByEvents(row.time, items, wakeAt);
-              const emptyHalf = !showHourLabel && row.items.length === 0;
-              return (
-                <Slot
-                  key={row.time}
-                  $emptyHalf={emptyHalf}
-                  $hourMark={hourMark}
-                  data-slot={row.time}
-                >
-                  {showHourLabel ? <SlotTime>{formatHourLabel(row.time)}</SlotTime> : null}
-                  {row.items.length ? (
-                    <SlotEntries>{row.items.map(renderEntry)}</SlotEntries>
-                  ) : null}
-                </Slot>
-              );
-            })}
-            {leftover.length ? <SlotEntries>{leftover.map(renderEntry)}</SlotEntries> : null}
-          </Entries>
+          <DayGrid aria-label="Half-hour schedule">
+            <HourRail>
+              {slots.map((time) => (
+                <SlotTime key={`label-${time}`}>
+                  {isHourLabel(time) ? formatHourLabel(time) : null}
+                </SlotTime>
+              ))}
+            </HourRail>
+            <GridLane>
+              {slots.map((time) => (
+                <GridRow key={`row-${time}`} $hourMark={isHourLabel(time)} data-slot={time} />
+              ))}
+              {items.map(renderEntry)}
+            </GridLane>
+          </DayGrid>
         )}
         <Marker>
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
