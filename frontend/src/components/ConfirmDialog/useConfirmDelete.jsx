@@ -26,7 +26,9 @@ export const useConfirmDelete = () => {
     <ConfirmDialog
       open={Boolean(pending)}
       title="Are you sure?"
-      message={pending?.label ? `Delete “${pending.label}”?` : "This can’t be undone."}
+      message={
+        pending?.label ? `Delete "${pending.label}"?` : "This can't be undone."
+      }
       onConfirm={confirm}
       onCancel={close}
     />
