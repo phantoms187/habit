@@ -257,7 +257,8 @@ export const CategoryOption = styled.button`
     filter 0.15s ease,
     box-shadow 0.15s ease,
     transform 0.15s ease;
-  filter: ${({ $active }) => ($active ? "brightness(0.96)" : "none")};
+  /* Selected keeps brightness-lift look at rest (don't darken back). */
+  filter: ${({ $active }) => ($active ? "brightness(1.08)" : "none")};
   box-shadow: none;
 
   &:hover {
