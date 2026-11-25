@@ -20,7 +20,7 @@ module Api
       private
 
       def schedule_item_params
-        params.require(:schedule_item).permit(:title, :starts_at, :ends_at, :category)
+        params.require(:schedule_item).permit(:title, :starts_at, :ends_at, :category, :category_color)
       end
     end
   end

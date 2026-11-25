@@ -53,6 +53,16 @@ const emptyEvent = {
   customOpen: false
 };
 
+const formSnapshot = (form) =>
+  JSON.stringify({
+    eventTitle: form.eventTitle.trim(),
+    eventStart: form.eventStart || "",
+    eventEnd: form.eventEnd || "",
+    eventDescription: form.eventDescription.trim(),
+    category: form.customOpen ? form.customCategory.trim() : form.category || "",
+    customOpen: Boolean(form.customOpen)
+  });
+
 const ScheduleList = ({
   items,
   onAdd,
@@ -64,10 +74,12 @@ const ScheduleList = ({
   onBedChange = () => {}
 }) => {
   const [eventForm, setEventForm] = useState(emptyEvent);
+  const [formBaseline, setFormBaseline] = useState(() => formSnapshot(emptyEvent));
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
+  const formDirty = formSnapshot(eventForm) !== formBaseline;
 
   useEffect(() => {
     if (openId == null) return undefined;
@@ -108,9 +120,7 @@ const ScheduleList = ({
 
   const startEdit = (item) => {
     const isPreset = PRESET_CATEGORIES.includes(item.category);
-    setEditingId(item.id);
-    setOpenId(null);
-    setEventForm({
+    const nextForm = {
       eventTitle: item.title || "",
       eventStart: item.starts_at || "",
       eventEnd: item.ends_at || "",
@@ -118,7 +128,11 @@ const ScheduleList = ({
       category: isPreset ? item.category : "",
       customCategory: isPreset || !item.category ? "" : item.category,
       customOpen: Boolean(item.category && !isPreset)
-    });
+    };
+    setEditingId(item.id);
+    setOpenId(null);
+    setEventForm(nextForm);
+    setFormBaseline(formSnapshot(nextForm));
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       formRef.current?.querySelector("#event-title")?.focus();
@@ -142,6 +156,7 @@ const ScheduleList = ({
       onAdd(payload);
     }
     setEventForm(emptyEvent);
+    setFormBaseline(formSnapshot(emptyEvent));
   };
 
   return (
@@ -227,7 +242,9 @@ const ScheduleList = ({
               onChange={handleChange}
               placeholder="Walk, cook, rest"
             />
-            <Button type="submit">{editingId != null ? "Save" : "Add event"}</Button>
+            <Button type="submit" dirty={formDirty}>
+              {editingId != null ? "Save" : "Add event"}
+            </Button>
           </TitleRow>
         </TitleField>
         <TimeRow>
