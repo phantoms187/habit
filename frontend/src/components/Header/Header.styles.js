@@ -2,7 +2,8 @@ import styled from "styled-components";
 
 export const Bar = styled.header`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Center column is half the header width for date nav */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr);
   align-items: center;
   gap: 1rem;
   padding: 1.25rem 1.75rem;
@@ -23,9 +24,8 @@ export const Brand = styled.div`
 `;
 
 export const NavSlot = styled.div`
-  justify-self: center;
-  width: 50vw;
-  max-width: 50%;
+  justify-self: stretch;
+  width: 100%;
   min-width: 0;
 `;
 
