@@ -17,6 +17,7 @@ import {
   deleteTodo,
   fetchDay,
   updateDay,
+  updateScheduleItem,
   updateTodo
 } from "../../api/client";
 import {
@@ -139,6 +140,7 @@ const Dashboard = () => {
             onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
             onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
             onAdd={(item) => run(() => createScheduleItem(date, item))}
+            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
         </ScheduleSlot>

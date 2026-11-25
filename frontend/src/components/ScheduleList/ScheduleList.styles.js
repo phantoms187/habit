@@ -168,8 +168,12 @@ export const Popover = styled.div`
   white-space: normal;
 `;
 
-export const MiniRemove = styled.div`
+export const MiniActions = styled.div`
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: auto;
 
   button,
   button:hover:not(:disabled) {
@@ -181,8 +185,73 @@ export const MiniRemove = styled.div`
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     line-height: 1;
     color: ${({ theme }) => theme.colors.bark};
+  }
+`;
+
+export const CategoryField = styled.div`
+  display: grid;
+  gap: 0.45rem;
+`;
+
+export const CategoryOptions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+`;
+
+const CATEGORY_PASTELS = {
+  work: "#F7D6E8",
+  dogs: "#FDE0C8",
+  music: "#FDE0C8",
+  health: "#F8F0C4",
+  growth: "#D8F0D4"
+};
+
+const categoryFill = (name) => CATEGORY_PASTELS[name] || "#E8DCC8";
+
+export const CategoryOption = styled.button`
+  margin: 0;
+  padding: 0.28rem 0.7rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ $category }) => categoryFill($category)};
+  color: ${({ theme }) => theme.colors.bark};
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  filter: ${({ $active }) => ($active ? "brightness(0.96)" : "none")};
+
+  &:hover {
+    filter: brightness(0.97);
+  }
+`;
+
+export const CategoryTag = styled.span`
+  flex-shrink: 0;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ $category }) => categoryFill($category)};
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+`;
+
+export const CustomCategoryRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
   }
 `;
