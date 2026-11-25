@@ -164,13 +164,6 @@ const contrastRatio = (l1, l2) => {
 /* Bark when contrast ≥ 3:1; light gray chrome when fill is too dark. */
 const GRAY_CHROME = "#C4C4C4";
 const DARK_GRAY = "#4A4A4A";
-const categoryChrome = (fill, bark) => {
-  const barkHex = bark || "#6F4E37";
-  if (contrastRatio(relativeLuminance(fill), relativeLuminance(barkHex)) >= 3) {
-    return barkHex;
-  }
-  return GRAY_CHROME;
-};
 
 /* Near-neutral fills (e.g. default custom #D6D6D6) read as gray tint. */
 const isGrayishFill = (hex) => {
@@ -186,13 +179,20 @@ const isGrayishFill = (hex) => {
   return s < 0.12;
 };
 
-/* Entry time/title: forest normally; dark gray on gray-chrome or grayish fills. */
-const entryInk = (fill, bark, forest) => {
-  if (categoryChrome(fill, bark) === GRAY_CHROME || isGrayishFill(fill)) {
-    return DARK_GRAY;
-  }
-  return forest;
+const needsGrayChrome = (fill, bark) => {
+  const barkHex = bark || "#6F4E37";
+  return (
+    isGrayishFill(fill) ||
+    contrastRatio(relativeLuminance(fill), relativeLuminance(barkHex)) < 3
+  );
 };
+
+const categoryChrome = (fill, bark) =>
+  needsGrayChrome(fill, bark) ? GRAY_CHROME : bark || "#6F4E37";
+
+/* Entry time/title: forest normally; dark gray on gray-tint rows. */
+const entryInk = (fill, bark, forest) =>
+  needsGrayChrome(fill, bark) ? DARK_GRAY : forest;
 
 export const Entry = styled.div`
   position: relative;
@@ -203,6 +203,14 @@ export const Entry = styled.div`
   min-width: 0;
   margin: 0 -0.35rem;
   padding: 0.28rem 0.35rem;
+  border: ${({ $category, $color, theme }) => {
+    if (!$category) return "0";
+    const fill = categoryFill($category, $color);
+    /* Gray-tint: light contrast gray outline around time/title — not dark gray. */
+    return needsGrayChrome(fill, theme.colors.bark)
+      ? `1px solid ${GRAY_CHROME}`
+      : "0";
+  }};
   border-radius: ${({ theme }) => theme.radii.sm};
   color: ${({ $category, $color, theme }) =>
     $category
@@ -344,14 +352,18 @@ export const CategoryOption = styled.button`
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
-  /* Fill stays category color; bark → gray chrome when fill is too dark. */
+  /* Gray-tint: light #C4C4C4 outline; label dark gray. Else bark / luminance chrome. */
   border: 1px solid
     ${({ $category, $color, theme }) =>
       categoryChrome(categoryFill($category, $color), theme.colors.bark)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
-  color: ${({ $category, $color, theme }) =>
-    categoryChrome(categoryFill($category, $color), theme.colors.bark)};
+  color: ${({ $category, $color, theme }) => {
+    const fill = categoryFill($category, $color);
+    return needsGrayChrome(fill, theme.colors.bark)
+      ? DARK_GRAY
+      : theme.colors.bark;
+  }};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;

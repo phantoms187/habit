@@ -8,6 +8,6 @@ Schedule category chips in `ScheduleList` — leave as-is for now; later pull in
 - Unselected: bark (`theme.colors.bark`) 1px border + bark text; if fill vs bark contrast < 3:1, use gray chrome `#C4C4C4` (presets + custom)
 - Selected: brightness lift (`brightness(1.08)`) + thicker pastel border (`3px solid` fill color)
 - Custom categories: color picker (default `#D6D6D6`) for fill + row tint; tag chrome same bark/gray rule as presets
-- Categorized rows: deep-fill gradient tint (~60% → 60/40 → clear); gray-chrome or grayish fills use dark gray `#4A4A4A` for entry time/title (tag outline stays gray chrome when contrast requires it)
+- Categorized rows: deep-fill gradient tint (~60% → 60/40 → clear); gray-tint / low-contrast fills use dark gray `#4A4A4A` for time/title (+ tag label) and light contrast-gray `#C4C4C4` outline around the entry (not darker)
 
 Source: `frontend/src/components/ScheduleList/ScheduleList.styles.js` (`CategoryOption`, `CategoryTag`, `Entry`).
