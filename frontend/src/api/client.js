@@ -57,3 +57,8 @@ export const updateNote = (id, note) =>
   request(`/notes/${id}`, { method: "PATCH", body: JSON.stringify({ note }) });
 
 export const deleteNote = (id) => request(`/notes/${id}`, { method: "DELETE" });
+
+export const createFocusItem = (date, focus_item) =>
+  request("/focus_items", { method: "POST", body: JSON.stringify({ date, focus_item }) });
+
+export const deleteFocusItem = (id) => request(`/focus_items/${id}`, { method: "DELETE" });
