@@ -110,6 +110,17 @@ export const Entries = styled.div`
   margin: 0.75rem 0 0.75rem 1rem;
 `;
 
+/* Deeper cousins of chip pastels — entry row tint only. */
+const CATEGORY_DEEP_FILLS = {
+  work: "#D992B0",
+  dogs: "#E0AE78",
+  music: "#E0AE78",
+  health: "#D4C86A",
+  growth: "#8FC48A"
+};
+
+const categoryDeepFill = (name) => CATEGORY_DEEP_FILLS[name] || "#C4B090";
+
 export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
@@ -117,10 +128,25 @@ export const Entry = styled.div`
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
+  margin: 0 -0.35rem;
+  padding: 0.28rem 0.35rem;
+  border-radius: ${({ theme }) => theme.radii.sm};
   color: ${({ theme }) => theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
+  /* Deep category fill @ ~60% left → quick fade to 60/40 blend with paper, then clear. */
+  background: ${({ $category, theme }) => {
+    if (!$category) return "transparent";
+    const deep = categoryDeepFill($category);
+    const paper = theme.colors.white;
+    return `linear-gradient(
+      90deg,
+      color-mix(in srgb, ${deep} 60%, transparent) 0%,
+      color-mix(in srgb, ${deep} 60%, ${paper} 40%) 32%,
+      transparent 58%
+    )`;
+  }};
 `;
 
 export const EntryTime = styled.button`

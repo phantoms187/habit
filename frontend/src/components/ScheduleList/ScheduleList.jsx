@@ -165,6 +165,7 @@ const ScheduleList = ({
                 <Entry
                   key={item.id}
                   $open={open}
+                  $category={item.category || ""}
                   ref={open ? openEntryRef : null}
                 >
                   <Square aria-hidden="true" />
