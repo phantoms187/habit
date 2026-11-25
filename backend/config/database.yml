@@ -20,3 +20,4 @@ production:
   database: habit_production
   username: habit
   password: <%= ENV["HABIT_DATABASE_PASSWORD"] %>
+  url: <%= ENV["DATABASE_URL"] %>

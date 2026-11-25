@@ -7,6 +7,11 @@ import { Input } from "../TextInput/TextInput.styles";
 import TimePicker, { formatClock } from "../TimePicker/TimePicker";
 import {
   AddEvent,
+  CategoryField,
+  CategoryOption,
+  CategoryOptions,
+  CategoryTag,
+  CustomCategoryRow,
   Empty,
   Entries,
   Entry,
@@ -17,13 +22,15 @@ import {
   TitleRow,
   TimeRow,
   Marker,
-  MiniRemove,
+  MiniActions,
   Panel,
   Popover,
   Square,
   TitleToggle,
   Timeline
 } from "./ScheduleList.styles";
+
+const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
   <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
@@ -40,12 +47,16 @@ const emptyEvent = {
   eventTitle: "",
   eventStart: "",
   eventEnd: "",
-  eventDescription: ""
+  eventDescription: "",
+  category: "",
+  customCategory: "",
+  customOpen: false
 };
 
 const ScheduleList = ({
   items,
   onAdd,
+  onUpdate,
   onDelete,
   wakeAt = "07:11",
   bedAt = "00:11",
@@ -53,8 +64,10 @@ const ScheduleList = ({
   onBedChange = () => {}
 }) => {
   const [eventForm, setEventForm] = useState(emptyEvent);
+  const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const openEntryRef = useRef(null);
+  const formRef = useRef(null);
 
   useEffect(() => {
     if (openId == null) return undefined;
@@ -72,15 +85,62 @@ const ScheduleList = ({
     setEventForm((current) => ({ ...current, [name]: value }));
   };
 
+  const selectedCategory = eventForm.customOpen
+    ? eventForm.customCategory.trim()
+    : eventForm.category;
+
+  const selectPreset = (category) => {
+    setEventForm((current) => ({
+      ...current,
+      category,
+      customOpen: false,
+      customCategory: ""
+    }));
+  };
+
+  const openCustom = () => {
+    setEventForm((current) => ({
+      ...current,
+      category: "",
+      customOpen: true
+    }));
+  };
+
+  const startEdit = (item) => {
+    const isPreset = PRESET_CATEGORIES.includes(item.category);
+    setEditingId(item.id);
+    setOpenId(null);
+    setEventForm({
+      eventTitle: item.title || "",
+      eventStart: item.starts_at || "",
+      eventEnd: item.ends_at || "",
+      eventDescription: item.description || "",
+      category: isPreset ? item.category : "",
+      customCategory: isPreset || !item.category ? "" : item.category,
+      customOpen: Boolean(item.category && !isPreset)
+    });
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      formRef.current?.querySelector("#event-title")?.focus();
+    });
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!eventForm.eventTitle.trim() || !eventForm.eventStart) return;
-    onAdd({
+    const payload = {
       title: eventForm.eventTitle.trim(),
       starts_at: eventForm.eventStart,
       ends_at: eventForm.eventEnd || null,
-      description: eventForm.eventDescription.trim()
-    });
+      description: eventForm.eventDescription.trim(),
+      category: selectedCategory || null
+    };
+    if (editingId != null) {
+      onUpdate?.(editingId, payload);
+      setEditingId(null);
+    } else {
+      onAdd(payload);
+    }
     setEventForm(emptyEvent);
   };
 
@@ -122,7 +182,17 @@ const ScheduleList = ({
                   >
                     {item.title}
                   </TitleToggle>
-                  <MiniRemove>
+                  {item.category ? (
+                    <CategoryTag $category={item.category}>{item.category}</CategoryTag>
+                  ) : null}
+                  <MiniActions>
+                    <Button
+                      variant="icon"
+                      aria-label={`Edit ${item.title}`}
+                      onClick={() => startEdit(item)}
+                    >
+                      ✎
+                    </Button>
                     <Button
                       variant="remove"
                       aria-label={`Remove ${item.title}`}
@@ -130,7 +200,7 @@ const ScheduleList = ({
                     >
                       ×
                     </Button>
-                  </MiniRemove>
+                  </MiniActions>
                   {open ? (
                     <Popover role="dialog" aria-label={`${item.title} description`}>
                       {item.description?.trim() || "No description yet."}
@@ -145,7 +215,7 @@ const ScheduleList = ({
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
         </Marker>
       </Timeline>
-      <AddEvent onSubmit={handleSubmit}>
+      <AddEvent ref={formRef} onSubmit={handleSubmit}>
         <TitleField>
           <FieldLabel htmlFor="event-title">Event title</FieldLabel>
           <TitleRow>
@@ -156,7 +226,7 @@ const ScheduleList = ({
               onChange={handleChange}
               placeholder="Walk, cook, rest"
             />
-            <Button type="submit">Add event</Button>
+            <Button type="submit">{editingId != null ? "Save" : "Add event"}</Button>
           </TitleRow>
         </TitleField>
         <TimeRow>
@@ -173,6 +243,45 @@ const ScheduleList = ({
             onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
           />
         </TimeRow>
+        <CategoryField>
+          <FieldLabel id="event-category-label">Category</FieldLabel>
+          <CategoryOptions role="group" aria-labelledby="event-category-label">
+            {PRESET_CATEGORIES.map((category) => (
+              <CategoryOption
+                key={category}
+                type="button"
+                $category={category}
+                $active={!eventForm.customOpen && eventForm.category === category}
+                aria-pressed={!eventForm.customOpen && eventForm.category === category}
+                onClick={() => selectPreset(category)}
+              >
+                {category}
+              </CategoryOption>
+            ))}
+            <Button
+              type="button"
+              variant="icon"
+              aria-label="Add custom category"
+              aria-pressed={eventForm.customOpen}
+              onClick={openCustom}
+            >
+              +
+            </Button>
+          </CategoryOptions>
+          {eventForm.customOpen ? (
+            <CustomCategoryRow>
+              <Input
+                id="event-custom-category"
+                name="customCategory"
+                aria-label="Custom category"
+                value={eventForm.customCategory}
+                onChange={handleChange}
+                placeholder="Type a category"
+                maxLength={40}
+              />
+            </CustomCategoryRow>
+          ) : null}
+        </CategoryField>
         <EventDescription>
           <TextArea
             id="event-description"
@@ -196,10 +305,12 @@ ScheduleList.propTypes = {
       title: PropTypes.string.isRequired,
       starts_at: PropTypes.string.isRequired,
       ends_at: PropTypes.string,
-      description: PropTypes.string
+      description: PropTypes.string,
+      category: PropTypes.string
     })
   ).isRequired,
   onAdd: PropTypes.func.isRequired,
+  onUpdate: PropTypes.func,
   onDelete: PropTypes.func.isRequired,
   wakeAt: PropTypes.string,
   bedAt: PropTypes.string,

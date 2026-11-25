@@ -24,3 +24,25 @@ export const Title = styled.p`
   margin: 0;
   color: ${({ theme }) => theme.colors.ink};
 `;
+
+const CATEGORY_PASTELS = {
+  work: "#F7D6E8",
+  dogs: "#FDE0C8",
+  music: "#FDE0C8",
+  health: "#F8F0C4",
+  growth: "#D8F0D4"
+};
+
+const categoryFill = (name) => CATEGORY_PASTELS[name] || "#E8DCC8";
+
+export const Category = styled.span`
+  justify-self: start;
+  padding: 0.12rem 0.45rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ $category }) => categoryFill($category)};
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: lowercase;
+`;

@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import Button from "../Button";
-import { Row, Time, Title } from "./ScheduleItem.styles";
+import { Category, Row, Time, Title } from "./ScheduleItem.styles";
 
 const formatClock = (value) => {
   const match = /^(\d{2}):(\d{2})$/.exec(value || "");
@@ -18,6 +18,7 @@ const ScheduleItem = ({ item, onDelete }) => (
   <Row>
     <Time>{formatRange(item.starts_at, item.ends_at)}</Time>
     <Title>{item.title}</Title>
+    {item.category ? <Category $category={item.category}>{item.category}</Category> : null}
     <Button variant="remove" aria-label="Remove" onClick={() => onDelete(item)}>
       ×
     </Button>
@@ -29,7 +30,8 @@ ScheduleItem.propTypes = {
     id: PropTypes.number.isRequired,
     title: PropTypes.string.isRequired,
     starts_at: PropTypes.string.isRequired,
-    ends_at: PropTypes.string
+    ends_at: PropTypes.string,
+    category: PropTypes.string
   }).isRequired,
   onDelete: PropTypes.func.isRequired
 };

@@ -29,7 +29,74 @@ describe("ScheduleList", () => {
       title: "Garden",
       starts_at: "08:00",
       ends_at: "08:30",
-      description: ""
+      description: "",
+      category: null
+    });
+  });
+
+  it("adds an event with a preset category tag", async () => {
+    const user = userEvent.setup();
+    const onAdd = jest.fn();
+    renderWithTheme(<ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} />);
+
+    await user.type(screen.getByLabelText("Event title"), "Studio");
+    await user.click(screen.getByRole("button", { name: "music" }));
+
+    await user.click(screen.getByRole("button", { name: "Choose Event start time" }));
+    const startPicker = screen.getByRole("listbox", { name: "Event start time" });
+    await user.click(within(startPicker).getByRole("button", { name: "9" }));
+    await user.click(within(startPicker).getByRole("button", { name: "00" }));
+    await user.click(within(startPicker).getByRole("button", { name: "am" }));
+
+    await user.click(screen.getByRole("button", { name: "Add event" }));
+
+    expect(onAdd).toHaveBeenCalledWith({
+      title: "Studio",
+      starts_at: "09:00",
+      ends_at: null,
+      description: "",
+      category: "music"
+    });
+  });
+
+  it("shows category tags on scheduled items", () => {
+    renderWithTheme(
+      <ScheduleList
+        items={[{ id: 1, title: "Walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]}
+        onAdd={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText("dogs")).toBeInTheDocument();
+  });
+
+  it("opens an entry for edit from the pencil control", async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn();
+    renderWithTheme(
+      <ScheduleList
+        items={[{ id: 7, title: "Walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]}
+        onAdd={jest.fn()}
+        onUpdate={onUpdate}
+        onDelete={jest.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit Walk" }));
+    expect(screen.getByLabelText("Event title")).toHaveValue("Walk");
+    expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText("Event title"));
+    await user.type(screen.getByLabelText("Event title"), "Long walk");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onUpdate).toHaveBeenCalledWith(7, {
+      title: "Long walk",
+      starts_at: "08:00",
+      ends_at: "08:30",
+      description: "",
+      category: "dogs"
     });
   });
 });
