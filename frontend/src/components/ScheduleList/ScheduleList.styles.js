@@ -281,11 +281,11 @@ export const CategoryOption = styled.button`
   padding: 0.28rem 0.7rem;
   border: 1px solid
     ${({ $category, $set, theme }) =>
-      resolveTagBorder(activeSet($set), categoryFill($category), theme, false)};
+      resolveTagBorder(activeSet($set), categoryFill($category), theme)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
   color: ${({ $category, $set, theme }) =>
-    resolveTagText(activeSet($set), categoryFill($category), theme, false)};
+    resolveTagText(activeSet($set), categoryFill($category), theme)};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -317,8 +317,7 @@ export const CategoryTag = styled.span`
       resolveTagBorder(
         activeSet($set),
         categoryFill($category, $color),
-        theme,
-        Boolean($color)
+        theme
       )};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
@@ -326,8 +325,7 @@ export const CategoryTag = styled.span`
     resolveTagText(
       activeSet($set),
       categoryFill($category, $color),
-      theme,
-      Boolean($color)
+      theme
     )};
   font-size: 0.72rem;
   font-weight: 700;

@@ -1,8 +1,8 @@
 /**
- * Last 6 category chrome sets from this session (git/local UI history).
- * Hex already shown: bark #6F4E37, clay #A47148 (theme lighter brown),
- * forest #1B4332, vanilla #FCFAF6, gray #C4C4C4, dark gray #4A4A4A,
- * accent mix #3a3a3a (custom tag readable mix from session).
+ * Session chrome picker sets (forest top bar).
+ * Palette already shown this session only:
+ *   bark #6F4E37, clay #A47148, forest #1B4332, vanilla #FCFAF6,
+ *   gray #C4C4C4, dark gray #4A4A4A, accent mix #3a3a3a.
  */
 
 export const GRAY_CHROME = "#C4C4C4";
@@ -53,105 +53,110 @@ export const isGrayTint = (fill, bark) => {
   );
 };
 
+/**
+ * 1 = dual-end deep + white mid (hybrid old 1+6 gradient)
+ * 2 = same chrome as 1/6 but vanilla title/time/category label text
+ * 3–6 = session-palette variations
+ */
 export const CHROME_SETS = [
   {
-    id: "bark-gray-entry",
-    label: "1 · Bark tags · gray entry",
+    id: "dual-end-deep",
+    label: "1 · Dual-end deep · white mid",
     tagMode: "bark",
+    tagTextMode: "bark",
     entryText: "gray-tint",
     entryOutline: "gray-tint",
-    entryGradient: "ltr"
+    entryGradient: "dual-end"
   },
   {
-    id: "lighter-brown",
-    label: "2 · Lighter brown (clay)",
+    id: "dual-vanilla-labels",
+    label: "2 · 1/6 fonts → vanilla labels",
+    tagMode: "bark",
+    tagTextMode: "vanilla",
+    entryText: "vanilla",
+    entryOutline: "gray-tint",
+    entryGradient: "dual-end"
+  },
+  {
+    id: "dual-clay",
+    label: "3 · Clay tags · dual-end",
     tagMode: "clay",
+    tagTextMode: "clay",
     entryText: "gray-tint",
     entryOutline: "gray-tint",
-    entryGradient: "ltr"
+    entryGradient: "dual-end"
   },
   {
-    id: "bark-forest",
-    label: "3 · Bark · forest entry",
+    id: "dual-bark-forest",
+    label: "4 · Bark · forest entry · dual-end",
     tagMode: "bark",
+    tagTextMode: "bark",
     entryText: "forest",
     entryOutline: "none",
-    entryGradient: "ltr"
+    entryGradient: "dual-end"
   },
   {
-    id: "gray-chrome",
-    label: "4 · Gray chrome if dark fill",
+    id: "dual-gray-chrome",
+    label: "5 · Gray chrome · dual-end",
     tagMode: "gray-or-bark",
+    tagTextMode: "gray-or-bark",
     entryText: "gray-tint",
     entryOutline: "gray-tint",
-    entryGradient: "ltr"
+    entryGradient: "dual-end"
   },
   {
-    id: "forest-vanilla",
-    label: "5 · Forest | vanilla",
+    id: "ltr-forest-vanilla",
+    label: "6 · Forest|vanilla · L→R fade",
     tagMode: "forest-or-vanilla",
+    tagTextMode: "forest-or-vanilla",
     entryText: "vanilla-tint",
     entryOutline: "none",
     entryGradient: "ltr"
-  },
-  {
-    id: "inverse-actions",
-    label: "6 · Inverse tint @ edit/delete",
-    tagMode: "bark",
-    entryText: "gray-tint",
-    entryOutline: "gray-tint",
-    entryGradient: "rtl-inverse"
   }
 ];
 
 export const DEFAULT_CHROME_SET_INDEX = 0;
 
-export const resolveTagChrome = (set, fill, theme) => {
+const resolveChromeToken = (mode, fill, theme) => {
   const bark = theme.colors.bark;
   const clay = theme.colors.clay;
   const forest = theme.colors.forest;
   const vanilla = theme.colors.white;
-  switch (set.tagMode) {
+  switch (mode) {
     case "clay":
       return clay;
+    case "vanilla":
+      return vanilla;
     case "gray-or-bark":
       return isGrayTint(fill, bark) ? GRAY_CHROME : bark;
     case "forest-or-vanilla":
       return contrastRatio(relativeLuminance(fill), relativeLuminance(forest)) >= 3
         ? forest
         : vanilla;
-    case "accent-or-bark":
-      return fill && isGrayishFill(fill) === false && fill !== bark
-        ? categoryAccent(fill)
-        : bark;
     case "bark":
     default:
       return bark;
   }
 };
 
-/** Custom-fill border when set uses fill-border mode (session custom-tag look). */
-export const resolveTagBorder = (set, fill, theme, hasCustomColor) => {
-  if (set.tagMode === "fill-or-bark" && hasCustomColor) return fill;
-  return resolveTagChrome(set, fill, theme);
-};
+export const resolveTagBorder = (set, fill, theme) =>
+  resolveChromeToken(set.tagMode || "bark", fill, theme);
 
-export const resolveTagText = (set, fill, theme, hasCustomColor) => {
-  if (set.tagMode === "fill-or-bark" && hasCustomColor) return categoryAccent(fill);
-  return resolveTagChrome(set, fill, theme);
-};
+export const resolveTagText = (set, fill, theme) =>
+  resolveChromeToken(set.tagTextMode || set.tagMode || "bark", fill, theme);
 
 export const resolveEntryInk = (set, fill, theme) => {
   const forest = theme.colors.forest;
   const vanilla = theme.colors.white;
   const bark = theme.colors.bark;
+  if (set.entryText === "vanilla") return vanilla;
   if (set.entryText === "forest") return forest;
   if (set.entryText === "vanilla-tint") {
     return contrastRatio(relativeLuminance(fill), relativeLuminance(forest)) >= 3
       ? forest
       : vanilla;
   }
-  /* gray-tint */
+  /* gray-tint — same as old sets 1 & 6 */
   return isGrayTint(fill, bark) ? DARK_GRAY : forest;
 };
 
@@ -163,12 +168,34 @@ export const resolveEntryOutline = (set, fill, theme) => {
 
 export const resolveEntryGradient = (set, deep, paper) => {
   if (!deep) return "transparent";
-  const stops = `
+
+  if (set.entryGradient === "dual-end") {
+    /* Deep both ends, white middle; deepest on the right (edit/delete). */
+    return `linear-gradient(
+      90deg,
+      color-mix(in srgb, ${deep} 62%, transparent) 0%,
+      color-mix(in srgb, ${deep} 45%, ${paper} 55%) 22%,
+      ${paper} 48%,
+      ${paper} 52%,
+      color-mix(in srgb, ${deep} 55%, ${paper} 45%) 78%,
+      color-mix(in srgb, ${deep} 78%, transparent) 100%
+    )`;
+  }
+
+  if (set.entryGradient === "rtl-inverse") {
+    return `linear-gradient(
+      270deg,
+      color-mix(in srgb, ${deep} 60%, transparent) 0%,
+      color-mix(in srgb, ${deep} 60%, ${paper} 40%) 32%,
+      transparent 58%
+    )`;
+  }
+
+  /* ltr — classic session fade */
+  return `linear-gradient(
+    90deg,
     color-mix(in srgb, ${deep} 60%, transparent) 0%,
     color-mix(in srgb, ${deep} 60%, ${paper} 40%) 32%,
     transparent 58%
-  `;
-  /* rtl-inverse: same session gradient colors, mirrored so tint sits by edit/delete */
-  const dir = set.entryGradient === "rtl-inverse" ? "270deg" : "90deg";
-  return `linear-gradient(${dir}, ${stops})`;
+  )`;
 };
