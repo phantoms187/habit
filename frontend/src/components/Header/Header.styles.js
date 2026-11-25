@@ -24,8 +24,9 @@ export const Brand = styled.div`
 
 export const NavSlot = styled.div`
   justify-self: center;
+  width: 50vw;
+  max-width: 50%;
   min-width: 0;
-  max-width: 100%;
 `;
 
 export const ActionSlot = styled.div`
