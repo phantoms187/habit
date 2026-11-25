@@ -112,6 +112,15 @@ export const CHROME_SETS = [
     entryText: "vanilla-tint",
     entryOutline: "none",
     entryGradient: "ltr"
+  },
+  {
+    id: "set6-fonts-set1-bg-shift",
+    label: "7 · Set6 fonts + set1 bg (white mid →R)",
+    tagMode: "forest-or-vanilla",
+    tagTextMode: "forest-or-vanilla",
+    entryText: "vanilla-tint",
+    entryOutline: "none",
+    entryGradient: "dual-end-shift-right"
   }
 ];
 
@@ -178,6 +187,20 @@ export const resolveEntryGradient = (set, deep, paper) => {
       ${paper} 48%,
       ${paper} 52%,
       color-mix(in srgb, ${deep} 55%, ${paper} 45%) 78%,
+      color-mix(in srgb, ${deep} 78%, transparent) 100%
+    )`;
+  }
+
+  if (set.entryGradient === "dual-end-shift-right") {
+    /* Set-1 dual-end, white mid shifted ~30% toward the right (near category/actions). */
+    return `linear-gradient(
+      90deg,
+      color-mix(in srgb, ${deep} 62%, transparent) 0%,
+      color-mix(in srgb, ${deep} 50%, ${paper} 50%) 28%,
+      color-mix(in srgb, ${deep} 28%, ${paper} 72%) 48%,
+      ${paper} 62%,
+      ${paper} 72%,
+      color-mix(in srgb, ${deep} 60%, ${paper} 40%) 88%,
       color-mix(in srgb, ${deep} 78%, transparent) 100%
     )`;
   }
