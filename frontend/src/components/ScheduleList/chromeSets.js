@@ -33,17 +33,22 @@ export const forestOrVanilla = (fill, theme) => {
   return vanilla;
 };
 
-/** Dual-end deep + white mid shifted ~30% toward category/edit/delete. */
+/**
+ * Soft sunburst on one continuous hue (set7 layout: mid shifted ~30% right).
+ * Gentle brightness lift in the middle — never a white/paper wash.
+ */
 export const entryGradientShiftedRight = (deep, paper) => {
   if (!deep) return "transparent";
+  // paper kept for API compat; mid stays same-hue, lightly lifted only
+  void paper;
   return `linear-gradient(
     90deg,
-    color-mix(in srgb, ${deep} 62%, transparent) 0%,
-    color-mix(in srgb, ${deep} 50%, ${paper} 50%) 28%,
-    color-mix(in srgb, ${deep} 28%, ${paper} 72%) 48%,
-    ${paper} 62%,
-    ${paper} 72%,
-    color-mix(in srgb, ${deep} 60%, ${paper} 40%) 88%,
-    color-mix(in srgb, ${deep} 78%, transparent) 100%
+    ${deep} 0%,
+    color-mix(in srgb, ${deep} 88%, white 12%) 22%,
+    color-mix(in srgb, ${deep} 72%, white 28%) 42%,
+    color-mix(in srgb, ${deep} 64%, white 36%) 55%,
+    color-mix(in srgb, ${deep} 72%, white 28%) 68%,
+    color-mix(in srgb, ${deep} 88%, white 12%) 84%,
+    ${deep} 100%
   )`;
 };

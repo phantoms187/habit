@@ -29,9 +29,10 @@ export const Marker = styled.p`
 
 export const Square = styled.span`
   flex-shrink: 0;
+  align-self: center;
   width: 0.5em;
   height: 0.5em;
-  margin-top: 0.35em;
+  margin: 0;
   background: ${({ theme }) => theme.colors.forest};
 `;
 
@@ -43,10 +44,8 @@ export const List = styled.ul`
 
 export const Panel = styled.div`
   flex: 1;
-  margin: 0.75rem 0;
-  padding: 1rem;
-  border-radius: ${({ theme }) => theme.radii.lg};
-  background: ${({ theme }) => theme.colors.parchment};
+  padding: 0.35rem 0.5rem;
+  background: transparent;
 `;
 
 export const AddEvent = styled.form`
@@ -106,13 +105,6 @@ export const Empty = styled.p`
   font-style: italic;
 `;
 
-export const Entries = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  margin: 0.75rem 0 0.75rem 1rem;
-`;
-
 /*
  * dogs = auburn; music = pumpkin (distinct orangey-browns).
  */
@@ -133,7 +125,7 @@ const CATEGORY_DEEP_FILLS = {
   growth: "#8FC48A"
 };
 
-const categoryFill = (name, customColor) => {
+export const categoryFill = (name, customColor) => {
   if (customColor) return customColor;
   return CATEGORY_FILLS[name] || "#DECDB8";
 };
@@ -143,11 +135,86 @@ const categoryDeepFill = (name, customColor) => {
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
 
+/** Super-light wood grain + optional faint event-color washes. */
+const woodGrainLayers = (theme) => `
+  repeating-linear-gradient(
+    91deg,
+    color-mix(in srgb, ${theme.colors.bark} 4%, transparent) 0px,
+    transparent 1px,
+    transparent 9px
+  ),
+  repeating-linear-gradient(
+    88deg,
+    color-mix(in srgb, ${theme.colors.clay} 3.5%, transparent) 0px,
+    transparent 2px,
+    transparent 14px
+  ),
+  repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, ${theme.colors.sand} 6%, transparent) 0px,
+    transparent 3px,
+    transparent 18px
+  ),
+  linear-gradient(
+    180deg,
+    ${theme.colors.cream} 0%,
+    ${theme.colors.parchment} 100%
+  )
+`;
+
+/** Soft radial washes from event fills — faint tint only. */
+export const buildEventWashes = (fills) => {
+  const colors = (fills || []).filter(Boolean);
+  if (!colors.length) return "none";
+  return colors
+    .map((fill, i) => {
+      const y = ((i + 0.5) / colors.length) * 100;
+      const x = i % 2 === 0 ? 28 : 72;
+      return `radial-gradient(ellipse 70% 38% at ${x}% ${y}%, color-mix(in srgb, ${fill} 11%, transparent), transparent 72%)`;
+    })
+    .join(", ");
+};
+
+export const ScheduleBoard = styled.div`
+  position: relative;
+  margin: 0.75rem 0;
+  padding: 0.85rem 0.75rem 0.85rem 0.35rem;
+  border-radius: ${({ theme }) => theme.radii.lg};
+  overflow: hidden;
+  isolation: isolate;
+  background-color: ${({ theme }) => theme.colors.parchment};
+  background-image: ${({ theme }) => woodGrainLayers(theme)};
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0.85;
+    background-image: ${({ $washes }) => ($washes && $washes !== "none" ? $washes : "none")};
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+`;
+
+export const Entries = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0 0 0 0.65rem;
+`;
+
 export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: flex-start;
   gap: 0.45rem;
   min-width: 0;
   margin: 0 -0.35rem;
@@ -173,6 +240,10 @@ export const Entry = styled.div`
 
 export const EntryTime = styled.button`
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
   padding: 0;
   border: 0;
   background: none;
@@ -181,6 +252,7 @@ export const EntryTime = styled.button`
   font-size: 14px;
   font-weight: inherit;
   line-height: inherit;
+  text-align: center;
   white-space: nowrap;
   cursor: pointer;
 `;
@@ -188,6 +260,10 @@ export const EntryTime = styled.button`
 export const TitleToggle = styled.button`
   flex: 1;
   min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
   padding: 0;
   border: 0;
   background: none;
@@ -195,7 +271,7 @@ export const TitleToggle = styled.button`
   font: inherit;
   font-weight: inherit;
   line-height: 1.35;
-  text-align: left;
+  text-align: center;
   white-space: normal;
   overflow: visible;
   overflow-wrap: anywhere;

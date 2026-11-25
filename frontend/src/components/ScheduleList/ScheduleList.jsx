@@ -26,9 +26,12 @@ import {
   MiniActions,
   Panel,
   Popover,
+  ScheduleBoard,
   Square,
   TitleToggle,
-  Timeline
+  Timeline,
+  buildEventWashes,
+  categoryFill
 } from "./ScheduleList.styles";
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
@@ -170,83 +173,95 @@ const ScheduleList = ({
     setFormBaseline(formSnapshot(emptyEvent));
   };
 
+  const eventWashes = buildEventWashes(
+    items.map((item) => {
+      if (!item.category) return null;
+      const isPreset = PRESET_CATEGORIES.includes(item.category);
+      const customColor =
+        !isPreset ? item.category_color || DEFAULT_CUSTOM_COLOR : "";
+      return categoryFill(item.category, customColor || undefined);
+    })
+  );
+
   return (
     <Card title="Today's Schedule" subtitle="Let's Go!">
       <Timeline>
         <Marker>
           <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
         </Marker>
-        {items.length === 0 ? (
-          <Panel>
-            <Empty>Nothing scheduled yet.</Empty>
-          </Panel>
-        ) : (
-          <Entries>
-            {items.map((item) => {
-              const timeLabel = item.ends_at
-                ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
-                : formatClock(item.starts_at);
-              const open = openId === item.id;
-              const isPreset = PRESET_CATEGORIES.includes(item.category);
-              const customColor =
-                item.category && !isPreset ? item.category_color || DEFAULT_CUSTOM_COLOR : "";
-              return (
-                <Entry
-                  key={item.id}
-                  $open={open}
-                  $category={item.category || ""}
-                  $color={customColor}
-                  ref={open ? openEntryRef : null}
-                >
-                  <Square aria-hidden="true" />
-                  <EntryTime
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : item.id)}
+        <ScheduleBoard $washes={eventWashes}>
+          {items.length === 0 ? (
+            <Panel>
+              <Empty>Nothing scheduled yet.</Empty>
+            </Panel>
+          ) : (
+            <Entries>
+              {items.map((item) => {
+                const timeLabel = item.ends_at
+                  ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
+                  : formatClock(item.starts_at);
+                const open = openId === item.id;
+                const isPreset = PRESET_CATEGORIES.includes(item.category);
+                const customColor =
+                  item.category && !isPreset ? item.category_color || DEFAULT_CUSTOM_COLOR : "";
+                return (
+                  <Entry
+                    key={item.id}
+                    $open={open}
+                    $category={item.category || ""}
+                    $color={customColor}
+                    ref={open ? openEntryRef : null}
                   >
-                    {timeLabel}
-                  </EntryTime>
-                  <TitleToggle
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : item.id)}
-                  >
-                    {item.title}
-                  </TitleToggle>
-                  {item.category ? (
-                    <CategoryTag
-                      $category={item.category}
-                      $color={customColor || undefined}
+                    <Square aria-hidden="true" />
+                    <EntryTime
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenId(open ? null : item.id)}
                     >
-                      {item.category}
-                    </CategoryTag>
-                  ) : null}
-                  <MiniActions>
-                    <Button
-                      variant="icon"
-                      aria-label={`Edit ${item.title}`}
-                      onClick={() => startEdit(item)}
+                      {timeLabel}
+                    </EntryTime>
+                    <TitleToggle
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpenId(open ? null : item.id)}
                     >
-                      ✎
-                    </Button>
-                    <Button
-                      variant="remove"
-                      aria-label={`Remove ${item.title}`}
-                      onClick={() => onDelete(item)}
-                    >
-                      ×
-                    </Button>
-                  </MiniActions>
-                  {open ? (
-                    <Popover role="dialog" aria-label={`${item.title} description`}>
-                      {item.description?.trim() || "No description yet."}
-                    </Popover>
-                  ) : null}
-                </Entry>
-              );
-            })}
-          </Entries>
-        )}
+                      {item.title}
+                    </TitleToggle>
+                    {item.category ? (
+                      <CategoryTag
+                        $category={item.category}
+                        $color={customColor || undefined}
+                      >
+                        {item.category}
+                      </CategoryTag>
+                    ) : null}
+                    <MiniActions>
+                      <Button
+                        variant="icon"
+                        aria-label={`Edit ${item.title}`}
+                        onClick={() => startEdit(item)}
+                      >
+                        ✎
+                      </Button>
+                      <Button
+                        variant="remove"
+                        aria-label={`Remove ${item.title}`}
+                        onClick={() => onDelete(item)}
+                      >
+                        ×
+                      </Button>
+                    </MiniActions>
+                    {open ? (
+                      <Popover role="dialog" aria-label={`${item.title} description`}>
+                        {item.description?.trim() || "No description yet."}
+                      </Popover>
+                    ) : null}
+                  </Entry>
+                );
+              })}
+            </Entries>
+          )}
+        </ScheduleBoard>
         <Marker>
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
         </Marker>
