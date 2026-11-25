@@ -58,7 +58,6 @@ export const SideStack = styled.div`
     max-width: 100%;
     height: auto;
     overflow: hidden;
-    border-radius: ${({ theme }) => theme.radii.lg};
   }
 `;
 

@@ -1,5 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
 import { renderWithTheme } from "../../test-utils";
 import Dashboard from "./Dashboard";
 import * as api from "../../api/client";
@@ -17,23 +16,15 @@ const payload = {
 describe("Dashboard", () => {
   beforeEach(() => {
     api.fetchDay.mockResolvedValue(payload);
-    api.createTodo.mockResolvedValue({});
   });
 
-  it("loads the day and can add a todo", async () => {
-    const user = userEvent.setup();
+  it("loads the day without left-stack add controls", async () => {
     renderWithTheme(<Dashboard />);
 
     expect(await screen.findByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Walk")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText("New todo"), "Write");
-    await user.click(screen.getByRole("button", { name: "Add" }));
-
-    await waitFor(() => {
-      expect(api.createTodo).toHaveBeenCalled();
-      expect(api.fetchDay.mock.calls.length).toBeGreaterThan(1);
-    });
+    expect(screen.queryByRole("button", { name: "Add" })).not.toBeInTheDocument();
+    expect(api.fetchDay).toHaveBeenCalled();
   });
 });
