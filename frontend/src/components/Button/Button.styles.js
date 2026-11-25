@@ -1,5 +1,24 @@
 import styled, { css } from "styled-components";
 
+const glyph = css`
+  width: 1rem;
+  height: 1rem;
+  min-width: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.9rem;
+  line-height: 1;
+  color: ${({ theme }) => theme.colors.bark};
+
+  &:hover:not(:disabled) {
+    background: transparent;
+    color: ${({ theme }) => theme.colors.bark};
+  }
+`;
+
 const variants = {
   primary: css`
     background: ${({ theme }) => theme.colors.forest};
@@ -25,7 +44,9 @@ const variants = {
     &:hover:not(:disabled) {
       filter: brightness(0.92);
     }
-  `
+  `,
+  icon: glyph,
+  remove: glyph
 };
 
 export const StyledButton = styled.button`

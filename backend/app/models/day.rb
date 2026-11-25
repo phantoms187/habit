@@ -2,6 +2,7 @@ class Day < ApplicationRecord
   has_many :todos, dependent: :destroy
   has_many :schedule_items, dependent: :destroy
   has_many :notes, dependent: :destroy
+  has_many :focus_items, dependent: :destroy
 
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
 
@@ -16,7 +17,10 @@ class Day < ApplicationRecord
       bed_at: bed_at,
       todos: todos.ordered.map(&:payload),
       schedule_items: schedule_items.ordered.map(&:payload),
-      notes: notes.ordered.map(&:payload)
+      notes: notes.ordered.map(&:payload),
+      excitements: focus_items.ordered.where(kind: "excitement").map(&:payload),
+      exercises: focus_items.ordered.where(kind: "exercise").map(&:payload),
+      priorities: focus_items.ordered.where(kind: "priority").map(&:payload)
     }
   end
 end
