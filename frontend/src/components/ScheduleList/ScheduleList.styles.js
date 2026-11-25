@@ -249,9 +249,6 @@ const categoryFill = (name, customColor) => {
   return CATEGORY_FILLS[name] || "#DECDB8";
 };
 
-/* Accent for custom tag border/text — same hue, readable on the fill. */
-const categoryAccent = (fill) => `color-mix(in srgb, ${fill} 55%, #3a3a3a 45%)`;
-
 export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
@@ -285,11 +282,11 @@ export const CategoryOption = styled.button`
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
-  border: 1px solid
-    ${({ $color, theme }) => ($color ? $color : theme.colors.bark)};
+  /* Custom fill only — bark border + text match presets. */
+  border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
-  color: ${({ $color, theme }) => ($color ? categoryAccent($color) : theme.colors.bark)};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
