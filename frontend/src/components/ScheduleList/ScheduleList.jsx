@@ -26,6 +26,9 @@ import {
   MiniActions,
   Panel,
   Popover,
+  Slot,
+  SlotEntries,
+  SlotTime,
   Square,
   TitleToggle,
   Timeline
@@ -33,6 +36,98 @@ import {
 
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
+const DAY_MINUTES = 24 * 60;
+
+const parseMinutes = (value) => {
+  const match = /^(\d{2}):(\d{2})$/.exec(value || "");
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+};
+
+const formatHHMM = (totalMinutes) => {
+  const mins = ((totalMinutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+  const hour = Math.floor(mins / 60);
+  const minute = mins % 60;
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+};
+
+/** Clock :00/:30 ticks after wake until (not including) bed; wraps past midnight. */
+export const halfHourSlots = (wakeAt, bedAt) => {
+  const wake = parseMinutes(wakeAt);
+  const bed = parseMinutes(bedAt);
+  if (wake == null || bed == null) return [];
+  const end = bed <= wake ? bed + DAY_MINUTES : bed;
+  // Snap to the next clock half-hour strictly after wake.
+  let t = wake + 1;
+  const rem = t % 30;
+  if (rem !== 0) t += 30 - rem;
+  const slots = [];
+  for (; t < end; t += 30) {
+    slots.push(formatHHMM(t));
+  }
+  return slots;
+};
+
+/** Whole-hour grid labels only (9am, 10am…) — half-hour ticks stay unlabeled. */
+export const isHourLabel = (hhmm) => {
+  const mins = parseMinutes(hhmm);
+  return mins != null && mins % 60 === 0;
+};
+
+const formatHourLabel = (hhmm) => {
+  const match = /^(\d{2}):(\d{2})$/.exec(hhmm || "");
+  if (!match) return hhmm;
+  const hour24 = Number(match[1]);
+  const suffix = hour24 >= 12 ? "pm" : "am";
+  return `${hour24 % 12 || 12}${suffix}`;
+};
+
+/** Absolute minutes on the wake→bed continuum (may exceed 1440 when overnight). */
+const timelineMinutes = (hhmm, wakeAt) => {
+  const wake = parseMinutes(wakeAt);
+  const t = parseMinutes(hhmm);
+  if (wake == null || t == null) return null;
+  return t < wake ? t + DAY_MINUTES : t;
+};
+
+const buildSlotRows = (items, wakeAt, bedAt) => {
+  const slots = halfHourSlots(wakeAt, bedAt);
+  const wake = parseMinutes(wakeAt);
+  const bed = parseMinutes(bedAt);
+  const end = wake != null && bed != null ? (bed <= wake ? bed + DAY_MINUTES : bed) : null;
+
+  const rows = slots.map((time) => ({
+    time,
+    at: timelineMinutes(time, wakeAt),
+    items: []
+  }));
+
+  const leftover = [];
+  items.forEach((item) => {
+    const start = timelineMinutes(item.starts_at, wakeAt);
+    if (start == null || end == null || wake == null) {
+      leftover.push(item);
+      return;
+    }
+    if (start <= wake || start >= end) {
+      leftover.push(item);
+      return;
+    }
+    // Prefer exact tick; else the open half-hour window [slot, slot+30).
+    let row =
+      rows.find((r) => r.at === start) ||
+      rows.find((r) => start >= r.at && start < r.at + 30);
+    if (!row && rows.length) {
+      // Between wake and first tick → first; otherwise nearest earlier tick.
+      row = rows.reduce((best, r) => (r.at <= start && (!best || r.at > best.at) ? r : best), null);
+      if (!row) row = rows[0];
+    }
+    if (row) row.items.push(item);
+    else leftover.push(item);
+  });
+
+  return { rows, leftover };
+};
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
   <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
@@ -142,7 +237,7 @@ const ScheduleList = ({
     setEventForm(nextForm);
     setFormBaseline(formSnapshot(nextForm));
     requestAnimationFrame(() => {
-      formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
       formRef.current?.querySelector("#event-title")?.focus();
     });
   };
@@ -178,83 +273,95 @@ const ScheduleList = ({
     return "";
   };
 
+  const { rows: slotRows, leftover } = buildSlotRows(items, wakeAt, bedAt);
+
+  const renderEntry = (item) => {
+    const timeLabel = item.ends_at
+      ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
+      : formatClock(item.starts_at);
+    const open = openId === item.id;
+    const tint = entryTint(item);
+    return (
+      <Entry
+        key={item.id}
+        $open={open}
+        $category={item.category || ""}
+        $color={tint}
+        ref={open ? openEntryRef : null}
+      >
+        <Square aria-hidden="true" />
+        <EntryTime
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpenId(open ? null : item.id)}
+        >
+          {timeLabel}
+        </EntryTime>
+        <TitleToggle
+          type="button"
+          $category={item.category || ""}
+          $color={tint}
+          aria-expanded={open}
+          onClick={() => setOpenId(open ? null : item.id)}
+        >
+          {item.title}
+        </TitleToggle>
+        {item.category ? (
+          <CategoryTag $category={item.category} $color={tint || undefined}>
+            {item.category}
+          </CategoryTag>
+        ) : null}
+        <MiniActions>
+          <Button
+            variant="icon"
+            aria-label={`Edit ${item.title}`}
+            onClick={() => startEdit(item)}
+          >
+            ✎
+          </Button>
+          <Button
+            variant="remove"
+            aria-label={`Remove ${item.title}`}
+            onClick={() => onDelete(item)}
+          >
+            ×
+          </Button>
+        </MiniActions>
+        {open ? (
+          <Popover role="dialog" aria-label={`${item.title} description`}>
+            {item.description?.trim() || "No description yet."}
+          </Popover>
+        ) : null}
+      </Entry>
+    );
+  };
+
   return (
     <Card title="Today's Schedule" subtitle="Let's Go!">
       <Timeline>
         <Marker>
           <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
         </Marker>
-        {items.length === 0 ? (
-          <Panel>
-            <Empty>Nothing scheduled yet.</Empty>
-          </Panel>
-        ) : (
-          <Entries>
-            {items.map((item) => {
-              const timeLabel = item.ends_at
-                ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
-                : formatClock(item.starts_at);
-              const open = openId === item.id;
-              const tint = entryTint(item);
-              return (
-                <Entry
-                  key={item.id}
-                  $open={open}
-                  $category={item.category || ""}
-                  $color={tint}
-                  ref={open ? openEntryRef : null}
-                >
-                  <Square aria-hidden="true" />
-                  <EntryTime
-                    type="button"
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : item.id)}
-                  >
-                    {timeLabel}
-                  </EntryTime>
-                  <TitleToggle
-                    type="button"
-                    $category={item.category || ""}
-                    $color={tint}
-                    aria-expanded={open}
-                    onClick={() => setOpenId(open ? null : item.id)}
-                  >
-                    {item.title}
-                  </TitleToggle>
-                  {item.category ? (
-                    <CategoryTag
-                      $category={item.category}
-                      $color={tint || undefined}
-                    >
-                      {item.category}
-                    </CategoryTag>
-                  ) : null}
-                  <MiniActions>
-                    <Button
-                      variant="icon"
-                      aria-label={`Edit ${item.title}`}
-                      onClick={() => startEdit(item)}
-                    >
-                      ✎
-                    </Button>
-                    <Button
-                      variant="remove"
-                      aria-label={`Remove ${item.title}`}
-                      onClick={() => onDelete(item)}
-                    >
-                      ×
-                    </Button>
-                  </MiniActions>
-                  {open ? (
-                    <Popover role="dialog" aria-label={`${item.title} description`}>
-                      {item.description?.trim() || "No description yet."}
-                    </Popover>
-                  ) : null}
-                </Entry>
-              );
-            })}
-          </Entries>
-        )}
+        <Entries aria-label="Half-hour schedule">
+          {items.length === 0 ? (
+            <Panel>
+              <Empty>Nothing scheduled yet.</Empty>
+            </Panel>
+          ) : null}
+          {slotRows.map((row) => {
+            const hourLabel = isHourLabel(row.time);
+            const emptyHalf = !hourLabel && row.items.length === 0;
+            return (
+              <Slot key={row.time} $emptyHalf={emptyHalf} data-slot={row.time}>
+                {hourLabel ? <SlotTime>{formatHourLabel(row.time)}</SlotTime> : null}
+                {row.items.length ? (
+                  <SlotEntries>{row.items.map(renderEntry)}</SlotEntries>
+                ) : null}
+              </Slot>
+            );
+          })}
+          {leftover.length ? <SlotEntries>{leftover.map(renderEntry)}</SlotEntries> : null}
+        </Entries>
         <Marker>
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
         </Marker>

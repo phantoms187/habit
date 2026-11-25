@@ -1,7 +1,23 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
-import ScheduleList from "./ScheduleList";
+import ScheduleList, { halfHourSlots, isHourLabel } from "./ScheduleList";
+
+describe("halfHourSlots", () => {
+  it("uses clock half-hours after wake until bed", () => {
+    expect(halfHourSlots("08:45", "11:00")).toEqual([
+      "09:00",
+      "09:30",
+      "10:00",
+      "10:30"
+    ]);
+  });
+
+  it("marks whole hours for grid labels only", () => {
+    expect(isHourLabel("09:00")).toBe(true);
+    expect(isHourLabel("09:30")).toBe(false);
+  });
+});
 
 describe("ScheduleList", () => {
   it("adds a schedule block", async () => {
@@ -15,13 +31,15 @@ describe("ScheduleList", () => {
     const startPicker = screen.getByRole("listbox", { name: "Event start time" });
     await user.click(within(startPicker).getByRole("button", { name: "8" }));
     await user.click(within(startPicker).getByRole("button", { name: "00" }));
-    await user.click(within(startPicker).getByRole("button", { name: "am" }));
+    const startAm = within(startPicker).getByLabelText("AM (unchecked is PM)");
+    if (!startAm.checked) await user.click(startAm);
 
     await user.click(screen.getByRole("button", { name: "Choose Event end time" }));
     const endPicker = screen.getByRole("listbox", { name: "Event end time" });
     await user.click(within(endPicker).getByRole("button", { name: "8" }));
     await user.click(within(endPicker).getByRole("button", { name: "30" }));
-    await user.click(within(endPicker).getByRole("button", { name: "am" }));
+    const endAm = within(endPicker).getByLabelText("AM (unchecked is PM)");
+    if (!endAm.checked) await user.click(endAm);
 
     await user.click(screen.getByRole("button", { name: "Add event" }));
 
@@ -30,7 +48,8 @@ describe("ScheduleList", () => {
       starts_at: "08:00",
       ends_at: "08:30",
       description: "",
-      category: null
+      category: null,
+      category_color: null
     });
   });
 
@@ -46,7 +65,8 @@ describe("ScheduleList", () => {
     const startPicker = screen.getByRole("listbox", { name: "Event start time" });
     await user.click(within(startPicker).getByRole("button", { name: "9" }));
     await user.click(within(startPicker).getByRole("button", { name: "00" }));
-    await user.click(within(startPicker).getByRole("button", { name: "am" }));
+    const startAm = within(startPicker).getByLabelText("AM (unchecked is PM)");
+    if (!startAm.checked) await user.click(startAm);
 
     await user.click(screen.getByRole("button", { name: "Add event" }));
 
@@ -55,7 +75,8 @@ describe("ScheduleList", () => {
       starts_at: "09:00",
       ends_at: null,
       description: "",
-      category: "music"
+      category: "music",
+      category_color: null
     });
   });
 
@@ -68,7 +89,29 @@ describe("ScheduleList", () => {
       />
     );
 
-    expect(screen.getByText("dogs")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
+    expect(screen.getAllByText("dogs").length).toBeGreaterThan(0);
+  });
+
+  it("plots events on the wake→bed half-hour grid with hour-only labels", () => {
+    renderWithTheme(
+      <ScheduleList
+        wakeAt="08:45"
+        bedAt="11:00"
+        items={[{ id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:45", category: "dogs" }]}
+        onAdd={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    const grid = screen.getByLabelText("Half-hour schedule");
+    expect(within(grid).getByText("9am")).toBeInTheDocument();
+    expect(within(grid).getByText("10am")).toBeInTheDocument();
+    expect(within(grid).queryByText("9:30am")).not.toBeInTheDocument();
+    expect(within(grid).getByText("Walk")).toBeInTheDocument();
+    // Event carries its own time + stays editable (bullet lives on the entry row).
+    expect(within(grid).getByText("9:15am – 9:45am")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
   });
 
   it("opens an entry for edit from the pencil control", async () => {
@@ -96,7 +139,8 @@ describe("ScheduleList", () => {
       starts_at: "08:00",
       ends_at: "08:30",
       description: "",
-      category: "dogs"
+      category: "dogs",
+      category_color: null
     });
   });
 });

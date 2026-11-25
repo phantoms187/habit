@@ -151,6 +151,32 @@ export const Entries = styled.div`
   margin: 0.75rem 0 0.75rem 1rem;
 `;
 
+/** One half-hour division between wake and bed. */
+export const Slot = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  /* Keep unlabeled :30 rows as quiet rhythm spacers */
+  min-height: ${({ $emptyHalf }) => ($emptyHalf ? "0.9rem" : "0")};
+`;
+
+export const SlotTime = styled.div`
+  display: flex;
+  align-items: center;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  opacity: 0.85;
+`;
+
+export const SlotEntries = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-left: 0.15rem;
+`;
+
 export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
