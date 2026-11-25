@@ -11,6 +11,11 @@ import {
   CategoryOption,
   CategoryOptions,
   CategoryTag,
+  OrbitStar,
+  ORBIT_STAR_COUNT,
+  ORBIT_GROUP_COUNT,
+  ORBIT_TRIO_SIZE,
+  ORBIT_DURATION,
   CustomCategoryRow,
   Empty,
   Entries,
@@ -246,18 +251,41 @@ const ScheduleList = ({
         <CategoryField>
           <FieldLabel id="event-category-label">Category</FieldLabel>
           <CategoryOptions role="group" aria-labelledby="event-category-label">
-            {PRESET_CATEGORIES.map((category) => (
-              <CategoryOption
-                key={category}
-                type="button"
-                $category={category}
-                $active={!eventForm.customOpen && eventForm.category === category}
-                aria-pressed={!eventForm.customOpen && eventForm.category === category}
-                onClick={() => selectPreset(category)}
-              >
-                {category}
-              </CategoryOption>
-            ))}
+            {PRESET_CATEGORIES.map((category) => {
+              const active = !eventForm.customOpen && eventForm.category === category;
+              return (
+                <CategoryOption
+                  key={category}
+                  type="button"
+                  $category={category}
+                  $active={active}
+                  aria-pressed={active}
+                  onClick={() => selectPreset(category)}
+                >
+                  {category}
+                  {active
+                    ? Array.from({ length: ORBIT_STAR_COUNT }, (_, index) => {
+                        const stride = ORBIT_STAR_COUNT / ORBIT_GROUP_COUNT;
+                        const groupStart = Math.floor(index / stride) * stride;
+                        const inTrio = index % stride < ORBIT_TRIO_SIZE;
+                        // Clockwise orbit: even spacing
+                        const delay = `${(-(index * ORBIT_DURATION) / ORBIT_STAR_COUNT).toFixed(3)}s`;
+                        // Trio shares one CCW chase delay; 5 groups stay 72° apart and sweep together
+                        const chaseDelay = `${((groupStart * ORBIT_DURATION) / ORBIT_STAR_COUNT).toFixed(3)}s`;
+                        return (
+                          <OrbitStar
+                            key={`star-${index}`}
+                            aria-hidden="true"
+                            $delay={delay}
+                            $chase={inTrio}
+                            $chaseDelay={chaseDelay}
+                          />
+                        );
+                      })
+                    : null}
+                </CategoryOption>
+              );
+            })}
             <Button
               type="button"
               variant="icon"
