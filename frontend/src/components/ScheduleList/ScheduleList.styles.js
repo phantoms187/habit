@@ -190,9 +190,15 @@ const needsGrayChrome = (fill, bark) => {
 const categoryChrome = (fill, bark) =>
   needsGrayChrome(fill, bark) ? GRAY_CHROME : bark || "#6F4E37";
 
-/* Entry time/title: forest normally; dark gray on gray-tint rows. */
-const entryInk = (fill, bark, forest) =>
-  needsGrayChrome(fill, bark) ? DARK_GRAY : forest;
+/* Time + title: forest when contrast vs category bg ≥ 3:1, else light gray. */
+const entryInk = (categoryBg, forest) => {
+  if (
+    contrastRatio(relativeLuminance(categoryBg), relativeLuminance(forest)) >= 3
+  ) {
+    return forest;
+  }
+  return GRAY_CHROME;
+};
 
 export const Entry = styled.div`
   position: relative;
@@ -214,11 +220,7 @@ export const Entry = styled.div`
   border-radius: ${({ theme }) => theme.radii.sm};
   color: ${({ $category, $color, theme }) =>
     $category
-      ? entryInk(
-          categoryFill($category, $color),
-          theme.colors.bark,
-          theme.colors.forest
-        )
+      ? entryInk(categoryDeepFill($category, $color), theme.colors.forest)
       : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
@@ -239,16 +241,14 @@ export const Entry = styled.div`
 
 export const EntryTime = styled.button`
   flex-shrink: 0;
-  /* Consistent bubble for every entry — sits on the category gradient. */
-  padding: 0.12rem 0.45rem;
+  padding: 0;
   border: 0;
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ theme }) => theme.colors.sand};
-  color: ${({ theme }) => theme.colors.forest};
+  background: none;
+  color: inherit;
   font: inherit;
   font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-weight: inherit;
+  line-height: inherit;
   cursor: pointer;
 `;
 
