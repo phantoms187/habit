@@ -11,9 +11,9 @@ services:
     region: oregon
     branch: cursor/render-rails-api-36e2
     rootDir: .
+    # Free tier skips preDeployCommand — migrate on boot instead.
     buildCommand: bash scripts/render-build.sh
-    startCommand: bash -lc 'cd backend && bundle exec puma -C config/puma.rb'
-    preDeployCommand: bash -lc 'cd backend && bundle exec rails db:migrate'
+    startCommand: bash -lc 'cd backend && bundle exec rails db:migrate && bundle exec puma -C config/puma.rb'
     healthCheckPath: /up
     envVars:
       - key: RAILS_ENV
@@ -27,6 +27,4 @@ services:
           name: habit-db
           property: connectionString
       - key: RAILS_MASTER_KEY
-        sync: false
-      - key: FRONTEND_ORIGINS
         sync: false
