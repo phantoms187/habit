@@ -107,13 +107,14 @@ export const Empty = styled.p`
 `;
 
 /*
- * dogs = auburn; music = pumpkin (distinct orangey-browns).
- * dogs/music offer 7 selectable shades (lighter → deeper); index 3 = current.
+ * Locked permanent fills:
+ * - dogs = 30% darker than prior auburn #9E5436 → #6E3B26 (white text)
+ * - music = former "lightest" pumpkin shade #F0C080
  */
 const CATEGORY_FILLS = {
   work: "#EEC4D6",
-  dogs: "#9E5436",
-  music: "#E0893A",
+  dogs: "#6E3B26",
+  music: "#F0C080",
   health: "#F0E4A8",
   growth: "#B8DCB0"
 };
@@ -121,47 +122,16 @@ const CATEGORY_FILLS = {
 /* Deeper cousins of chip pastels — entry row tint only. */
 const CATEGORY_DEEP_FILLS = {
   work: "#D992B0",
-  dogs: "#7A3A22",
-  music: "#C46A22",
+  dogs: "#552819",
+  music: "#EBA85F",
   health: "#D4C86A",
   growth: "#8FC48A"
 };
 
-/** Side-by-side shade picks for dogs + music only (7 steps, live restyle). */
-export const SHADE_OPTIONS = {
-  dogs: [
-    { id: "s1", label: "lightest", fill: "#D4A088", deep: "#C47A58" },
-    { id: "s2", label: "lighter", fill: "#C47A58", deep: "#B06648" },
-    { id: "s3", label: "light", fill: "#B06648", deep: "#9E5436" },
-    { id: "s4", label: "current", fill: "#9E5436", deep: "#7A3A22" },
-    { id: "s5", label: "deep", fill: "#8A4630", deep: "#6E3420" },
-    { id: "s6", label: "deeper", fill: "#7A3A22", deep: "#5A2A18" },
-    { id: "s7", label: "deepest", fill: "#5A2A18", deep: "#3E1C10" }
-  ],
-  music: [
-    { id: "s1", label: "lightest", fill: "#F0C080", deep: "#EBA85F" },
-    { id: "s2", label: "lighter", fill: "#EBA85F", deep: "#E6984A" },
-    { id: "s3", label: "light", fill: "#E6984A", deep: "#E0893A" },
-    { id: "s4", label: "current", fill: "#E0893A", deep: "#C46A22" },
-    { id: "s5", label: "deep", fill: "#D07830", deep: "#B85C1E" },
-    { id: "s6", label: "deeper", fill: "#C46A22", deep: "#9A4E18" },
-    { id: "s7", label: "deepest", fill: "#9A4E18", deep: "#6E3610" }
-  ]
-};
-
-export const SHADE_CATEGORIES = Object.keys(SHADE_OPTIONS);
-
-/** Default live shade = middle "current" step. */
-export const defaultShadeFill = (category) =>
-  SHADE_OPTIONS[category]?.[3]?.fill || CATEGORY_FILLS[category];
-
-const normalizeHex = (hex) => String(hex || "").trim().toUpperCase();
-
-export const shadeDeepFor = (name, fillHex) => {
-  const opts = SHADE_OPTIONS[name];
-  if (!opts || !fillHex) return null;
-  const match = opts.find((o) => normalizeHex(o.fill) === normalizeHex(fillHex));
-  return match?.deep || null;
+/** Dogs always white; others forest|vanilla by contrast. */
+export const categoryInk = (name, fill, theme) => {
+  if (name === "dogs") return "#FFFFFF";
+  return forestOrVanilla(fill, theme);
 };
 
 export const categoryFill = (name, customColor) => {
@@ -170,9 +140,7 @@ export const categoryFill = (name, customColor) => {
 };
 
 const categoryDeepFill = (name, customColor) => {
-  if (customColor) {
-    return shadeDeepFor(name, customColor) || customColor;
-  }
+  if (customColor) return customColor;
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
 
@@ -195,10 +163,10 @@ export const Entry = styled.div`
   padding: 0.28rem 0.35rem;
   border: 0;
   border-radius: ${({ theme }) => theme.radii.sm};
-  /* Locked set7: forest|vanilla fonts */
+  /* Locked set7: forest|vanilla fonts; dogs force white */
   color: ${({ $category, $color, theme }) =>
     $category
-      ? forestOrVanilla(categoryFill($category, $color), theme)
+      ? categoryInk($category, categoryFill($category, $color), theme)
       : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
@@ -315,11 +283,11 @@ export const CategoryOption = styled.button`
   padding: 0.28rem 0.7rem;
   border: 1px solid
     ${({ $category, $color, theme }) =>
-      forestOrVanilla(categoryFill($category, $color), theme)};
+      categoryInk($category, categoryFill($category, $color), theme)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
   color: ${({ $category, $color, theme }) =>
-    forestOrVanilla(categoryFill($category, $color), theme)};
+    categoryInk($category, categoryFill($category, $color), theme)};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -343,22 +311,16 @@ export const CategoryOption = styled.button`
   }
 `;
 
-export const ShadeGroup = styled.div`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-`;
-
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
   border: 1px solid
     ${({ $category, $color, theme }) =>
-      forestOrVanilla(categoryFill($category, $color), theme)};
+      categoryInk($category, categoryFill($category, $color), theme)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
   color: ${({ $category, $color, theme }) =>
-    forestOrVanilla(categoryFill($category, $color), theme)};
+    categoryInk($category, categoryFill($category, $color), theme)};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
