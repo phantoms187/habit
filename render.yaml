@@ -9,7 +9,7 @@ services:
     runtime: ruby
     plan: free
     region: oregon
-    branch: cursor/render-rails-api-36e2
+    branch: main
     rootDir: .
     # Free tier skips preDeployCommand — migrate on boot instead.
     buildCommand: bash scripts/render-build.sh
