@@ -22,11 +22,14 @@ export const Control = styled.div`
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  max-width: 100%;
+  min-width: 0;
 
   input {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
-    width: auto;
+    width: 0;
+    max-width: 100%;
   }
 
   button {

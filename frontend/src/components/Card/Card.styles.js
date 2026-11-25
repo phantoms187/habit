@@ -7,6 +7,18 @@ export const Surface = styled.section`
   box-shadow: ${({ theme }) => theme.shadows.soft};
   padding: ${({ theme }) => theme.space.lg};
   min-height: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  /* Keep form controls inside the card; pickers may scroll within. */
+  overflow-x: hidden;
+
+  input,
+  textarea,
+  select {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
 `;
 
 export const Title = styled.h2`

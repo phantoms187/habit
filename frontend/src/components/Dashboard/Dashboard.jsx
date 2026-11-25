@@ -95,18 +95,6 @@ const Dashboard = () => {
       {status ? <Status>{status}</Status> : null}
       {error ? <Status $error>{error}</Status> : null}
       <Board>
-        <ScheduleSlot>
-          <ScheduleList
-            items={day.schedule_items}
-            wakeAt={day.wake_at || ""}
-            bedAt={day.bed_at || ""}
-            onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
-            onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
-            onAdd={(item) => run(() => createScheduleItem(date, item))}
-            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
-            onDelete={(item) => run(() => deleteScheduleItem(item.id))}
-          />
-        </ScheduleSlot>
         <SideStack>
           <PrioritiesSlot>
             <EntryList
@@ -155,6 +143,18 @@ const Dashboard = () => {
             />
           </ExcitementSlot>
         </SideStack>
+        <ScheduleSlot>
+          <ScheduleList
+            items={day.schedule_items}
+            wakeAt={day.wake_at || ""}
+            bedAt={day.bed_at || ""}
+            onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
+            onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
+            onAdd={(item) => run(() => createScheduleItem(date, item))}
+            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
+            onDelete={(item) => run(() => deleteScheduleItem(item.id))}
+          />
+        </ScheduleSlot>
         <NotesSlot>
           <NoteList
             notes={day.notes}

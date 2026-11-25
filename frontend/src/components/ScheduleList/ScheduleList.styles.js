@@ -73,11 +73,14 @@ export const TitleRow = styled.div`
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  max-width: 100%;
+  min-width: 0;
 
   input {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
-    width: auto;
+    width: 0;
+    max-width: 100%;
   }
 
   button {
@@ -87,8 +90,10 @@ export const TitleRow = styled.div`
 
 export const TimeRow = styled.div`
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.65rem;
   align-items: end;
 `;
