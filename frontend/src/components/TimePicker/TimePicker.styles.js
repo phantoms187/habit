@@ -9,7 +9,7 @@ export const Root = styled.span`
 `;
 
 export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 0.85rem;
   font-weight: 700;
 `;
@@ -18,12 +18,12 @@ export const Control = styled.span`
   display: flex;
   align-items: center;
   width: 100%;
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.sand};
   background: ${({ theme }) => theme.colors.white};
   border-radius: ${({ theme }) => theme.radii.md};
 
   &:focus-within {
-    outline: 2px solid ${({ theme }) => theme.colors.forest};
+    outline: 2px solid ${({ theme }) => theme.colors.sage};
     outline-offset: 1px;
   }
 `;
@@ -33,7 +33,7 @@ export const TimeInput = styled.input`
   min-width: 0;
   border: 0;
   background: transparent;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.ink};
   padding: 0.7rem 0.85rem;
   font-size: 1rem;
 
@@ -46,7 +46,7 @@ export const InlineRow = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 0;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
@@ -83,7 +83,7 @@ export const InlineInput = styled.input`
   cursor: pointer;
 
   &:focus {
-    outline: 2px solid ${({ theme }) => theme.colors.forest};
+    outline: 2px solid ${({ theme }) => theme.colors.sage};
     outline-offset: 1px;
   }
 `;
@@ -105,7 +105,7 @@ export const PickerToggle = styled.button`
   padding: ${({ $inline }) => ($inline ? "0" : "0 0.75rem")};
   border: 0;
   background: transparent;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
@@ -120,7 +120,7 @@ export const Picker = styled.div`
   display: flex;
   gap: 0.35rem;
   padding: 0.45rem;
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.cream};
   box-shadow: ${({ theme }) => theme.shadows.soft};
@@ -131,7 +131,7 @@ export const PickerColumn = styled.div`
   flex-direction: column;
   max-height: 11rem;
   overflow: auto;
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ theme }) => theme.colors.white};
 `;
@@ -140,7 +140,7 @@ export const PickerOption = styled.button`
   padding: 0.28rem 0.7rem;
   border: 0;
   background: ${({ $selected, theme }) => ($selected ? theme.colors.forest : "transparent")};
-  color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.forest)};
+  color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.bark)};
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -162,10 +162,10 @@ export const AmCheck = styled.label`
   gap: 0.35rem;
   min-width: 3.1rem;
   padding: 0.45rem 0.55rem;
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ theme }) => theme.colors.white};
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;

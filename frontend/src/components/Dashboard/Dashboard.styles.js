@@ -47,5 +47,5 @@ export const NotesSlot = styled.div`
 
 export const Status = styled.p`
   margin: 0;
-  color: ${({ theme, $error }) => ($error ? theme.colors.danger : theme.colors.forest)};
+  color: ${({ theme, $error }) => ($error ? theme.colors.danger : theme.colors.muted)};
 `;

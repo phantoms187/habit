@@ -6,7 +6,7 @@ export const Row = styled.li`
   gap: 0.7rem;
   align-items: center;
   padding: 0.55rem 0.15rem;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.forest};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
 `;
 
 export const Checkbox = styled.input`
@@ -16,6 +16,6 @@ export const Checkbox = styled.input`
 `;
 
 export const Title = styled.span`
-  color: ${({ theme, $completed }) => ($completed ? theme.colors.forest : theme.colors.forest)};
+  color: ${({ theme, $completed }) => ($completed ? theme.colors.muted : theme.colors.ink)};
   text-decoration: ${({ $completed }) => ($completed ? "line-through" : "none")};
 `;

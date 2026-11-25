@@ -11,11 +11,11 @@ const glyph = css`
   box-shadow: none;
   font-size: 0.9rem;
   line-height: 1;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
 
   &:hover:not(:disabled) {
     background: transparent;
-    color: ${({ theme }) => theme.colors.forest};
+    color: ${({ theme }) => theme.colors.bark};
   }
 `;
 
@@ -31,7 +31,7 @@ const variants = {
   ghost: css`
     background: transparent;
     color: ${({ theme }) => theme.colors.forest};
-    border-color: ${({ theme }) => theme.colors.forest};
+    border-color: ${({ theme }) => theme.colors.sage};
 
     &:hover:not(:disabled) {
       background: ${({ theme }) => theme.colors.parchment};
@@ -48,7 +48,7 @@ const variants = {
   header: css`
     background: transparent;
     color: ${({ theme }) => theme.colors.white};
-    border-color: ${({ theme }) => theme.colors.forest};
+    border-color: ${({ theme }) => theme.colors.sage};
   `,
   icon: glyph,
   remove: glyph

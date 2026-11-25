@@ -11,7 +11,7 @@ export const GlobalStyle = createGlobalStyle`
 
   body {
     margin: 0;
-    color: ${({ theme }) => theme.colors.forest};
+    color: ${({ theme }) => theme.colors.ink};
     background:
       radial-gradient(circle at top, ${({ theme }) => theme.colors.parchment} 0%, ${({ theme }) => theme.colors.cream} 42%, ${({ theme }) => theme.colors.sand} 100%);
     font-family: ${({ theme }) => theme.fonts.body};

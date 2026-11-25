@@ -2,7 +2,7 @@ import styled from "styled-components";
 
 export const Article = styled.article`
   background: ${({ theme }) => theme.colors.cream};
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.md};
   padding: 0.9rem;
   display: grid;
@@ -24,6 +24,6 @@ export const Title = styled.h3`
 
 export const Body = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.ink};
   white-space: pre-wrap;
 `;

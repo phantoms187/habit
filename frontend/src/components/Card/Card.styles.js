@@ -2,7 +2,7 @@ import styled from "styled-components";
 
 export const Surface = styled.section`
   background: ${({ theme }) => theme.colors.white};
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.lg};
   box-shadow: ${({ theme }) => theme.shadows.soft};
   padding: ${({ theme }) => theme.space.lg};
@@ -17,5 +17,5 @@ export const Title = styled.h2`
 
 export const Subtitle = styled.p`
   margin: 0 0 1.15rem;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.muted};
 `;

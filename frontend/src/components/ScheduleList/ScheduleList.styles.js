@@ -1,5 +1,4 @@
 import styled from "styled-components";
-import { chromeOnFill } from "../../chrome";
 
 export const Split = styled.div`
   display: grid;
@@ -22,7 +21,7 @@ export const Marker = styled.p`
   align-items: center;
   gap: 0.55rem;
   margin: 0;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 14px;
   font-weight: 700;
 `;
@@ -64,7 +63,7 @@ export const TitleField = styled.div`
 `;
 
 export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 0.85rem;
   font-weight: 700;
 `;
@@ -102,7 +101,7 @@ export const EventDescription = styled.div`
 `;
 
 export const Empty = styled.p`
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.muted};
   font-style: italic;
 `;
 
@@ -127,6 +126,50 @@ const categoryDeepFill = (name, customColor) => {
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
 
+/* WCAG helpers — gray-tint schedule rows only (not forest|vanilla). */
+const relativeLuminance = (hex) => {
+  const h = String(hex || "").replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
+  const channel = (n) => {
+    const s = n / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const r = channel(parseInt(h.slice(0, 2), 16));
+  const g = channel(parseInt(h.slice(2, 4), 16));
+  const b = channel(parseInt(h.slice(4, 6), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrastRatio = (l1, l2) => {
+  const light = Math.max(l1, l2);
+  const dark = Math.min(l1, l2);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+const GRAY_CHROME = "#C4C4C4";
+const DARK_GRAY = "#4A4A4A";
+
+const isGrayishFill = (hex) => {
+  const h = String(hex || "").replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return false;
+  const r = parseInt(h.slice(0, 2), 16) / 255;
+  const g = parseInt(h.slice(2, 4), 16) / 255;
+  const b = parseInt(h.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+  return s < 0.12;
+};
+
+const isGrayTintEntry = (fill, bark) => {
+  const barkHex = bark || "#6F4E37";
+  return (
+    isGrayishFill(fill) ||
+    contrastRatio(relativeLuminance(fill), relativeLuminance(barkHex)) < 3
+  );
+};
+
 export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
@@ -136,15 +179,22 @@ export const Entry = styled.div`
   min-width: 0;
   margin: 0 -0.35rem;
   padding: 0.28rem 0.35rem;
+  border: ${({ $category, $color, theme }) => {
+    if (!$category) return "0";
+    const fill = categoryFill($category, $color);
+    /* Gray-bg entry: light gray outline; dark gray text below. */
+    return isGrayTintEntry(fill, theme.colors.bark)
+      ? `1px solid ${GRAY_CHROME}`
+      : "0";
+  }};
   border-radius: ${({ theme }) => theme.radii.sm};
-  color: ${({ $category, $color, theme }) =>
-    $category
-      ? chromeOnFill(
-          categoryDeepFill($category, $color),
-          theme.colors.forest,
-          theme.colors.white
-        )
-      : theme.colors.forest};
+  color: ${({ $category, $color, theme }) => {
+    if (!$category) return theme.colors.forest;
+    const fill = categoryFill($category, $color);
+    return isGrayTintEntry(fill, theme.colors.bark)
+      ? DARK_GRAY
+      : theme.colors.forest;
+  }};
   font-size: 14px;
   font-weight: 700;
   /* Deep category fill @ ~60% left → quick fade to 60/40 blend with paper, then clear. */
@@ -199,11 +249,11 @@ export const Popover = styled.div`
   z-index: 30;
   width: min(18rem, 70vw);
   padding: 0.75rem 0.85rem;
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.white};
   box-shadow: ${({ theme }) => theme.shadows.soft};
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.ink};
   font-size: 13px;
   font-weight: 400;
   font-style: italic;
@@ -231,7 +281,7 @@ export const MiniActions = styled.div`
     box-shadow: none;
     font-size: 0.85rem;
     line-height: 1;
-    color: ${({ theme }) => theme.colors.forest};
+    color: ${({ theme }) => theme.colors.bark};
   }
 `;
 
@@ -267,13 +317,10 @@ const categoryFill = (name, customColor) => {
 export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
-  border: 1px solid
-    ${({ $category, theme }) =>
-      chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
+  border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
-  color: ${({ $category, theme }) =>
-    chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
+  color: ${({ theme }) => theme.colors.bark};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -300,21 +347,11 @@ export const CategoryOption = styled.button`
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
-  border: 1px solid
-    ${({ $category, $color, theme }) =>
-      chromeOnFill(
-        categoryFill($category, $color),
-        theme.colors.forest,
-        theme.colors.white
-      )};
+  /* Pre-contrast bark look Trip liked — brown text + brown border. */
+  border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
-  color: ${({ $category, $color, theme }) =>
-    chromeOnFill(
-      categoryFill($category, $color),
-      theme.colors.forest,
-      theme.colors.white
-    )};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -337,7 +374,7 @@ export const ColorPicker = styled.input.attrs({ type: "color" })`
   width: 2.1rem;
   height: 2.1rem;
   padding: 0;
-  border: 1px solid ${({ theme }) => theme.colors.forest};
+  border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ theme }) => theme.colors.white};
   cursor: pointer;

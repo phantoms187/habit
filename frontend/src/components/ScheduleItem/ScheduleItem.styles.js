@@ -1,5 +1,4 @@
 import styled from "styled-components";
-import { chromeOnFill } from "../../chrome";
 
 export const Row = styled.li`
   display: grid;
@@ -7,7 +6,7 @@ export const Row = styled.li`
   gap: 0.35rem 0.75rem;
   align-items: center;
   padding: 0.7rem 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.forest};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
 
   > :first-child {
     grid-column: 1 / -1;
@@ -16,14 +15,14 @@ export const Row = styled.li`
 
 export const Time = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.moss};
   font-size: 13px;
   font-weight: 700;
 `;
 
 export const Title = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.ink};
 `;
 
 const CATEGORY_PASTELS = {
@@ -39,13 +38,10 @@ const categoryFill = (name) => CATEGORY_PASTELS[name] || "#E8DCC8";
 export const Category = styled.span`
   justify-self: start;
   padding: 0.12rem 0.45rem;
-  border: 1px solid
-    ${({ $category, theme }) =>
-      chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
+  border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
-  color: ${({ $category, theme }) =>
-    chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: lowercase;

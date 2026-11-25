@@ -1,7 +1,7 @@
 import styled from "styled-components";
 
 export const Empty = styled.p`
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.muted};
   font-style: italic;
 `;
 
@@ -12,7 +12,7 @@ export const Form = styled.form`
 `;
 
 export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.bark};
   font-size: 0.85rem;
   font-weight: 700;
 `;
@@ -39,9 +39,9 @@ export const Row = styled.div`
   gap: 0.7rem;
   align-items: center;
   padding: 0.55rem 0.15rem;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.forest};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
 `;
 
 export const Title = styled.span`
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ theme }) => theme.colors.ink};
 `;
