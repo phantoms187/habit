@@ -1,15 +1,16 @@
 import styled, { css } from "styled-components";
 
 const glyph = css`
-  width: 1rem;
-  height: 1rem;
-  min-width: 1rem;
+  /* 2× prior glyph control size (X / + / pencil) */
+  width: 2rem;
+  height: 2rem;
+  min-width: 2rem;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  font-size: 0.9rem;
+  font-size: 1.8rem;
   line-height: 1;
   color: ${({ theme }) => theme.colors.bark};
 

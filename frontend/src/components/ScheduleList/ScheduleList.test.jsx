@@ -45,8 +45,10 @@ describe("halfHourSlots", () => {
 });
 
 describe("ScheduleList", () => {
-  it("prompts when wake or bed is unset", () => {
+  it("prompts when wake or bed is unset", async () => {
+    const user = userEvent.setup();
     renderWithTheme(<ScheduleList items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />);
+    await user.click(screen.getByRole("button", { name: "Add event" }));
     expect(
       screen.getByText("Set wake-up and bedtime before adding events.")
     ).toBeInTheDocument();
@@ -60,6 +62,7 @@ describe("ScheduleList", () => {
       <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
     );
 
+    await user.click(screen.getByRole("button", { name: "Add event" }));
     await user.type(screen.getByLabelText("Event title"), "Garden");
 
     await user.click(screen.getByRole("button", { name: "Choose Event start time" }));
@@ -95,6 +98,7 @@ describe("ScheduleList", () => {
       <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
     );
 
+    await user.click(screen.getByRole("button", { name: "Add event" }));
     await user.type(screen.getByLabelText("Event title"), "Studio");
     await user.click(screen.getByRole("button", { name: "music" }));
 

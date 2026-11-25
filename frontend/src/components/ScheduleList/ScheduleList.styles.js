@@ -58,6 +58,12 @@ export const AddEvent = styled.form`
   gap: 0.75rem;
 `;
 
+export const ExpandAdd = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 1.25rem;
+`;
+
 export const TitleField = styled.div`
   display: grid;
   gap: 0.35rem;
@@ -300,15 +306,16 @@ export const MiniActions = styled.div`
   button,
   button:hover:not(:disabled),
   button:focus-visible {
-    width: 1rem;
-    height: 1rem;
-    min-width: 1rem;
+    /* 2× prior schedule edit/delete glyphs */
+    width: 2rem;
+    height: 2rem;
+    min-width: 2rem;
     padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 0.85rem;
+    font-size: 1.7rem;
     line-height: 1;
     /* Match set7 row text (forest|vanilla) — dark with dark, light with light */
     color: inherit;

@@ -19,6 +19,7 @@ import {
   Entry,
   EntryTime,
   EventDescription,
+  ExpandAdd,
   FieldLabel,
   TitleField,
   TitleRow,
@@ -216,6 +217,7 @@ const ScheduleList = ({
   const [formBaseline, setFormBaseline] = useState(() => formSnapshot(emptyEvent));
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
@@ -274,6 +276,7 @@ const ScheduleList = ({
     };
     setEditingId(item.id);
     setOpenId(null);
+    setFormOpen(true);
     setEventForm(nextForm);
     setFormBaseline(formSnapshot(nextForm));
     requestAnimationFrame(() => {
@@ -283,6 +286,13 @@ const ScheduleList = ({
   };
 
   const wakeBedReady = boundsReady(wakeAt, bedAt);
+
+  const closeEventForm = () => {
+    setFormOpen(false);
+    setEditingId(null);
+    setEventForm(emptyEvent);
+    setFormBaseline(formSnapshot(emptyEvent));
+  };
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -310,6 +320,7 @@ const ScheduleList = ({
     }
     setEventForm(emptyEvent);
     setFormBaseline(formSnapshot(emptyEvent));
+    setFormOpen(false);
   };
 
   const entryTint = (item) => {
@@ -419,108 +430,125 @@ const ScheduleList = ({
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
         </Marker>
       </Timeline>
-      <AddEvent ref={formRef} onSubmit={handleSubmit}>
-        {!wakeBedReady ? (
-          <BoundsPrompt role="status">
-            Set wake-up and bedtime before adding events.
-          </BoundsPrompt>
-        ) : null}
-        <TitleField>
-          <FieldLabel htmlFor="event-title">Event title</FieldLabel>
-          <TitleRow>
-            <Input
-              id="event-title"
-              name="eventTitle"
-              value={eventForm.eventTitle}
-              onChange={handleChange}
-              placeholder="Walk, cook, rest"
-              disabled={!wakeBedReady}
-            />
-            <Button type="submit" dirty={formDirty} disabled={!wakeBedReady}>
-              {editingId != null ? "Save" : "Add event"}
-            </Button>
-          </TitleRow>
-        </TitleField>
-        <TimeRow>
-          <TimePicker
-            id="event-start"
-            label="Event start time"
-            value={eventForm.eventStart}
-            onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
-          />
-          <TimePicker
-            id="event-end"
-            label="Event end time"
-            value={eventForm.eventEnd}
-            onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
-          />
-        </TimeRow>
-        <CategoryField>
-          <FieldLabel id="event-category-label">Category</FieldLabel>
-          <CategoryOptions role="group" aria-labelledby="event-category-label">
-            {PRESET_CATEGORIES.map((category) => {
-              const active = !eventForm.customOpen && eventForm.category === category;
-              return (
-                <CategoryOption
-                  key={category}
-                  type="button"
-                  $category={category}
-                  $active={active}
-                  aria-pressed={active}
-                  onClick={() => selectPreset(category)}
-                >
-                  {category}
-                </CategoryOption>
-              );
-            })}
-            <Button
-              type="button"
-              variant="icon"
-              aria-label="Add custom category"
-              aria-pressed={eventForm.customOpen}
-              onClick={openCustom}
-            >
-              +
-            </Button>
-          </CategoryOptions>
-          {eventForm.customOpen ? (
-            <CustomCategoryRow>
-              <Input
-                id="event-custom-category"
-                name="customCategory"
-                type="text"
-                aria-label="Custom category"
-                value={eventForm.customCategory}
-                onChange={handleChange}
-                placeholder="Type a category"
-                maxLength={40}
-              />
-              <ColorPicker
-                id="event-custom-color"
-                aria-label="Custom category color"
-                value={eventForm.customColor || DEFAULT_CUSTOM_COLOR}
-                onChange={(event) =>
-                  setEventForm((current) => ({
-                    ...current,
-                    customColor: event.target.value
-                  }))
-                }
-              />
-            </CustomCategoryRow>
+      {formOpen ? (
+        <AddEvent ref={formRef} onSubmit={handleSubmit}>
+          {!wakeBedReady ? (
+            <BoundsPrompt role="status">
+              Set wake-up and bedtime before adding events.
+            </BoundsPrompt>
           ) : null}
-        </CategoryField>
-        <EventDescription>
-          <TextArea
-            id="event-description"
-            label="Event description"
-            name="eventDescription"
-            value={eventForm.eventDescription}
-            onChange={handleChange}
-            placeholder="Optional details"
-            rows={4}
-          />
-        </EventDescription>
-      </AddEvent>
+          <TitleField>
+            <FieldLabel htmlFor="event-title">Event title</FieldLabel>
+            <TitleRow>
+              <Input
+                id="event-title"
+                name="eventTitle"
+                value={eventForm.eventTitle}
+                onChange={handleChange}
+                placeholder="Walk, cook, rest"
+                disabled={!wakeBedReady}
+              />
+              <Button type="submit" dirty={formDirty} disabled={!wakeBedReady}>
+                {editingId != null ? "Save" : "Add event"}
+              </Button>
+              <Button type="button" variant="ghost" onClick={closeEventForm}>
+                Cancel
+              </Button>
+            </TitleRow>
+          </TitleField>
+          <TimeRow>
+            <TimePicker
+              id="event-start"
+              label="Event start time"
+              value={eventForm.eventStart}
+              onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
+            />
+            <TimePicker
+              id="event-end"
+              label="Event end time"
+              value={eventForm.eventEnd}
+              onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
+            />
+          </TimeRow>
+          <CategoryField>
+            <FieldLabel id="event-category-label">Category</FieldLabel>
+            <CategoryOptions role="group" aria-labelledby="event-category-label">
+              {PRESET_CATEGORIES.map((category) => {
+                const active = !eventForm.customOpen && eventForm.category === category;
+                return (
+                  <CategoryOption
+                    key={category}
+                    type="button"
+                    $category={category}
+                    $active={active}
+                    aria-pressed={active}
+                    onClick={() => selectPreset(category)}
+                  >
+                    {category}
+                  </CategoryOption>
+                );
+              })}
+              <Button
+                type="button"
+                variant="icon"
+                aria-label="Add custom category"
+                aria-pressed={eventForm.customOpen}
+                onClick={openCustom}
+              >
+                +
+              </Button>
+            </CategoryOptions>
+            {eventForm.customOpen ? (
+              <CustomCategoryRow>
+                <Input
+                  id="event-custom-category"
+                  name="customCategory"
+                  type="text"
+                  aria-label="Custom category"
+                  value={eventForm.customCategory}
+                  onChange={handleChange}
+                  placeholder="Type a category"
+                  maxLength={40}
+                />
+                <ColorPicker
+                  id="event-custom-color"
+                  aria-label="Custom category color"
+                  value={eventForm.customColor || DEFAULT_CUSTOM_COLOR}
+                  onChange={(event) =>
+                    setEventForm((current) => ({
+                      ...current,
+                      customColor: event.target.value
+                    }))
+                  }
+                />
+              </CustomCategoryRow>
+            ) : null}
+          </CategoryField>
+          <EventDescription>
+            <TextArea
+              id="event-description"
+              label="Event description"
+              name="eventDescription"
+              value={eventForm.eventDescription}
+              onChange={handleChange}
+              placeholder="Optional details"
+              rows={4}
+            />
+          </EventDescription>
+        </AddEvent>
+      ) : (
+        <ExpandAdd>
+          <Button
+            type="button"
+            variant="icon"
+            aria-label="Add event"
+            aria-expanded={false}
+            onClick={() => setFormOpen(true)}
+          >
+            +
+          </Button>
+        </ExpandAdd>
+      )}
     </Card>
   );
 };

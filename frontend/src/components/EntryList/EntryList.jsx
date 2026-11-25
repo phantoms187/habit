@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import Button from "../Button";
 import Card from "../Card";
 import { Input } from "../TextInput/TextInput.styles";
-import { Control, Empty, FieldLabel, Form, Row, Title } from "./EntryList.styles";
+import { Control, Empty, Form, Row, Title } from "./EntryList.styles";
 
 const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items, onAdd, onDelete }) => {
+  const [adding, setAdding] = useState(false);
   const [value, setValue] = useState("");
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    if (adding) inputRef.current?.focus();
+  }, [adding]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -14,10 +20,26 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
     if (!nextValue) return;
     onAdd(nextValue);
     setValue("");
+    setAdding(false);
   };
 
   return (
-    <Card title={title} subtitle={subtitle}>
+    <Card
+      title={title}
+      subtitle={subtitle}
+      titleBump
+      headerAction={
+        <Button
+          type="button"
+          variant="icon"
+          aria-label={`Add ${fieldLabel}`}
+          aria-expanded={adding}
+          onClick={() => setAdding((open) => !open)}
+        >
+          +
+        </Button>
+      }
+    >
       {items.length === 0 ? (
         <Empty>{empty}</Empty>
       ) : (
@@ -30,20 +52,23 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
           </Row>
         ))
       )}
-      <Form onSubmit={handleSubmit}>
-        <FieldLabel htmlFor={id}>{fieldLabel}</FieldLabel>
-        <Control>
-          <Input
-            id={id}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder={placeholder}
-          />
-          <Button type="submit" variant="icon" aria-label={`Add ${fieldLabel}`}>
-            +
-          </Button>
-        </Control>
-      </Form>
+      {adding ? (
+        <Form onSubmit={handleSubmit}>
+          <Control>
+            <Input
+              ref={inputRef}
+              id={id}
+              aria-label={fieldLabel}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder={placeholder}
+            />
+            <Button type="submit" variant="icon" aria-label={`Save ${fieldLabel}`}>
+              ✓
+            </Button>
+          </Control>
+        </Form>
+      ) : null}
     </Card>
   );
 };

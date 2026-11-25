@@ -10,7 +10,6 @@ export const Surface = styled.section`
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  /* Keep form controls inside the card; pickers may scroll within. */
   overflow-x: hidden;
 
   input,
@@ -21,10 +20,28 @@ export const Surface = styled.section`
   }
 `;
 
+export const HeaderRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0 ${({ $hasSubtitle }) => ($hasSubtitle ? "0.35rem" : "1.15rem")};
+  min-width: 0;
+  max-width: 100%;
+`;
+
 export const Title = styled.h2`
-  margin: 0 0 0.35rem;
+  margin: 0;
+  min-width: 0;
   color: ${({ theme }) => theme.colors.forest};
-  font-size: 1.55rem;
+  font-size: ${({ $bump }) => ($bump ? "calc(1.55rem + 3px)" : "1.55rem")};
+  line-height: 1.2;
+`;
+
+export const HeaderAction = styled.div`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
 `;
 
 export const Subtitle = styled.p`

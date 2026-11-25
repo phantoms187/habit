@@ -96,6 +96,31 @@ const Dashboard = () => {
       {error ? <Status $error>{error}</Status> : null}
       <Board>
         <SideStack>
+          <ExcitementSlot>
+            <EntryList
+              id="excitement"
+              title="I'm Excited about:"
+              empty="No excitement yet."
+              fieldLabel="Excitement today"
+              placeholder="What's happening"
+              items={day.excitements || []}
+              onAdd={addFocus("excitement")}
+              onDelete={removeFocus}
+            />
+          </ExcitementSlot>
+          <ExerciseSlot>
+            <EntryList
+              id="exercise"
+              title="Exercise"
+              subtitle="ripped yet?"
+              empty="No exercise chosen yet."
+              fieldLabel="Exercise for the day"
+              placeholder="What's happening"
+              items={day.exercises || []}
+              onAdd={addFocus("exercise")}
+              onDelete={removeFocus}
+            />
+          </ExerciseSlot>
           <PrioritiesSlot>
             <EntryList
               id="priority"
@@ -117,31 +142,6 @@ const Dashboard = () => {
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
             />
           </TodosSlot>
-          <ExerciseSlot>
-            <EntryList
-              id="exercise"
-              title="Exercise"
-              subtitle="ripped yet?"
-              empty="No exercise chosen yet."
-              fieldLabel="Exercise for the day"
-              placeholder="What's happening"
-              items={day.exercises || []}
-              onAdd={addFocus("exercise")}
-              onDelete={removeFocus}
-            />
-          </ExerciseSlot>
-          <ExcitementSlot>
-            <EntryList
-              id="excitement"
-              title="I'm Excited about:"
-              empty="No excitement yet."
-              fieldLabel="Excitement today"
-              placeholder="What's happening"
-              items={day.excitements || []}
-              onAdd={addFocus("excitement")}
-              onDelete={removeFocus}
-            />
-          </ExcitementSlot>
         </SideStack>
         <ScheduleSlot>
           <ScheduleList

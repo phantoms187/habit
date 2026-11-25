@@ -12,8 +12,8 @@ export const Board = styled.div`
 
   @media (min-width: 960px) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    /* 4× horizontal gap between left stack and schedule */
-    column-gap: 4.6rem;
+    /* ~30% under prior 4.6rem middle gap */
+    column-gap: 3.22rem;
     align-items: stretch;
   }
 `;
