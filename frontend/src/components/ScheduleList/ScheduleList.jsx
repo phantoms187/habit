@@ -90,6 +90,25 @@ const timelineMinutes = (hhmm, wakeAt) => {
   return t < wake ? t + DAY_MINUTES : t;
 };
 
+/**
+ * Hide a whole-hour grid label when an event starts there, ends there
+ * (including “ends on that next hour”), or spans across it.
+ */
+export const hourLabelBlockedByEvents = (hhmm, items, wakeAt) => {
+  if (!isHourLabel(hhmm)) return true;
+  const hourAt = timelineMinutes(hhmm, wakeAt);
+  if (hourAt == null) return true;
+
+  return (items || []).some((item) => {
+    const start = timelineMinutes(item.starts_at, wakeAt);
+    if (start == null) return false;
+    let end = item.ends_at ? timelineMinutes(item.ends_at, wakeAt) : start;
+    if (end == null) end = start;
+    if (end < start) end += DAY_MINUTES;
+    return hourAt >= start && hourAt <= end;
+  });
+};
+
 const buildSlotRows = (items, wakeAt, bedAt) => {
   const slots = halfHourSlots(wakeAt, bedAt);
   const wake = parseMinutes(wakeAt);
@@ -349,11 +368,12 @@ const ScheduleList = ({
             </Panel>
           ) : null}
           {slotRows.map((row) => {
-            const hourLabel = isHourLabel(row.time);
-            const emptyHalf = !hourLabel && row.items.length === 0;
+            const showHourLabel =
+              isHourLabel(row.time) && !hourLabelBlockedByEvents(row.time, items, wakeAt);
+            const emptyHalf = !showHourLabel && row.items.length === 0;
             return (
               <Slot key={row.time} $emptyHalf={emptyHalf} data-slot={row.time}>
-                {hourLabel ? <SlotTime>{formatHourLabel(row.time)}</SlotTime> : null}
+                {showHourLabel ? <SlotTime>{formatHourLabel(row.time)}</SlotTime> : null}
                 {row.items.length ? (
                   <SlotEntries>{row.items.map(renderEntry)}</SlotEntries>
                 ) : null}

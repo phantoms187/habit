@@ -1,7 +1,11 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
-import ScheduleList, { halfHourSlots, isHourLabel } from "./ScheduleList";
+import ScheduleList, {
+  halfHourSlots,
+  hourLabelBlockedByEvents,
+  isHourLabel
+} from "./ScheduleList";
 
 describe("halfHourSlots", () => {
   it("uses clock half-hours after wake until bed", () => {
@@ -16,6 +20,16 @@ describe("halfHourSlots", () => {
   it("marks whole hours for grid labels only", () => {
     expect(isHourLabel("09:00")).toBe(true);
     expect(isHourLabel("09:30")).toBe(false);
+  });
+
+  it("blocks hour labels that hit event end or overlapping spans", () => {
+    const items = [
+      { id: 1, title: "A", starts_at: "09:15", ends_at: "10:00" },
+      { id: 2, title: "B", starts_at: "11:00", ends_at: "11:30" }
+    ];
+    expect(hourLabelBlockedByEvents("10:00", items, "08:45")).toBe(true);
+    expect(hourLabelBlockedByEvents("11:00", items, "08:45")).toBe(true);
+    expect(hourLabelBlockedByEvents("09:00", items, "08:45")).toBe(false);
   });
 });
 
@@ -97,8 +111,11 @@ describe("ScheduleList", () => {
     renderWithTheme(
       <ScheduleList
         wakeAt="08:45"
-        bedAt="11:00"
-        items={[{ id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:45", category: "dogs" }]}
+        bedAt="12:00"
+        items={[
+          { id: 1, title: "Walk", starts_at: "09:15", ends_at: "10:00", category: "dogs" },
+          { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30", category: "music" }
+        ]}
         onAdd={jest.fn()}
         onDelete={jest.fn()}
       />
@@ -106,11 +123,12 @@ describe("ScheduleList", () => {
 
     const grid = screen.getByLabelText("Half-hour schedule");
     expect(within(grid).getByText("9am")).toBeInTheDocument();
-    expect(within(grid).getByText("10am")).toBeInTheDocument();
+    // Event ends on 10:00 → skip 10am; event starts on 11:00 → skip 11am.
+    expect(within(grid).queryByText("10am")).not.toBeInTheDocument();
+    expect(within(grid).queryByText("11am")).not.toBeInTheDocument();
     expect(within(grid).queryByText("9:30am")).not.toBeInTheDocument();
     expect(within(grid).getByText("Walk")).toBeInTheDocument();
-    // Event carries its own time + stays editable (bullet lives on the entry row).
-    expect(within(grid).getByText("9:15am – 9:45am")).toBeInTheDocument();
+    expect(within(grid).getByText("9:15am – 10:00am")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
   });
 
