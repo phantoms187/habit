@@ -30,14 +30,19 @@ export const Controls = styled.div`
   }
 `;
 
-/** Prev/Next in header — identical to Today (bg, border, text, size). */
+/**
+ * Prev/Next in header — same Today look (transparent + sage border + white),
+ * ~50% bigger overall and elongated horizontally.
+ */
 export const HeaderNavButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.55rem;
   margin: 0;
-  padding: 0.35rem 0.8rem;
+  /* Today compact is 0.35/0.8 @ 0.95rem → ×1.5, then stretch X further */
+  padding: calc(0.35rem * 1.5) calc(0.8rem * 1.5 * 1.45);
+  min-width: 6.5rem;
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: ${({ theme }) => theme.radii.pill};
   background: transparent;
@@ -45,7 +50,8 @@ export const HeaderNavButton = styled.button`
   color: ${({ theme }) => theme.colors.white};
   font: inherit;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * 1.5);
+  line-height: 1.2;
   cursor: pointer;
   transition: 0.15s ease;
 
