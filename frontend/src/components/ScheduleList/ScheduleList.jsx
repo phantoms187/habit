@@ -347,6 +347,16 @@ const ScheduleList = ({
     return map;
   })();
 
+  const durationMinutes = (item) => {
+    const start = timelineMinutes(item.starts_at, wakeAt);
+    if (start == null) return 30;
+    if (!item.ends_at) return 30;
+    let end = timelineMinutes(item.ends_at, wakeAt);
+    if (end == null) return 30;
+    if (end < start) end += DAY_MINUTES;
+    return Math.max(15, end - start);
+  };
+
   const renderEntry = (item) => {
     const timeLabel = item.ends_at
       ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
@@ -359,6 +369,7 @@ const ScheduleList = ({
         key={item.id}
         $open={open}
         $cascade={cascade}
+        $durationMin={durationMinutes(item)}
         $category={item.category || ""}
         $color={tint}
         ref={open ? openEntryRef : null}

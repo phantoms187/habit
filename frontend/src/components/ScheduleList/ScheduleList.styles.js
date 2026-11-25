@@ -169,15 +169,15 @@ export const Entries = styled.div`
 export const Slot = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  /* Keep unlabeled :30 rows as quiet rhythm spacers */
-  min-height: ${({ $emptyHalf }) => ($emptyHalf ? "0.75rem" : "0")};
+  gap: 0.15rem;
+  /* Even half-hour beat wake→bed (empty :30 rows stay as rhythm spacers). */
+  min-height: ${({ $emptyHalf }) => ($emptyHalf ? "1.15rem" : "2.35rem")};
   /* Subtle whole-hour separator */
   ${({ $hourMark, theme }) =>
     $hourMark
       ? `
-    margin-top: 0.35rem;
-    padding-top: 0.35rem;
+    margin-top: 0.2rem;
+    padding-top: 0.2rem;
     border-top: 1px solid color-mix(in srgb, ${theme.colors.bark} 20%, transparent);
   `
       : ""}
@@ -210,19 +210,32 @@ export const SlotEntries = styled.div`
   margin-left: 0.35rem;
 `;
 
-/** Waterfall overlapping oval — cascades wake→bed. */
+/**
+ * Waterfall oval on a half-hour line.
+ * Cascades LEFT→RIGHT down the day (no vertical stack overlap).
+ * Width scales with event duration (longer → wider).
+ */
 export const Entry = styled.div`
+  --cascade-indent: ${({ $cascade }) =>
+    `${Math.min(($cascade || 0) * 0.72, 4.2)}rem`};
+  --duration-width: ${({ $durationMin }) => {
+    const mins = Math.max(15, $durationMin || 30);
+    /* ~42% at 30m → ~78% at 2h → cap ~92% */
+    const pct = Math.min(92, 28 + (mins / 30) * 14);
+    return `${pct}%`;
+  }};
   position: relative;
   z-index: ${({ $open, $cascade }) => ($open ? 50 : 6 + ($cascade || 0))};
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 0.45rem;
-  min-width: 0;
-  width: calc(100% - ${({ $cascade }) => Math.min(($cascade || 0) * 0.55, 2.4)}rem);
-  margin-top: ${({ $cascade }) => (($cascade || 0) > 0 ? "-0.95rem" : "0.2rem")};
-  margin-left: ${({ $cascade }) => `${Math.min(($cascade || 0) * 0.55, 2.4)}rem`};
-  padding: 0.62rem 1.05rem;
+  box-sizing: border-box;
+  min-width: 7.5rem;
+  max-width: calc(100% - var(--cascade-indent));
+  width: min(var(--duration-width), calc(100% - var(--cascade-indent)));
+  margin: 0 0 0 var(--cascade-indent);
+  padding: 0.55rem 1rem;
   border: 1px solid
     ${({ $category, $color, theme }) =>
       $category
