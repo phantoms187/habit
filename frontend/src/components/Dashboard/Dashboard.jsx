@@ -85,13 +85,13 @@ const Dashboard = () => {
 
   return (
     <AppLayout
+      nav={<DayPicker date={date} today={today} onChange={setDate} variant="header" />}
       action={
         <Button variant="header" compact onClick={() => setDate(today)}>
           Today
         </Button>
       }
     >
-      <DayPicker date={date} today={today} onChange={setDate} />
       {status ? <Status>{status}</Status> : null}
       {error ? <Status $error>{error}</Status> : null}
       <Board>

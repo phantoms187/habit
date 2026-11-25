@@ -16,22 +16,28 @@ const shiftDate = (isoDate, amount) => {
   return next.toISOString().slice(0, 10);
 };
 
-const DayPicker = ({ date, onChange }) => (
-  <Controls>
-    <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, -1))}>
-      Previous
-    </Button>
-    <DateLabel>{formatDate(date)}</DateLabel>
-    <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, 1))}>
-      Next
-    </Button>
-  </Controls>
-);
+const DayPicker = ({ date, onChange, variant = "page" }) => {
+  const onHeader = variant === "header";
+  const buttonVariant = onHeader ? "header" : "ghost";
+
+  return (
+    <Controls>
+      <Button variant={buttonVariant} compact onClick={() => onChange(shiftDate(date, -1))}>
+        Previous
+      </Button>
+      <DateLabel $onHeader={onHeader}>{formatDate(date)}</DateLabel>
+      <Button variant={buttonVariant} compact onClick={() => onChange(shiftDate(date, 1))}>
+        Next
+      </Button>
+    </Controls>
+  );
+};
 
 DayPicker.propTypes = {
   date: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
-  today: PropTypes.string
+  today: PropTypes.string,
+  variant: PropTypes.oneOf(["page", "header"])
 };
 
 export default DayPicker;

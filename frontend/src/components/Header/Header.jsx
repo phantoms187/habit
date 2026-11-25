@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
-import { Bar, Brand, Mark, Titles } from "./Header.styles";
+import { ActionSlot, Bar, Brand, Mark, NavSlot, Titles } from "./Header.styles";
 
-const Header = ({ title = "Habit", subtitle = "Let's get going!", action = null }) => (
+const Header = ({ title = "Habit", subtitle = "Let's get going!", nav = null, action = null }) => (
   <Bar>
     <Brand>
       <Mark aria-hidden="true">H</Mark>
@@ -10,13 +10,15 @@ const Header = ({ title = "Habit", subtitle = "Let's get going!", action = null 
         <p>{subtitle}</p>
       </Titles>
     </Brand>
-    {action}
+    <NavSlot>{nav}</NavSlot>
+    <ActionSlot>{action}</ActionSlot>
   </Bar>
 );
 
 Header.propTypes = {
   title: PropTypes.string,
   subtitle: PropTypes.string,
+  nav: PropTypes.node,
   action: PropTypes.node
 };
 

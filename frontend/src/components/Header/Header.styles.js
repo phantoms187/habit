@@ -1,12 +1,16 @@
 import styled from "styled-components";
 
 export const Bar = styled.header`
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
   padding: 1.25rem 1.75rem;
-  background: linear-gradient(135deg, ${({ theme }) => theme.colors.forestDeep}, ${({ theme }) => theme.colors.forest});
+  background: linear-gradient(
+    135deg,
+    ${({ theme }) => theme.colors.forestDeep},
+    ${({ theme }) => theme.colors.forest}
+  );
   color: ${({ theme }) => theme.colors.fern};
 `;
 
@@ -14,6 +18,21 @@ export const Brand = styled.div`
   display: flex;
   align-items: center;
   gap: 0.85rem;
+  min-width: 0;
+  justify-self: start;
+`;
+
+export const NavSlot = styled.div`
+  justify-self: center;
+  min-width: 0;
+  max-width: 100%;
+`;
+
+export const ActionSlot = styled.div`
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 `;
 
 export const Mark = styled.span`
