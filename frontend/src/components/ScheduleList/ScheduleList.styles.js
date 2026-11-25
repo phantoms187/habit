@@ -203,16 +203,42 @@ export const CategoryOptions = styled.div`
   gap: 0.4rem;
 `;
 
-/* Darker than the original pastels; same hue family. Bark border/text stay. */
+/*
+ * Touch deeper than original pastels, lighter than the dark trial.
+ * Original → mid: work #F7D6E8, dogs/music #FDE0C8, health #F8F0C4, growth #D8F0D4
+ */
 const CATEGORY_FILLS = {
-  work: "#D992B0",
-  dogs: "#E0AE78",
-  music: "#E0AE78",
-  health: "#D4C86A",
-  growth: "#8FC48A"
+  work: "#EEC4D6",
+  dogs: "#F5D0B0",
+  music: "#F5D0B0",
+  health: "#F0E4A8",
+  growth: "#B8DCB0"
 };
 
-const categoryFill = (name) => CATEGORY_FILLS[name] || "#C4B090";
+const categoryFill = (name) => CATEGORY_FILLS[name] || "#DECDB8";
+
+const categoryHoverCss = ($hover, fill) => {
+  if ($hover === "glow") {
+    return `
+      filter: none;
+      box-shadow: 0 0 0 2px ${fill}, 0 0 12px ${fill};
+      transform: none;
+    `;
+  }
+  if ($hover === "scale") {
+    return `
+      filter: none;
+      box-shadow: none;
+      transform: scale(1.06);
+    `;
+  }
+  // brightness (default trial)
+  return `
+    filter: brightness(1.08);
+    box-shadow: none;
+    transform: none;
+  `;
+};
 
 export const CategoryOption = styled.button`
   margin: 0;
@@ -226,10 +252,16 @@ export const CategoryOption = styled.button`
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
+  transform-origin: center;
+  transition:
+    filter 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
   filter: ${({ $active }) => ($active ? "brightness(0.96)" : "none")};
+  box-shadow: none;
 
   &:hover {
-    filter: brightness(0.97);
+    ${({ $hover, $category }) => categoryHoverCss($hover, categoryFill($category))}
   }
 `;
 
@@ -244,7 +276,48 @@ export const CategoryTag = styled.span`
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: lowercase;
+  transform-origin: center;
+  transition:
+    filter 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+  cursor: default;
+
+  &:hover {
+    ${({ $hover, $category }) => categoryHoverCss($hover, categoryFill($category))}
+  }
 `;
+
+export const HoverTrial = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.55rem;
+  margin: 0;
+  color: ${({ theme }) => theme.colors.muted};
+  font-size: 0.72rem;
+`;
+
+export const HoverTrialLabel = styled.span`
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.bark};
+`;
+
+export const HoverTrialOption = styled.button`
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid
+    ${({ theme, $active }) => ($active ? theme.colors.bark : theme.colors.sand)};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme, $active }) => ($active ? theme.colors.parchment : theme.colors.white)};
+  color: ${({ theme }) => theme.colors.bark};
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+`;
+
 export const CustomCategoryRow = styled.div`
   display: flex;
   align-items: center;
