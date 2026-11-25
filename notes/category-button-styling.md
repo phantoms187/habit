@@ -3,9 +3,9 @@
 Schedule category chips in `ScheduleList` — leave as-is for now; later pull into a reusable component.
 
 **Locked look**
-- Pastel fills by preset (`work` / `dogs` / `music` / `health` / `growth`); custom → parchment fallback
+- Original chip shape: `radii.sm`, padding `0.28rem 0.7rem` (options) / tighter for tags
+- Darker tasteful fills by preset (`work` / `dogs` / `music` / `health` / `growth`); custom → `#C4B090`
 - Bark (`theme.colors.bark`) border + text always
-- Selected: neon fill for that preset + 30 forest-green orbit stars with 5×3 gold CCW chaser
-- Keyframes registered at styled-rule level (not inside string callbacks)
+- Selected: slight `brightness(0.96)` only (no neon, no orbit stars)
 
-Source: `frontend/src/components/ScheduleList/ScheduleList.styles.js` (`CategoryOption`, `OrbitStar`, `CategoryTag`).
+Source: `frontend/src/components/ScheduleList/ScheduleList.styles.js` (`CategoryOption`, `CategoryTag`).
