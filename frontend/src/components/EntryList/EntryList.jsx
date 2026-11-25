@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import Button from "../Button";
 import Card from "../Card";
 import { Input } from "../TextInput/TextInput.styles";
-import { Control, Empty, Form, Row, Title } from "./EntryList.styles";
+import { AddToggleWrap, Control, Empty, FadeForm, Row, Title } from "./EntryList.styles";
 
 const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items, onAdd, onDelete }) => {
   const [adding, setAdding] = useState(false);
@@ -14,13 +14,22 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
     if (adding) inputRef.current?.focus();
   }, [adding]);
 
+  const closeAdd = () => {
+    setValue("");
+    setAdding(false);
+  };
+
+  const toggleAdd = () => {
+    if (adding) closeAdd();
+    else setAdding(true);
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     const nextValue = value.trim();
     if (!nextValue) return;
     onAdd(nextValue);
-    setValue("");
-    setAdding(false);
+    closeAdd();
   };
 
   return (
@@ -29,15 +38,17 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
       subtitle={subtitle}
       titleBump
       headerAction={
-        <Button
-          type="button"
-          variant="icon"
-          aria-label={`Add ${fieldLabel}`}
-          aria-expanded={adding}
-          onClick={() => setAdding((open) => !open)}
-        >
-          +
-        </Button>
+        <AddToggleWrap $open={adding}>
+          <Button
+            type="button"
+            variant="icon"
+            aria-label={adding ? `Cancel ${fieldLabel}` : `Add ${fieldLabel}`}
+            aria-expanded={adding}
+            onClick={toggleAdd}
+          >
+            +
+          </Button>
+        </AddToggleWrap>
       }
     >
       {items.length === 0 ? (
@@ -52,23 +63,19 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
           </Row>
         ))
       )}
-      {adding ? (
-        <Form onSubmit={handleSubmit}>
-          <Control>
-            <Input
-              ref={inputRef}
-              id={id}
-              aria-label={fieldLabel}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder={placeholder}
-            />
-            <Button type="submit" variant="icon" aria-label={`Save ${fieldLabel}`}>
-              ✓
-            </Button>
-          </Control>
-        </Form>
-      ) : null}
+      <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
+        <Control>
+          <Input
+            ref={inputRef}
+            id={id}
+            aria-label={fieldLabel}
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            placeholder={placeholder}
+            tabIndex={adding ? 0 : -1}
+          />
+        </Control>
+      </FadeForm>
     </Card>
   );
 };

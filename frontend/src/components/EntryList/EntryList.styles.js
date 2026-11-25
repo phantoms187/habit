@@ -5,16 +5,25 @@ export const Empty = styled.p`
   font-style: italic;
 `;
 
-export const Form = styled.form`
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 1.5rem;
+export const AddToggleWrap = styled.span`
+  display: inline-flex;
+  transition: transform 0.22s ease;
+  transform: rotate(${({ $open }) => ($open ? "45deg" : "0deg")});
+  transform-origin: center;
 `;
 
-export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.bark};
-  font-size: 0.85rem;
-  font-weight: 700;
+export const FadeForm = styled.form`
+  display: grid;
+  gap: 0.35rem;
+  overflow: hidden;
+  margin-top: ${({ $open }) => ($open ? "1.5rem" : "0")};
+  max-height: ${({ $open }) => ($open ? "5rem" : "0")};
+  opacity: ${({ $open }) => ($open ? 1 : 0)};
+  pointer-events: ${({ $open }) => ($open ? "auto" : "none")};
+  transition:
+    opacity 0.22s ease,
+    max-height 0.22s ease,
+    margin-top 0.22s ease;
 `;
 
 export const Control = styled.div`
@@ -29,10 +38,6 @@ export const Control = styled.div`
     min-width: 0;
     width: 0;
     max-width: 100%;
-  }
-
-  button {
-    flex-shrink: 0;
   }
 `;
 

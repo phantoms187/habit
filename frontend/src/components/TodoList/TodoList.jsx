@@ -4,7 +4,7 @@ import Button from "../Button";
 import Card from "../Card";
 import { Input } from "../TextInput/TextInput.styles";
 import TodoItem from "../TodoItem";
-import { Control, Empty, Form, List } from "./TodoList.styles";
+import { AddToggleWrap, Control, Empty, FadeForm, List } from "./TodoList.styles";
 
 const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
   const [adding, setAdding] = useState(false);
@@ -15,13 +15,22 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
     if (adding) inputRef.current?.focus();
   }, [adding]);
 
+  const closeAdd = () => {
+    setTitle("");
+    setAdding(false);
+  };
+
+  const toggleAdd = () => {
+    if (adding) closeAdd();
+    else setAdding(true);
+  };
+
   const handleSubmit = (event) => {
     event.preventDefault();
     const nextTitle = title.trim();
     if (!nextTitle) return;
     onAdd(nextTitle);
-    setTitle("");
-    setAdding(false);
+    closeAdd();
   };
 
   return (
@@ -30,15 +39,17 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
       subtitle="Keep the list short enough to finish"
       titleBump
       headerAction={
-        <Button
-          type="button"
-          variant="icon"
-          aria-label="Add"
-          aria-expanded={adding}
-          onClick={() => setAdding((open) => !open)}
-        >
-          +
-        </Button>
+        <AddToggleWrap $open={adding}>
+          <Button
+            type="button"
+            variant="icon"
+            aria-label={adding ? "Cancel add" : "Add"}
+            aria-expanded={adding}
+            onClick={toggleAdd}
+          >
+            +
+          </Button>
+        </AddToggleWrap>
       }
     >
       {todos.length === 0 ? (
@@ -50,23 +61,19 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
           ))}
         </List>
       )}
-      {adding ? (
-        <Form onSubmit={handleSubmit}>
-          <Control>
-            <Input
-              ref={inputRef}
-              id="new-todo"
-              aria-label="New todo"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Write a letter, stretch, cook"
-            />
-            <Button type="submit" variant="icon" aria-label="Save todo">
-              ✓
-            </Button>
-          </Control>
-        </Form>
-      ) : null}
+      <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
+        <Control>
+          <Input
+            ref={inputRef}
+            id="new-todo"
+            aria-label="New todo"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Write a letter, stretch, cook"
+            tabIndex={adding ? 0 : -1}
+          />
+        </Control>
+      </FadeForm>
     </Card>
   );
 };
