@@ -12,6 +12,7 @@ import {
   deleteScheduleItem,
   deleteTodo,
   fetchDay,
+  updateDay,
   updateTodo
 } from "../../api/client";
 import { Board, Status } from "./Dashboard.styles";
@@ -21,7 +22,9 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 const emptyDay = {
   todos: [],
   schedule_items: [],
-  notes: []
+  notes: [],
+  wake_at: "07:11",
+  bed_at: "00:11"
 };
 
 const Dashboard = () => {
@@ -73,6 +76,10 @@ const Dashboard = () => {
         />
         <ScheduleList
           items={day.schedule_items}
+          wakeAt={day.wake_at || "07:11"}
+          bedAt={day.bed_at || "00:11"}
+          onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
+          onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
           onAdd={(item) => run(() => createScheduleItem(date, item))}
           onDelete={(item) => run(() => deleteScheduleItem(item.id))}
         />

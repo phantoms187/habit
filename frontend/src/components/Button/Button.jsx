@@ -9,7 +9,7 @@ const Button = ({ children, variant = "primary", compact = false, type = "button
 
 Button.propTypes = {
   children: PropTypes.node.isRequired,
-  variant: PropTypes.oneOf(["primary", "ghost", "danger"]),
+  variant: PropTypes.oneOf(["primary", "ghost", "danger", "icon", "remove"]),
   compact: PropTypes.bool,
   type: PropTypes.string
 };

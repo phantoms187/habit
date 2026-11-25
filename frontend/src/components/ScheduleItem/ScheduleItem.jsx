@@ -2,14 +2,24 @@ import PropTypes from "prop-types";
 import Button from "../Button";
 import { Row, Time, Title } from "./ScheduleItem.styles";
 
-const formatRange = (startsAt, endsAt) => (endsAt ? `${startsAt} – ${endsAt}` : startsAt);
+const formatClock = (value) => {
+  const match = /^(\d{2}):(\d{2})$/.exec(value || "");
+  if (!match) return value;
+  const hour24 = Number(match[1]);
+  const suffix = hour24 >= 12 ? "PM" : "AM";
+  const hour = hour24 % 12 || 12;
+  return `${hour}:${match[2]} ${suffix}`;
+};
+
+const formatRange = (startsAt, endsAt) =>
+  endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt);
 
 const ScheduleItem = ({ item, onDelete }) => (
   <Row>
     <Time>{formatRange(item.starts_at, item.ends_at)}</Time>
     <Title>{item.title}</Title>
-    <Button variant="ghost" compact onClick={() => onDelete(item)}>
-      Remove
+    <Button variant="remove" aria-label="Remove" onClick={() => onDelete(item)}>
+      ×
     </Button>
   </Row>
 );

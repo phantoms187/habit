@@ -1,0 +1,155 @@
+import styled from "styled-components";
+
+export const Root = styled.span`
+  position: relative;
+  display: ${({ $inline }) => ($inline ? "inline-flex" : "flex")};
+  flex-direction: column;
+  gap: 0.35rem;
+  width: ${({ $inline }) => ($inline ? "auto" : "100%")};
+`;
+
+export const FieldLabel = styled.label`
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.85rem;
+  font-weight: 700;
+`;
+
+export const Control = styled.span`
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 1px solid ${({ theme }) => theme.colors.sand};
+  background: ${({ theme }) => theme.colors.white};
+  border-radius: ${({ theme }) => theme.radii.md};
+
+  &:focus-within {
+    outline: 2px solid ${({ theme }) => theme.colors.sage};
+    outline-offset: 1px;
+  }
+`;
+
+export const TimeInput = styled.input`
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.ink};
+  padding: 0.7rem 0.85rem;
+  font-size: 1rem;
+
+  &:focus {
+    outline: none;
+  }
+`;
+
+export const InlineRow = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+`;
+
+export const TimeFit = styled.span`
+  position: relative;
+  display: inline-block;
+`;
+
+export const TimeGhost = styled.span`
+  visibility: hidden;
+  white-space: pre;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+`;
+
+export const InlineInput = styled.input`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.forest};
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+
+  &:focus {
+    outline: 2px solid ${({ theme }) => theme.colors.sage};
+    outline-offset: 1px;
+  }
+`;
+
+export const SuffixButton = styled.span`
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+`;
+
+export const PickerToggle = styled.button`
+  flex-shrink: 0;
+  padding: ${({ $inline }) => ($inline ? "0" : "0 0.75rem")};
+  border: 0;
+  background: transparent;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+`;
+
+export const Picker = styled.div`
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 40;
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme }) => theme.colors.cream};
+  box-shadow: ${({ theme }) => theme.shadows.soft};
+`;
+
+export const PickerColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  max-height: 11rem;
+  overflow: auto;
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme }) => theme.colors.white};
+`;
+
+export const PickerOption = styled.button`
+  padding: 0.28rem 0.7rem;
+  border: 0;
+  background: ${({ $selected, theme }) => ($selected ? theme.colors.forest : "transparent")};
+  color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.bark)};
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ $selected, theme }) => ($selected ? theme.colors.moss : theme.colors.parchment)};
+    color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.forest)};
+  }
+`;

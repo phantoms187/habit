@@ -11,7 +11,7 @@ describe("ScheduleItem", () => {
       />
     );
 
-    expect(screen.getByText("09:00 – 11:30")).toBeInTheDocument();
+    expect(screen.getByText("9:00 AM – 11:30 AM")).toBeInTheDocument();
     expect(screen.getByText("Deep work")).toBeInTheDocument();
   });
 });

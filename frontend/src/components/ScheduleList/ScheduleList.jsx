@@ -1,73 +1,190 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import Button from "../Button";
 import Card from "../Card";
-import ScheduleItem from "../ScheduleItem";
-import TextInput from "../TextInput";
-import { Empty, Form, List, TimeRow } from "./ScheduleList.styles";
+import TextArea from "../TextArea";
+import { Input } from "../TextInput/TextInput.styles";
+import TimePicker, { formatClock } from "../TimePicker/TimePicker";
+import {
+  AddEvent,
+  Empty,
+  Entries,
+  Entry,
+  EntryTime,
+  EventDescription,
+  FieldLabel,
+  TitleField,
+  TitleRow,
+  TimeRow,
+  Marker,
+  MiniRemove,
+  Panel,
+  Popover,
+  Square,
+  TitleToggle,
+  Timeline
+} from "./ScheduleList.styles";
 
-const emptyForm = { title: "", starts_at: "", ends_at: "" };
+const ClockTime = ({ label, suffix, value, onChange }) => (
+  <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
+);
 
-const ScheduleList = ({ items, onAdd, onDelete }) => {
-  const [form, setForm] = useState(emptyForm);
+ClockTime.propTypes = {
+  label: PropTypes.string.isRequired,
+  suffix: PropTypes.string.isRequired,
+  value: PropTypes.string.isRequired,
+  onChange: PropTypes.func.isRequired
+};
+
+const emptyEvent = {
+  eventTitle: "",
+  eventStart: "",
+  eventEnd: "",
+  eventDescription: ""
+};
+
+const ScheduleList = ({
+  items,
+  onAdd,
+  onDelete,
+  wakeAt = "07:11",
+  bedAt = "00:11",
+  onWakeChange = () => {},
+  onBedChange = () => {}
+}) => {
+  const [eventForm, setEventForm] = useState(emptyEvent);
+  const [openId, setOpenId] = useState(null);
+  const openEntryRef = useRef(null);
+
+  useEffect(() => {
+    if (openId == null) return undefined;
+    const closeOnClickAway = (event) => {
+      if (openEntryRef.current && !openEntryRef.current.contains(event.target)) {
+        setOpenId(null);
+      }
+    };
+    document.addEventListener("mousedown", closeOnClickAway);
+    return () => document.removeEventListener("mousedown", closeOnClickAway);
+  }, [openId]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    setEventForm((current) => ({ ...current, [name]: value }));
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!form.title.trim() || !form.starts_at) return;
+    if (!eventForm.eventTitle.trim() || !eventForm.eventStart) return;
     onAdd({
-      title: form.title.trim(),
-      starts_at: form.starts_at,
-      ends_at: form.ends_at || null
+      title: eventForm.eventTitle.trim(),
+      starts_at: eventForm.eventStart,
+      ends_at: eventForm.eventEnd || null,
+      description: eventForm.eventDescription.trim()
     });
-    setForm(emptyForm);
+    setEventForm(emptyEvent);
   };
 
   return (
-    <Card title="Daily schedule" subtitle="Give the day a gentle shape">
-      {items.length === 0 ? (
-        <Empty>Nothing scheduled yet.</Empty>
-      ) : (
-        <List>
-          {items.map((item) => (
-            <ScheduleItem key={item.id} item={item} onDelete={onDelete} />
-          ))}
-        </List>
-      )}
-      <Form onSubmit={handleSubmit}>
-        <TextInput
-          id="schedule-title"
-          label="Block title"
-          name="title"
-          value={form.title}
-          onChange={handleChange}
-          placeholder="Walk, cook, rest"
-        />
+    <Card title="Today's Schedule" subtitle="Let's Go!">
+      <Timeline>
+        <Marker>
+          <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
+        </Marker>
+        {items.length === 0 ? (
+          <Panel>
+            <Empty>Nothing scheduled yet.</Empty>
+          </Panel>
+        ) : (
+          <Entries>
+            {items.map((item) => {
+              const timeLabel = item.ends_at
+                ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
+                : formatClock(item.starts_at);
+              const open = openId === item.id;
+              return (
+                <Entry
+                  key={item.id}
+                  $open={open}
+                  ref={open ? openEntryRef : null}
+                >
+                  <Square aria-hidden="true" />
+                  <EntryTime
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenId(open ? null : item.id)}
+                  >
+                    {timeLabel}
+                  </EntryTime>
+                  <TitleToggle
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenId(open ? null : item.id)}
+                  >
+                    {item.title}
+                  </TitleToggle>
+                  <MiniRemove>
+                    <Button
+                      variant="remove"
+                      aria-label={`Remove ${item.title}`}
+                      onClick={() => onDelete(item)}
+                    >
+                      ×
+                    </Button>
+                  </MiniRemove>
+                  {open ? (
+                    <Popover role="dialog" aria-label={`${item.title} description`}>
+                      {item.description?.trim() || "No description yet."}
+                    </Popover>
+                  ) : null}
+                </Entry>
+              );
+            })}
+          </Entries>
+        )}
+        <Marker>
+          <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
+        </Marker>
+      </Timeline>
+      <AddEvent onSubmit={handleSubmit}>
+        <TitleField>
+          <FieldLabel htmlFor="event-title">Event title</FieldLabel>
+          <TitleRow>
+            <Input
+              id="event-title"
+              name="eventTitle"
+              value={eventForm.eventTitle}
+              onChange={handleChange}
+              placeholder="Walk, cook, rest"
+            />
+            <Button type="submit">Add event</Button>
+          </TitleRow>
+        </TitleField>
         <TimeRow>
-          <TextInput
-            id="schedule-start"
-            label="Starts"
-            name="starts_at"
-            type="time"
-            value={form.starts_at}
-            onChange={handleChange}
-            required
+          <TimePicker
+            id="event-start"
+            label="Event start time"
+            value={eventForm.eventStart}
+            onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
           />
-          <TextInput
-            id="schedule-end"
-            label="Ends"
-            name="ends_at"
-            type="time"
-            value={form.ends_at}
-            onChange={handleChange}
+          <TimePicker
+            id="event-end"
+            label="Event end time"
+            value={eventForm.eventEnd}
+            onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
           />
         </TimeRow>
-        <Button type="submit">Add block</Button>
-      </Form>
+        <EventDescription>
+          <TextArea
+            id="event-description"
+            label="Event description"
+            name="eventDescription"
+            value={eventForm.eventDescription}
+            onChange={handleChange}
+            placeholder="Optional details"
+            rows={4}
+          />
+        </EventDescription>
+      </AddEvent>
     </Card>
   );
 };
@@ -78,11 +195,16 @@ ScheduleList.propTypes = {
       id: PropTypes.number.isRequired,
       title: PropTypes.string.isRequired,
       starts_at: PropTypes.string.isRequired,
-      ends_at: PropTypes.string
+      ends_at: PropTypes.string,
+      description: PropTypes.string
     })
   ).isRequired,
   onAdd: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired
+  onDelete: PropTypes.func.isRequired,
+  wakeAt: PropTypes.string,
+  bedAt: PropTypes.string,
+  onWakeChange: PropTypes.func,
+  onBedChange: PropTypes.func
 };
 
 export default ScheduleList;
