@@ -214,6 +214,8 @@ const ScheduleList = ({
                   </EntryTime>
                   <TitleToggle
                     type="button"
+                    $category={item.category || ""}
+                    $color={tint}
                     aria-expanded={open}
                     onClick={() => setOpenId(open ? null : item.id)}
                   >

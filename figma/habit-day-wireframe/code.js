@@ -1,3 +1,4 @@
+/* Post-revert Habit capture — locked dogs/music, set7 entries, no shade picker. */
 const forest = { r: 27 / 255, g: 67 / 255, b: 50 / 255 };
 const forestDeep = { r: 8 / 255, g: 28 / 255, b: 21 / 255 };
 const moss = { r: 45 / 255, g: 106 / 255, b: 79 / 255 };
@@ -9,22 +10,23 @@ const muted = { r: 92 / 255, g: 107 / 255, b: 99 / 255 };
 const paper = { r: 252 / 255, g: 250 / 255, b: 246 / 255 };
 const bark = { r: 111 / 255, g: 78 / 255, b: 55 / 255 };
 const placeholder = { r: 140 / 255, g: 132 / 255, b: 118 / 255 };
-const lightGold = { r: 232 / 255, g: 185 / 255, b: 35 / 255 };
+const white = { r: 1, g: 1, b: 1 };
 
-const CATEGORY_PASTELS = {
-  work: { r: 247 / 255, g: 214 / 255, b: 232 / 255 },
-  dogs: { r: 158 / 255, g: 84 / 255, b: 54 / 255 },
-  music: { r: 224 / 255, g: 137 / 255, b: 58 / 255 },
-  health: { r: 248 / 255, g: 240 / 255, b: 196 / 255 },
-  growth: { r: 216 / 255, g: 240 / 255, b: 212 / 255 }
+/* Locked fills: dogs 30% darker auburn + white ink; music lightest pumpkin. */
+const CATEGORY_FILLS = {
+  work: { r: 238 / 255, g: 196 / 255, b: 214 / 255 },
+  dogs: { r: 110 / 255, g: 59 / 255, b: 38 / 255 },
+  music: { r: 240 / 255, g: 192 / 255, b: 128 / 255 },
+  health: { r: 240 / 255, g: 228 / 255, b: 168 / 255 },
+  growth: { r: 184 / 255, g: 220 / 255, b: 176 / 255 }
 };
 
-const CATEGORY_NEONS = {
-  work: { r: 1, g: 79 / 255, b: 216 / 255 },
-  dogs: { r: 1, g: 138 / 255, b: 26 / 255 },
-  music: { r: 1, g: 138 / 255, b: 26 / 255 },
-  health: { r: 1, g: 230 / 255, b: 0 },
-  growth: { r: 57 / 255, g: 1, b: 20 / 255 }
+const CATEGORY_DEEP = {
+  work: { r: 217 / 255, g: 146 / 255, b: 176 / 255 },
+  dogs: { r: 85 / 255, g: 40 / 255, b: 25 / 255 },
+  music: { r: 235 / 255, g: 168 / 255, b: 95 / 255 },
+  health: { r: 212 / 255, g: 200 / 255, b: 106 / 255 },
+  growth: { r: 143 / 255, g: 196 / 255, b: 138 / 255 }
 };
 
 function solid(color) {
@@ -33,6 +35,14 @@ function solid(color) {
 
 function withAlpha(color, a) {
   return { r: color.r, g: color.g, b: color.b, a };
+}
+
+function inkFor(label) {
+  return label === "dogs" ? white : forest;
+}
+
+function borderFor(label) {
+  return label === "dogs" ? white : forest;
 }
 
 let display;
@@ -47,7 +57,7 @@ async function loadFirst(candidates) {
       await figma.loadFontAsync(font);
       return font;
     } catch (error) {
-      // try the next installed face
+      // try next
     }
   }
   throw new Error("Could not load a matching font");
@@ -160,35 +170,24 @@ function entryListCard(parent, name, x, y, w, h, title, subtitle, empty, fieldLa
 }
 
 function categoryChip(parent, label, x, y, active) {
-  const fill = active ? CATEGORY_NEONS[label] : CATEGORY_PASTELS[label];
-  const chip = frame(parent, "Category/" + label + (active ? "/selected" : ""), x, y, 72, 28);
+  const fill = CATEGORY_FILLS[label];
+  const chip = frame(parent, "Category/" + label + (active ? "/selected" : ""), x, y, 78, 28);
   chip.cornerRadius = 8;
   chip.fills = solid(fill);
-  stroke(chip, bark);
-  const t = placeText(chip, label, 0, 0, 12, bodyBold, bark);
-  t.x = (72 - t.width) / 2;
+  stroke(chip, borderFor(label), active ? 3 : 1);
+  const t = placeText(chip, label, 0, 0, 12, bodyBold, inkFor(label));
+  t.x = (78 - t.width) / 2;
   t.y = (28 - t.height) / 2;
-
-  if (active) {
-    // Static stand-in for 30 forest orbit stars + gold CCW chaser (motion is CSS-only in app)
-    for (let i = 0; i < 8; i += 1) {
-      const angle = (Math.PI * 2 * i) / 8;
-      const sx = 36 + Math.cos(angle) * 34 - 4;
-      const sy = 14 + Math.sin(angle) * 18 - 4;
-      const star = placeText(chip, "★", sx, sy, 8, bodyBold, i % 2 === 0 ? lightGold : forest);
-      star.name = "Orbit star";
-    }
-  }
   return chip;
 }
 
 function categoryTag(parent, label, x, y) {
-  const fill = CATEGORY_PASTELS[label] || parchment;
+  const fill = CATEGORY_FILLS[label] || parchment;
   const tag = frame(parent, "Tag/" + label, x, y, 58, 22);
   tag.cornerRadius = 6;
   tag.fills = solid(fill);
-  stroke(tag, bark);
-  const t = placeText(tag, label, 0, 0, 11, bodyBold, bark);
+  stroke(tag, borderFor(label));
+  const t = placeText(tag, label, 0, 0, 11, bodyBold, inkFor(label));
   t.x = (58 - t.width) / 2;
   t.y = (22 - t.height) / 2;
   return tag;
@@ -204,11 +203,40 @@ function timeInline(parent, label, value, x, y) {
   return field;
 }
 
+/* Set7-ish entry: soft dual-end deep + lighter mid (approx with solid deep + opacity). */
+function scheduleEntry(parent, title, time, category, x, y, w) {
+  const deep = CATEGORY_DEEP[category] || sand;
+  const row = frame(parent, "Entry/" + category, x, y, w, 44);
+  row.cornerRadius = 8;
+  row.fills = [
+    {
+      type: "GRADIENT_LINEAR",
+      gradientTransform: [
+        [1, 0, 0],
+        [0, 1, 0]
+      ],
+      gradientStops: [
+        { position: 0, color: withAlpha(deep, 1) },
+        { position: 0.5, color: withAlpha(paper, 0.55) },
+        { position: 1, color: withAlpha(deep, 1) }
+      ]
+    }
+  ];
+  const ink = inkFor(category);
+  placeText(row, "■", 10, 12, 10, bodyBold, ink);
+  placeText(row, time, 28, 12, 13, bodyBold, ink);
+  placeText(row, title, 150, 11, 14, bodyBold, ink);
+  categoryTag(row, category, w - 150, 11);
+  placeText(row, "✎", w - 70, 10, 14, body, ink);
+  placeText(row, "×", w - 44, 8, 16, bodyBold, ink);
+  return row;
+}
+
 function buildScreen() {
   const screen = figma.createFrame();
-  screen.name = "Habit / Day / November 25";
+  screen.name = "Habit / Day / post-revert locked chrome";
   screen.layoutMode = "NONE";
-  screen.resize(1440, 1180);
+  screen.resize(1440, 1280);
   screen.clipsContent = true;
   screen.fills = [
     {
@@ -262,7 +290,6 @@ function buildScreen() {
   });
   button(screen, "Next", 560, 128, 61, 33, false);
 
-  // Board mirrors Dashboard.styles grid (desktop)
   const left = 48;
   const right = 732;
   const wideW = 660;
@@ -309,35 +336,41 @@ function buildScreen() {
     "What's happening"
   );
 
-  const schedule = card(screen, "Schedule", right, 420, wideW, 520);
-  cardHeading(schedule, "Daily schedule", "Give the day a gentle shape");
-  timeInline(schedule, "Wake time", "7:11 AM", 22, 88);
+  const schedule = card(screen, "Schedule", right, 420, wideW, 620);
+  cardHeading(schedule, "Today's Schedule", "Let's Go!");
+  placeText(
+    schedule,
+    "Locked: music=lightest #F0C080 · dogs=#6E3B26 white text · set7 sunburst · no shade picker",
+    22,
+    78,
+    11,
+    bodyItalic,
+    muted
+  );
+  timeInline(schedule, "Wake time", "7:00 AM", 22, 100);
 
-  const sample = frame(schedule, "Entry sample", 22, 160, wideW - 44, 40);
-  sample.fills = [];
-  placeText(sample, "9:00–10:30 AM", 0, 10, 13, bodyBold, moss);
-  placeText(sample, "Deep work", 130, 8, 15, bodyBold, forest);
-  categoryTag(sample, "work", 240, 8);
-  placeText(sample, "✎", wideW - 100, 8, 16, body, bark);
-  placeText(sample, "×", wideW - 72, 6, 18, bodyBold, bark);
+  const entryW = wideW - 44;
+  scheduleEntry(schedule, "Deep work", "9:00–10:30", "work", 22, 168, entryW);
+  scheduleEntry(schedule, "Walk the dogs", "11:00–11:30", "dogs", 22, 220, entryW);
+  scheduleEntry(schedule, "Practice", "2:00–3:00", "music", 22, 272, entryW);
 
-  timeInline(schedule, "Bed time", "12:11 AM", 22, 214);
+  timeInline(schedule, "Bed time", "12:00 AM", 22, 330);
 
-  placeText(schedule, "Event title", 22, 280, 13, bodyBold, bark);
-  input(schedule, "Event title field", "Walk, cook, rest", 22, 300, 420, 40);
-  button(schedule, "Add event", 456, 302, 110, 36, true);
+  placeText(schedule, "Event title", 22, 400, 13, bodyBold, bark);
+  input(schedule, "Event title field", "Walk, cook, rest", 22, 420, 420, 40);
+  button(schedule, "Add event", 456, 422, 110, 36, true);
 
-  placeText(schedule, "Event start", 22, 352, 13, bodyBold, bark);
-  placeText(schedule, "Event end", 200, 352, 13, bodyBold, bark);
-  input(schedule, "Start field", "--:--", 22, 372, 160, 36);
-  input(schedule, "End field", "--:--", 200, 372, 160, 36);
+  placeText(schedule, "Event start", 22, 472, 13, bodyBold, bark);
+  placeText(schedule, "Event end", 200, 472, 13, bodyBold, bark);
+  input(schedule, "Start field", "--:--", 22, 492, 160, 36);
+  input(schedule, "End field", "--:--", 200, 492, 160, 36);
 
-  placeText(schedule, "Category", 22, 420, 13, bodyBold, bark);
+  placeText(schedule, "Category (single chips — picker gone)", 22, 540, 13, bodyBold, bark);
   const presets = ["work", "dogs", "music", "health", "growth"];
   presets.forEach((name, i) => {
-    categoryChip(schedule, name, 22 + i * 80, 442, name === "work");
+    categoryChip(schedule, name, 22 + i * 86, 562, name === "dogs");
   });
-  const plus = frame(schedule, "Custom category +", 22 + presets.length * 80, 442, 28, 28);
+  const plus = frame(schedule, "Custom category +", 22 + presets.length * 86, 562, 28, 28);
   plus.fills = [];
   stroke(plus, bark);
   plus.cornerRadius = 8;
@@ -387,6 +420,7 @@ async function main() {
     { family: "Segoe UI", style: "Italic" }
   ]);
 
+  figma.currentPage.name = "Day view — locked chrome";
   figma.currentPage.children
     .filter(
       (node) =>
@@ -400,7 +434,7 @@ async function main() {
   figma.currentPage.selection = [screen];
   figma.viewport.scrollAndZoomIntoView([screen]);
   figma.closePlugin(
-    "Updated Habit day wireframe to match local app (focus lists, wake/bed, category chips)."
+    "Habit Tracker capture: locked dogs/music, set7 entries, shade picker gone."
   );
 }
 
