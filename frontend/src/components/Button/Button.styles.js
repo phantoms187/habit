@@ -67,6 +67,16 @@ export const StyledButton = styled.button`
   cursor: pointer;
   transition: 0.15s ease;
   ${({ $variant }) => variants[$variant] || variants.primary}
+  ${({ $dirty, theme }) =>
+    $dirty
+      ? `
+    box-shadow:
+      0 0 0 2px ${theme.colors.white},
+      0 0 0 4px ${theme.colors.sage};
+  `
+      : `
+    box-shadow: none;
+  `}
 
   &:disabled {
     opacity: 0.55;

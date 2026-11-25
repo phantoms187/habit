@@ -7,7 +7,10 @@ class ScheduleItem < ApplicationRecord
   validates :title, presence: true
   validates :starts_at, presence: true, format: { with: TIME_FORMAT, message: "must be HH:MM" }
   validates :ends_at, format: { with: TIME_FORMAT, message: "must be HH:MM" }, allow_blank: true
+  HEX_COLOR = /\A#[0-9A-Fa-f]{6}\z/
+
   validates :category, length: { maximum: 40 }, allow_blank: true
+  validates :category_color, format: { with: HEX_COLOR, message: "must be #RRGGBB" }, allow_blank: true
   validate :ends_at_after_starts_at
 
   before_validation :normalize_category
@@ -20,7 +23,8 @@ class ScheduleItem < ApplicationRecord
       title: title,
       starts_at: starts_at,
       ends_at: ends_at,
-      category: category
+      category: category,
+      category_color: category_color
     }
   end
 
@@ -28,6 +32,16 @@ class ScheduleItem < ApplicationRecord
 
   def normalize_category
     self.category = category.to_s.strip.presence
+    color = category_color.to_s.strip.presence
+    if category.blank?
+      self.category_color = nil
+    elsif PRESET_CATEGORIES.include?(category)
+      self.category_color = nil
+    elsif color&.match?(HEX_COLOR)
+      self.category_color = color.upcase
+    else
+      self.category_color = nil
+    end
   end
 
   def ends_at_after_starts_at

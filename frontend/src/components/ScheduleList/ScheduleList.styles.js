@@ -1,4 +1,4 @@
-import styled, { keyframes } from "styled-components";
+import styled from "styled-components";
 
 export const Split = styled.div`
   display: grid;
@@ -110,6 +110,20 @@ export const Entries = styled.div`
   margin: 0.75rem 0 0.75rem 1rem;
 `;
 
+/* Deeper cousins of chip pastels — entry row tint only. */
+const CATEGORY_DEEP_FILLS = {
+  work: "#D992B0",
+  dogs: "#E0AE78",
+  music: "#E0AE78",
+  health: "#D4C86A",
+  growth: "#8FC48A"
+};
+
+const categoryDeepFill = (name, customColor) => {
+  if (customColor) return customColor;
+  return CATEGORY_DEEP_FILLS[name] || "#C4B090";
+};
+
 export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
@@ -117,10 +131,25 @@ export const Entry = styled.div`
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
+  margin: 0 -0.35rem;
+  padding: 0.28rem 0.35rem;
+  border-radius: ${({ theme }) => theme.radii.sm};
   color: ${({ theme }) => theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
+  /* Deep category fill @ ~60% left → quick fade to 60/40 blend with paper, then clear. */
+  background: ${({ $category, $color, theme }) => {
+    if (!$category) return "transparent";
+    const deep = categoryDeepFill($category, $color);
+    const paper = theme.colors.white;
+    return `linear-gradient(
+      90deg,
+      color-mix(in srgb, ${deep} 60%, transparent) 0%,
+      color-mix(in srgb, ${deep} 60%, ${paper} 40%) 32%,
+      transparent 58%
+    )`;
+  }};
 `;
 
 export const EntryTime = styled.button`
@@ -203,142 +232,64 @@ export const CategoryOptions = styled.div`
   gap: 0.4rem;
 `;
 
-const CATEGORY_PASTELS = {
-  work: "#F7D6E8",
-  dogs: "#FDE0C8",
-  music: "#FDE0C8",
-  health: "#F8F0C4",
-  growth: "#D8F0D4"
-};
-
-const CATEGORY_NEONS = {
-  work: "#FF4FD8",
-  dogs: "#FF8A1A",
-  music: "#FF8A1A",
-  health: "#FFE600",
-  growth: "#39FF14"
-};
-
-const categoryFill = (name, active = false) => {
-  if (active && CATEGORY_NEONS[name]) return CATEGORY_NEONS[name];
-  return CATEGORY_PASTELS[name] || "#E8DCC8";
-};
-
-const ORBIT_DURATION_S = 14;
-
-const orbitClockwise = keyframes`
-  to {
-    offset-distance: 100%;
-  }
-`;
-
 /*
- * Christmas-chaser flash traveling CCW (0 → −360 → 0 around the ring),
- * opposite the clockwise orbit. Base = forest green; flash = lighter gold.
+ * Touch deeper than original pastels, lighter than the dark trial.
+ * Original → mid: work #F7D6E8, dogs/music #FDE0C8, health #F8F0C4, growth #D8F0D4
  */
-const FOREST_GREEN = "#1B4332";
-const LIGHT_GOLD = "#E8B923";
+const CATEGORY_FILLS = {
+  work: "#EEC4D6",
+  dogs: "#F5D0B0",
+  music: "#F5D0B0",
+  health: "#F0E4A8",
+  growth: "#B8DCB0"
+};
 
-/*
- * Five gold flashes 72° apart (0/20/40/60/80%), sweeping CCW together.
- * Each flash head is a trio of stars sharing one chase delay.
- */
-const christmasChaser = keyframes`
-  0%,
-  100% {
-    color: ${FOREST_GREEN};
-    opacity: 0.9;
-    filter: none;
-  }
-  1.2%,
-  21.2%,
-  41.2%,
-  61.2%,
-  81.2% {
-    color: ${LIGHT_GOLD};
-    opacity: 1;
-    filter: brightness(1.2);
-  }
-  3.5%,
-  23.5%,
-  43.5%,
-  63.5%,
-  83.5% {
-    color: ${FOREST_GREEN};
-    opacity: 0.9;
-    filter: none;
-  }
-`;
+const categoryFill = (name, customColor) => {
+  if (customColor) return customColor;
+  return CATEGORY_FILLS[name] || "#DECDB8";
+};
 
-export const ORBIT_STAR_COUNT = 30;
-export const ORBIT_GROUP_COUNT = 5;
-export const ORBIT_TRIO_SIZE = 3;
-export const ORBIT_DURATION = ORBIT_DURATION_S;
+/* Accent for custom tag border/text — same hue, readable on the fill. */
+const categoryAccent = (fill) => `color-mix(in srgb, ${fill} 55%, #3a3a3a 45%)`;
 
 export const CategoryOption = styled.button`
-  position: relative;
   margin: 0;
   padding: 0.28rem 0.7rem;
-  overflow: visible;
   border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category, $active }) => categoryFill($category, $active)};
+  background: ${({ $category }) => categoryFill($category)};
   color: ${({ theme }) => theme.colors.bark};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
-  box-shadow: none;
-  transition: background 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    filter 0.15s ease,
+    border-color 0.15s ease,
+    border-width 0.15s ease;
+  /* Locked: selected = brightness lift + thicker pastel border. */
+  filter: ${({ $active }) => ($active ? "brightness(1.08)" : "none")};
+  ${({ $active, $category }) =>
+    $active
+      ? `
+    border: 3px solid ${categoryFill($category)};
+  `
+      : ""}
 
   &:hover {
-    box-shadow: ${({ $active, theme }) =>
-      $active ? theme.shadows.soft : "none"};
-  }
-`;
-
-export const OrbitStar = styled.span`
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 0.85em;
-  height: 0.85em;
-  margin: 0;
-  padding: 0;
-  pointer-events: none;
-  color: ${FOREST_GREEN};
-  font-size: 0.62rem;
-  line-height: 1;
-  text-shadow: 0 0 1px rgba(252, 250, 246, 0.85);
-  offset-path: border-box;
-  offset-anchor: center;
-  offset-rotate: 0deg;
-  offset-distance: 0%;
-  /* Keyframes must be interpolated at rule level — not inside a string callback. */
-  animation:
-    ${orbitClockwise} ${ORBIT_DURATION_S}s linear infinite,
-    ${christmasChaser} ${ORBIT_DURATION_S}s linear infinite;
-  animation-delay: ${({ $delay, $chaseDelay }) =>
-    `${$delay || "0s"}, ${$chaseDelay || "0s"}`};
-  animation-play-state: running, ${({ $chase }) => ($chase ? "running" : "paused")};
-
-  &::before {
-    content: "★";
+    filter: brightness(1.08);
   }
 `;
 
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $color, theme }) => ($color ? $color : theme.colors.bark)};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category }) => categoryFill($category)};
-  color: ${({ theme }) => theme.colors.bark};
+  background: ${({ $category, $color }) => categoryFill($category, $color)};
+  color: ${({ $color, theme }) => ($color ? categoryAccent($color) : theme.colors.bark)};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -350,8 +301,28 @@ export const CustomCategoryRow = styled.div`
   align-items: center;
   gap: 0.5rem;
 
-  input {
+  input[type="text"] {
     flex: 1;
     min-width: 0;
+  }
+`;
+
+export const ColorPicker = styled.input.attrs({ type: "color" })`
+  flex-shrink: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme }) => theme.colors.white};
+  cursor: pointer;
+
+  &::-webkit-color-swatch-wrapper {
+    padding: 2px;
+  }
+
+  &::-webkit-color-swatch {
+    border: 0;
+    border-radius: 4px;
   }
 `;
