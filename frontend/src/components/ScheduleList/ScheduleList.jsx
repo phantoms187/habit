@@ -72,8 +72,8 @@ const ScheduleList = ({
   onAdd,
   onUpdate,
   onDelete,
-  wakeAt = "07:11",
-  bedAt = "00:11",
+  wakeAt = "07:00",
+  bedAt = "00:00",
   onWakeChange = () => {},
   onBedChange = () => {}
 }) => {

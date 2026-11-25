@@ -153,3 +153,31 @@ export const PickerOption = styled.button`
     color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.forest)};
   }
 `;
+
+export const AmCheck = styled.label`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 3.1rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme }) => theme.colors.white};
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+
+  input {
+    width: 1.05rem;
+    height: 1.05rem;
+    margin: 0;
+    accent-color: ${({ theme }) => theme.colors.forest};
+    cursor: pointer;
+  }
+`;
