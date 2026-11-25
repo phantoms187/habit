@@ -1,4 +1,4 @@
-# Grove
+# Habit
 
 A daily habit tracker with a React frontend, a Rails API, and PostgreSQL. Each day has a todo list, a schedule, and notes. The UI uses an earthy palette centered on dark forest green.
 
