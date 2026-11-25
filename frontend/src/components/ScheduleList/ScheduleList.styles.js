@@ -113,8 +113,8 @@ export const Entries = styled.div`
 /* Deeper cousins of chip pastels — entry row tint only. */
 const CATEGORY_DEEP_FILLS = {
   work: "#D992B0",
-  dogs: "#E0AE78",
-  music: "#E0AE78",
+  dogs: "#7A3A22",
+  music: "#C46A22",
   health: "#D4C86A",
   growth: "#8FC48A"
 };
@@ -235,11 +235,12 @@ export const CategoryOptions = styled.div`
 /*
  * Touch deeper than original pastels, lighter than the dark trial.
  * Original → mid: work #F7D6E8, dogs/music #FDE0C8, health #F8F0C4, growth #D8F0D4
+ * dogs = auburn dark brown; music = pumpkin orange-brown (distinct, both orangey-brown).
  */
 const CATEGORY_FILLS = {
   work: "#EEC4D6",
-  dogs: "#F5D0B0",
-  music: "#F5D0B0",
+  dogs: "#9E5436",
+  music: "#E0893A",
   health: "#F0E4A8",
   growth: "#B8DCB0"
 };
