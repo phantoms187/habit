@@ -1,12 +1,5 @@
 import styled from "styled-components";
-import {
-  CHROME_SETS,
-  resolveEntryGradient,
-  resolveEntryInk,
-  resolveEntryOutline,
-  resolveTagBorder,
-  resolveTagText
-} from "./chromeSets";
+import { entryGradientShiftedRight, forestOrVanilla } from "./chromeSets";
 
 export const Split = styled.div`
   display: grid;
@@ -150,8 +143,6 @@ const categoryDeepFill = (name, customColor) => {
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
 
-const activeSet = ($set) => $set || CHROME_SETS[0];
-
 export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
@@ -161,29 +152,19 @@ export const Entry = styled.div`
   min-width: 0;
   margin: 0 -0.35rem;
   padding: 0.28rem 0.35rem;
-  border: ${({ $category, $color, $set, theme }) => {
-    if (!$category) return "0";
-    return resolveEntryOutline(
-      activeSet($set),
-      categoryFill($category, $color),
-      theme
-    );
-  }};
+  border: 0;
   border-radius: ${({ theme }) => theme.radii.sm};
-  color: ${({ $category, $color, $set, theme }) => {
-    if (!$category) return theme.colors.forest;
-    return resolveEntryInk(
-      activeSet($set),
-      categoryFill($category, $color),
-      theme
-    );
-  }};
+  /* Locked set7: forest|vanilla fonts */
+  color: ${({ $category, $color, theme }) =>
+    $category
+      ? forestOrVanilla(categoryFill($category, $color), theme)
+      : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
-  background: ${({ $category, $color, $set, theme }) => {
+  /* Locked set7: dual-end deep, white mid ~30% toward edit/delete */
+  background: ${({ $category, $color, theme }) => {
     if (!$category) return "transparent";
-    return resolveEntryGradient(
-      activeSet($set),
+    return entryGradientShiftedRight(
       categoryDeepFill($category, $color),
       theme.colors.white
     );
@@ -280,12 +261,11 @@ export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
   border: 1px solid
-    ${({ $category, $set, theme }) =>
-      resolveTagBorder(activeSet($set), categoryFill($category), theme)};
+    ${({ $category, theme }) => forestOrVanilla(categoryFill($category), theme)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
-  color: ${({ $category, $set, theme }) =>
-    resolveTagText(activeSet($set), categoryFill($category), theme)};
+  color: ${({ $category, theme }) =>
+    forestOrVanilla(categoryFill($category), theme)};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -313,75 +293,16 @@ export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
   border: 1px solid
-    ${({ $category, $color, $set, theme }) =>
-      resolveTagBorder(
-        activeSet($set),
-        categoryFill($category, $color),
-        theme
-      )};
+    ${({ $category, $color, theme }) =>
+      forestOrVanilla(categoryFill($category, $color), theme)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
-  color: ${({ $category, $color, $set, theme }) =>
-    resolveTagText(
-      activeSet($set),
-      categoryFill($category, $color),
-      theme
-    )};
+  color: ${({ $category, $color, theme }) =>
+    forestOrVanilla(categoryFill($category, $color), theme)};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: lowercase;
-`;
-
-export const ChromeTrial = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 10000;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0.65rem 0.85rem;
-  border-bottom: 3px solid ${({ theme }) => theme.colors.bark};
-  background: ${({ theme }) => theme.colors.forest};
-  box-shadow: 0 8px 24px rgba(8, 28, 21, 0.35);
-  color: ${({ theme }) => theme.colors.white};
-`;
-
-export const ChromeTrialSpacer = styled.div`
-  height: 3.75rem;
-  flex-shrink: 0;
-`;
-
-export const ChromeTrialLabel = styled.span`
-  flex: 1 1 14rem;
-  min-width: 10rem;
-  color: ${({ theme }) => theme.colors.white};
-  font-size: 0.85rem;
-  font-weight: 700;
-`;
-
-export const ChromeTrialButton = styled.button`
-  margin: 0;
-  padding: 0.35rem 0.75rem;
-  border: 2px solid ${({ theme }) => theme.colors.white};
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $active, theme }) =>
-    $active ? theme.colors.white : "transparent"};
-  color: ${({ $active, theme }) =>
-    $active ? theme.colors.forest : theme.colors.white};
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.white};
-    color: ${({ theme }) => theme.colors.forest};
-  }
 `;
 
 export const CustomCategoryRow = styled.div`

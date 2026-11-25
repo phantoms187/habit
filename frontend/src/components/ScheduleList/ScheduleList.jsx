@@ -30,8 +30,6 @@ import {
   TitleToggle,
   Timeline
 } from "./ScheduleList.styles";
-import { CHROME_SETS } from "./chromeSets";
-
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
 
@@ -75,7 +73,6 @@ const ScheduleList = ({
   onDelete,
   wakeAt = "07:00",
   bedAt = "00:00",
-  chromeSet = CHROME_SETS[0],
   onWakeChange = () => {},
   onBedChange = () => {}
 }) => {
@@ -199,7 +196,6 @@ const ScheduleList = ({
                   $open={open}
                   $category={item.category || ""}
                   $color={customColor}
-                  $set={chromeSet}
                   ref={open ? openEntryRef : null}
                 >
                   <Square aria-hidden="true" />
@@ -221,7 +217,6 @@ const ScheduleList = ({
                     <CategoryTag
                       $category={item.category}
                       $color={customColor || undefined}
-                      $set={chromeSet}
                     >
                       {item.category}
                     </CategoryTag>
@@ -297,7 +292,6 @@ const ScheduleList = ({
                   type="button"
                   $category={category}
                   $active={active}
-                  $set={chromeSet}
                   aria-pressed={active}
                   onClick={() => selectPreset(category)}
                 >
@@ -369,10 +363,6 @@ ScheduleList.propTypes = {
       category_color: PropTypes.string
     })
   ).isRequired,
-  chromeSet: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    label: PropTypes.string.isRequired
-  }),
   onAdd: PropTypes.func.isRequired,
   onUpdate: PropTypes.func,
   onDelete: PropTypes.func.isRequired,
