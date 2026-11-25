@@ -12,9 +12,6 @@ import {
   CategoryOptions,
   CategoryTag,
   CustomCategoryRow,
-  HoverTrial,
-  HoverTrialLabel,
-  HoverTrialOption,
   Empty,
   Entries,
   Entry,
@@ -34,22 +31,6 @@ import {
 } from "./ScheduleList.styles";
 
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
-
-const HOVER_TRIALS = [
-  { id: "brightness", label: "Brightness lift" },
-  { id: "glow", label: "Soft glow" },
-  { id: "scale", label: "Subtle scale" }
-];
-
-const BORDER_TRIALS = [
-  { id: "thicker", label: "Thicker pastel" },
-  { id: "double", label: "Double-line" },
-  { id: "sat", label: "Richer color" },
-  { id: "none", label: "No border" }
-];
-
-const HOVER_STORAGE_KEY = "habit.categoryHoverTrial";
-const BORDER_STORAGE_KEY = "habit.categoryBorderTrial";
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
   <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
@@ -85,44 +66,8 @@ const ScheduleList = ({
   const [eventForm, setEventForm] = useState(emptyEvent);
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
-  const [hoverTrial, setHoverTrial] = useState(() => {
-    try {
-      const stored = window.localStorage.getItem(HOVER_STORAGE_KEY);
-      if (HOVER_TRIALS.some((trial) => trial.id === stored)) return stored;
-    } catch {
-      // ignore
-    }
-    return "brightness";
-  });
-  const [borderTrial, setBorderTrial] = useState(() => {
-    try {
-      const stored = window.localStorage.getItem(BORDER_STORAGE_KEY);
-      if (BORDER_TRIALS.some((trial) => trial.id === stored)) return stored;
-    } catch {
-      // ignore
-    }
-    return "thicker";
-  });
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
-
-  const pickHoverTrial = (id) => {
-    setHoverTrial(id);
-    try {
-      window.localStorage.setItem(HOVER_STORAGE_KEY, id);
-    } catch {
-      // ignore
-    }
-  };
-
-  const pickBorderTrial = (id) => {
-    setBorderTrial(id);
-    try {
-      window.localStorage.setItem(BORDER_STORAGE_KEY, id);
-    } catch {
-      // ignore
-    }
-  };
 
   useEffect(() => {
     if (openId == null) return undefined;
@@ -238,9 +183,7 @@ const ScheduleList = ({
                     {item.title}
                   </TitleToggle>
                   {item.category ? (
-                    <CategoryTag $category={item.category} $hover={hoverTrial}>
-                      {item.category}
-                    </CategoryTag>
+                    <CategoryTag $category={item.category}>{item.category}</CategoryTag>
                   ) : null}
                   <MiniActions>
                     <Button
@@ -311,8 +254,6 @@ const ScheduleList = ({
                   type="button"
                   $category={category}
                   $active={active}
-                  $hover={hoverTrial}
-                  $border={borderTrial}
                   aria-pressed={active}
                   onClick={() => selectPreset(category)}
                 >
@@ -330,34 +271,6 @@ const ScheduleList = ({
               +
             </Button>
           </CategoryOptions>
-          <HoverTrial role="group" aria-label="Category hover trial">
-            <HoverTrialLabel>Hover trial:</HoverTrialLabel>
-            {HOVER_TRIALS.map((trial) => (
-              <HoverTrialOption
-                key={trial.id}
-                type="button"
-                $active={hoverTrial === trial.id}
-                aria-pressed={hoverTrial === trial.id}
-                onClick={() => pickHoverTrial(trial.id)}
-              >
-                {trial.label}
-              </HoverTrialOption>
-            ))}
-          </HoverTrial>
-          <HoverTrial role="group" aria-label="Selected border trial">
-            <HoverTrialLabel>Selected border:</HoverTrialLabel>
-            {BORDER_TRIALS.map((trial) => (
-              <HoverTrialOption
-                key={trial.id}
-                type="button"
-                $active={borderTrial === trial.id}
-                aria-pressed={borderTrial === trial.id}
-                onClick={() => pickBorderTrial(trial.id)}
-              >
-                {trial.label}
-              </HoverTrialOption>
-            ))}
-          </HoverTrial>
           {eventForm.customOpen ? (
             <CustomCategoryRow>
               <Input

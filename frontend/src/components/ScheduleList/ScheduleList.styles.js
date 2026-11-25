@@ -217,70 +217,6 @@ const CATEGORY_FILLS = {
 
 const categoryFill = (name) => CATEGORY_FILLS[name] || "#DECDB8";
 
-/* Higher-sat cousins of the mid pastels — selected border trial only. */
-const CATEGORY_BORDER_SATS = {
-  work: "#E070A8",
-  dogs: "#E89040",
-  music: "#E89040",
-  health: "#D4C020",
-  growth: "#4CB85A"
-};
-
-const categoryBorderSat = (name) => CATEGORY_BORDER_SATS[name] || "#C49A5A";
-
-const categoryHoverCss = ($hover, fill) => {
-  if ($hover === "glow") {
-    return `
-      filter: brightness(1.08);
-      box-shadow: 0 0 0 2px ${fill}, 0 0 12px ${fill};
-      transform: none;
-    `;
-  }
-  if ($hover === "scale") {
-    return `
-      filter: brightness(1.08);
-      transform: scale(1.06);
-    `;
-  }
-  // brightness (default trial)
-  return `
-    filter: brightness(1.08);
-    transform: none;
-  `;
-};
-
-const selectedBorderCss = ($border, fill, sat, bark) => {
-  if ($border === "thicker") {
-    return `
-      border: 3px solid ${fill};
-      box-shadow: none;
-    `;
-  }
-  if ($border === "double") {
-    return `
-      border: 1px solid ${bark};
-      box-shadow: 0 0 0 2px ${fill};
-    `;
-  }
-  if ($border === "sat") {
-    return `
-      border: 2px solid ${sat};
-      box-shadow: none;
-    `;
-  }
-  if ($border === "none") {
-    return `
-      border: 1px solid transparent;
-      box-shadow: none;
-    `;
-  }
-  // default: keep bark
-  return `
-    border: 1px solid ${bark};
-    box-shadow: none;
-  `;
-};
-
 export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
@@ -293,28 +229,21 @@ export const CategoryOption = styled.button`
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
-  transform-origin: center;
   transition:
     filter 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease,
     border-color 0.15s ease,
     border-width 0.15s ease;
-  /* Selected keeps brightness-lift look at rest (don't darken back). */
+  /* Locked: selected = brightness lift + thicker pastel border. */
   filter: ${({ $active }) => ($active ? "brightness(1.08)" : "none")};
-  box-shadow: none;
-  ${({ $active, $border, $category, theme }) =>
+  ${({ $active, $category }) =>
     $active
-      ? selectedBorderCss(
-          $border,
-          categoryFill($category),
-          categoryBorderSat($category),
-          theme.colors.bark
-        )
+      ? `
+    border: 3px solid ${categoryFill($category)};
+  `
       : ""}
 
   &:hover {
-    ${({ $hover, $category }) => categoryHoverCss($hover, categoryFill($category))}
+    filter: brightness(1.08);
   }
 `;
 
@@ -329,46 +258,6 @@ export const CategoryTag = styled.span`
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: lowercase;
-  transform-origin: center;
-  transition:
-    filter 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
-  cursor: default;
-
-  &:hover {
-    ${({ $hover, $category }) => categoryHoverCss($hover, categoryFill($category))}
-  }
-`;
-
-export const HoverTrial = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.55rem;
-  margin: 0;
-  color: ${({ theme }) => theme.colors.muted};
-  font-size: 0.72rem;
-`;
-
-export const HoverTrialLabel = styled.span`
-  font-weight: 700;
-  color: ${({ theme }) => theme.colors.bark};
-`;
-
-export const HoverTrialOption = styled.button`
-  margin: 0;
-  padding: 0.15rem 0.45rem;
-  border: 1px solid
-    ${({ theme, $active }) => ($active ? theme.colors.bark : theme.colors.sand)};
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ theme, $active }) => ($active ? theme.colors.parchment : theme.colors.white)};
-  color: ${({ theme }) => theme.colors.bark};
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
 `;
 
 export const CustomCategoryRow = styled.div`
