@@ -39,7 +39,7 @@ export const Row = styled.div`
   gap: 0.7rem;
   align-items: center;
   padding: 0.55rem 0.15rem;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.forest};
 `;
 
 export const Title = styled.span`

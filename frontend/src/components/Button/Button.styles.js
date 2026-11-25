@@ -31,7 +31,7 @@ const variants = {
   ghost: css`
     background: transparent;
     color: ${({ theme }) => theme.colors.forest};
-    border-color: ${({ theme }) => theme.colors.sage};
+    border-color: ${({ theme }) => theme.colors.forest};
 
     &:hover:not(:disabled) {
       background: ${({ theme }) => theme.colors.parchment};
@@ -48,7 +48,7 @@ const variants = {
   header: css`
     background: transparent;
     color: ${({ theme }) => theme.colors.white};
-    border-color: ${({ theme }) => theme.colors.sage};
+    border-color: ${({ theme }) => theme.colors.forest};
   `,
   icon: glyph,
   remove: glyph

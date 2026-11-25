@@ -7,7 +7,7 @@ export const Bar = styled.header`
   gap: 1rem;
   padding: 1.25rem 1.75rem;
   background: linear-gradient(135deg, ${({ theme }) => theme.colors.forestDeep}, ${({ theme }) => theme.colors.forest});
-  color: ${({ theme }) => theme.colors.fern};
+  color: ${({ theme }) => theme.colors.white};
 `;
 
 export const Brand = styled.div`
@@ -37,6 +37,6 @@ export const Titles = styled.div`
 
   p {
     margin: 0.15rem 0 0;
-    color: ${({ theme }) => theme.colors.sage};
+    color: ${({ theme }) => theme.colors.white};
   }
 `;

@@ -7,7 +7,7 @@ export const Row = styled.li`
   gap: 0.35rem 0.75rem;
   align-items: center;
   padding: 0.7rem 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.forest};
 
   > :first-child {
     grid-column: 1 / -1;

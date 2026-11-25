@@ -2,7 +2,7 @@ import styled from "styled-components";
 
 export const Surface = styled.section`
   background: ${({ theme }) => theme.colors.white};
-  border: 1px solid ${({ theme }) => theme.colors.parchment};
+  border: 1px solid ${({ theme }) => theme.colors.forest};
   border-radius: ${({ theme }) => theme.radii.lg};
   box-shadow: ${({ theme }) => theme.shadows.soft};
   padding: ${({ theme }) => theme.space.lg};

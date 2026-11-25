@@ -14,7 +14,7 @@ export const Area = styled.textarea`
   width: 100%;
   min-height: 7rem;
   resize: vertical;
-  border: 1px solid ${({ theme }) => theme.colors.sand};
+  border: 1px solid ${({ theme }) => theme.colors.forest};
   background: ${({ theme }) => theme.colors.white};
   color: ${({ theme }) => theme.colors.forest};
   border-radius: ${({ theme }) => theme.radii.md};
@@ -23,7 +23,7 @@ export const Area = styled.textarea`
   line-height: 1.55;
 
   &:focus {
-    outline: 2px solid ${({ theme }) => theme.colors.sage};
+    outline: 2px solid ${({ theme }) => theme.colors.forest};
     outline-offset: 1px;
   }
 `;

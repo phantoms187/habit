@@ -28,8 +28,10 @@ export const Marker = styled.p`
 `;
 
 export const Square = styled.span`
+  flex-shrink: 0;
   width: 0.5em;
   height: 0.5em;
+  margin-top: 0.35em;
   background: ${({ theme }) => theme.colors.forest};
 `;
 
@@ -114,8 +116,8 @@ export const Entries = styled.div`
 /* Deeper cousins of chip pastels — entry row tint only. */
 const CATEGORY_DEEP_FILLS = {
   work: "#D992B0",
-  dogs: "#E0AE78",
-  music: "#E0AE78",
+  dogs: "#7A3A22",
+  music: "#C46A22",
   health: "#D4C86A",
   growth: "#8FC48A"
 };
@@ -129,7 +131,7 @@ export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.45rem;
   min-width: 0;
   margin: 0 -0.35rem;
@@ -145,7 +147,6 @@ export const Entry = styled.div`
       : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
-  white-space: nowrap;
   /* Deep category fill @ ~60% left → quick fade to 60/40 blend with paper, then clear. */
   background: ${({ $category, $color, theme }) => {
     if (!$category) return "transparent";
@@ -170,10 +171,12 @@ export const EntryTime = styled.button`
   font-size: 14px;
   font-weight: inherit;
   line-height: inherit;
+  white-space: nowrap;
   cursor: pointer;
 `;
 
 export const TitleToggle = styled.button`
+  flex: 1;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -181,8 +184,11 @@ export const TitleToggle = styled.button`
   color: inherit;
   font: inherit;
   font-weight: inherit;
-  line-height: inherit;
+  line-height: 1.35;
   text-align: left;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
   cursor: pointer;
 `;
 
@@ -193,7 +199,7 @@ export const Popover = styled.div`
   z-index: 30;
   width: min(18rem, 70vw);
   padding: 0.75rem 0.85rem;
-  border: 1px solid ${({ theme }) => theme.colors.parchment};
+  border: 1px solid ${({ theme }) => theme.colors.forest};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.white};
   box-shadow: ${({ theme }) => theme.shadows.soft};
@@ -209,7 +215,8 @@ export const MiniActions = styled.div`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.15rem;
+  /* +50% vs prior 0.15rem between pencil and × */
+  gap: 0.225rem;
   margin-left: auto;
 
   button,
@@ -242,12 +249,12 @@ export const CategoryOptions = styled.div`
 
 /*
  * Touch deeper than original pastels, lighter than the dark trial.
- * Original → mid: work #F7D6E8, dogs/music #FDE0C8, health #F8F0C4, growth #D8F0D4
+ * dogs = auburn; music = pumpkin (distinct orangey-browns).
  */
 const CATEGORY_FILLS = {
   work: "#EEC4D6",
-  dogs: "#F5D0B0",
-  music: "#F5D0B0",
+  dogs: "#9E5436",
+  music: "#E0893A",
   health: "#F0E4A8",
   growth: "#B8DCB0"
 };

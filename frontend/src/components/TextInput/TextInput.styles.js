@@ -12,7 +12,7 @@ export const Field = styled.label`
 
 export const Input = styled.input`
   width: 100%;
-  border: 1px solid ${({ theme }) => theme.colors.sand};
+  border: 1px solid ${({ theme }) => theme.colors.forest};
   background: ${({ theme }) => theme.colors.white};
   color: ${({ theme }) => theme.colors.forest};
   border-radius: ${({ theme }) => theme.radii.md};
@@ -20,7 +20,7 @@ export const Input = styled.input`
   font-size: 1rem;
 
   &:focus {
-    outline: 2px solid ${({ theme }) => theme.colors.sage};
+    outline: 2px solid ${({ theme }) => theme.colors.forest};
     outline-offset: 1px;
   }
 `;
