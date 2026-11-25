@@ -399,33 +399,34 @@ const ScheduleList = ({
         <Marker>
           <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
         </Marker>
-        <Entries aria-label="Half-hour schedule">
-          {items.length === 0 ? (
-            <Panel>
-              <Empty>Nothing scheduled yet.</Empty>
-            </Panel>
-          ) : null}
-          {slotRows.map((row) => {
-            const hourMark = isHourLabel(row.time);
-            const showHourLabel =
-              hourMark && !hourLabelBlockedByEvents(row.time, items, wakeAt);
-            const emptyHalf = !showHourLabel && row.items.length === 0;
-            return (
-              <Slot
-                key={row.time}
-                $emptyHalf={emptyHalf}
-                $hourMark={hourMark}
-                data-slot={row.time}
-              >
-                {showHourLabel ? <SlotTime>{formatHourLabel(row.time)}</SlotTime> : null}
-                {row.items.length ? (
-                  <SlotEntries>{row.items.map(renderEntry)}</SlotEntries>
-                ) : null}
-              </Slot>
-            );
-          })}
-          {leftover.length ? <SlotEntries>{leftover.map(renderEntry)}</SlotEntries> : null}
-        </Entries>
+        {items.length === 0 ? (
+          <Panel>
+            <Empty>Nothing scheduled yet.</Empty>
+          </Panel>
+        ) : (
+          <Entries aria-label="Half-hour schedule">
+            {slotRows.map((row) => {
+              const hourMark = isHourLabel(row.time);
+              const showHourLabel =
+                hourMark && !hourLabelBlockedByEvents(row.time, items, wakeAt);
+              const emptyHalf = !showHourLabel && row.items.length === 0;
+              return (
+                <Slot
+                  key={row.time}
+                  $emptyHalf={emptyHalf}
+                  $hourMark={hourMark}
+                  data-slot={row.time}
+                >
+                  {showHourLabel ? <SlotTime>{formatHourLabel(row.time)}</SlotTime> : null}
+                  {row.items.length ? (
+                    <SlotEntries>{row.items.map(renderEntry)}</SlotEntries>
+                  ) : null}
+                </Slot>
+              );
+            })}
+            {leftover.length ? <SlotEntries>{leftover.map(renderEntry)}</SlotEntries> : null}
+          </Entries>
+        )}
         <Marker>
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
         </Marker>

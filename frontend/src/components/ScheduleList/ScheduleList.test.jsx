@@ -45,6 +45,15 @@ describe("halfHourSlots", () => {
 });
 
 describe("ScheduleList", () => {
+  it("shows only wake/bed message when empty (no hour grid)", () => {
+    renderWithTheme(
+      <ScheduleList wakeAt="08:45" bedAt="12:00" items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />
+    );
+    expect(screen.getByText("Nothing scheduled yet.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Half-hour schedule")).not.toBeInTheDocument();
+    expect(screen.queryByText("9am")).not.toBeInTheDocument();
+  });
+
   it("prompts when wake or bed is unset", async () => {
     const user = userEvent.setup();
     renderWithTheme(<ScheduleList items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />);
