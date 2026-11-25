@@ -5,11 +5,27 @@ const sage = { r: 82 / 255, g: 183 / 255, b: 136 / 255 };
 const cream = { r: 244 / 255, g: 239 / 255, b: 230 / 255 };
 const parchment = { r: 232 / 255, g: 220 / 255, b: 200 / 255 };
 const sand = { r: 217 / 255, g: 199 / 255, b: 165 / 255 };
-const ink = { r: 26 / 255, g: 36 / 255, b: 33 / 255 };
 const muted = { r: 92 / 255, g: 107 / 255, b: 99 / 255 };
 const paper = { r: 252 / 255, g: 250 / 255, b: 246 / 255 };
 const bark = { r: 111 / 255, g: 78 / 255, b: 55 / 255 };
 const placeholder = { r: 140 / 255, g: 132 / 255, b: 118 / 255 };
+const lightGold = { r: 232 / 255, g: 185 / 255, b: 35 / 255 };
+
+const CATEGORY_PASTELS = {
+  work: { r: 247 / 255, g: 214 / 255, b: 232 / 255 },
+  dogs: { r: 253 / 255, g: 224 / 255, b: 200 / 255 },
+  music: { r: 253 / 255, g: 224 / 255, b: 200 / 255 },
+  health: { r: 248 / 255, g: 240 / 255, b: 196 / 255 },
+  growth: { r: 216 / 255, g: 240 / 255, b: 212 / 255 }
+};
+
+const CATEGORY_NEONS = {
+  work: { r: 1, g: 79 / 255, b: 216 / 255 },
+  dogs: { r: 1, g: 138 / 255, b: 26 / 255 },
+  music: { r: 1, g: 138 / 255, b: 26 / 255 },
+  health: { r: 1, g: 230 / 255, b: 0 },
+  growth: { r: 57 / 255, g: 1, b: 20 / 255 }
+};
 
 function solid(color) {
   return [{ type: "SOLID", color }];
@@ -69,9 +85,9 @@ function frame(parent, name, x, y, w, h) {
   return node;
 }
 
-function stroke(node, color) {
+function stroke(node, color, weight) {
   node.strokes = solid(color);
-  node.strokeWeight = 1;
+  node.strokeWeight = weight == null ? 1 : weight;
   node.strokeAlign = "INSIDE";
 }
 
@@ -86,6 +102,17 @@ function button(parent, label, x, y, w, h, filled) {
   return node;
 }
 
+function headerButton(parent, label, x, y, w, h) {
+  const node = frame(parent, label, x, y, w, h);
+  node.cornerRadius = 999;
+  node.fills = [];
+  stroke(node, paper);
+  const labelNode = placeText(node, label, 0, 0, 14, bodyBold, paper);
+  labelNode.x = (w - labelNode.width) / 2;
+  labelNode.y = (h - labelNode.height) / 2;
+  return node;
+}
+
 function input(parent, name, placeholderText, x, y, w, h) {
   const node = frame(parent, name, x, y, w, h);
   node.fills = solid(paper);
@@ -95,8 +122,8 @@ function input(parent, name, placeholderText, x, y, w, h) {
   return node;
 }
 
-function card(parent, name, x, y, height) {
-  const node = frame(parent, name, x, y, 381, height || 449);
+function card(parent, name, x, y, width, height) {
+  const node = frame(parent, name, x, y, width, height || 280);
   node.fills = solid(paper);
   node.cornerRadius = 22;
   stroke(node, parchment);
@@ -115,85 +142,73 @@ function card(parent, name, x, y, height) {
 }
 
 function cardHeading(node, title, subtitle) {
-  placeText(node, title, 25, 25, 24.8, displayBold, forest, {
+  placeText(node, title, 22, 20, 22, displayBold, forest, {
     letterSpacing: { unit: "PERCENT", value: -2 }
   });
-  placeText(node, subtitle, 25, 68, 16, body, muted);
+  if (subtitle) placeText(node, subtitle, 22, 52, 14, body, muted);
 }
 
-function halfHourLabels() {
-  const labels = [];
-  for (let minutes = 6 * 60; minutes <= 25 * 60; minutes += 30) {
-    const hour24 = Math.floor(minutes / 60) % 24;
-    const minute = minutes % 60;
-    const suffix = hour24 < 12 ? "AM" : "PM";
-    const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-    const mm = minute === 0 ? "00" : "30";
-    labels.push(hour12 + ":" + mm + " " + suffix);
+function entryListCard(parent, name, x, y, w, h, title, subtitle, empty, fieldLabel, placeholderText) {
+  const node = card(parent, name, x, y, w, h);
+  cardHeading(node, title, subtitle);
+  const emptyY = subtitle ? 88 : 68;
+  placeText(node, empty, 22, emptyY, 14, bodyItalic, muted);
+  placeText(node, fieldLabel, 22, h - 92, 13, bodyBold, bark);
+  input(node, fieldLabel + " field", placeholderText, 22, h - 68, w - 100, 40);
+  button(node, "+", w - 66, h - 66, 40, 36, true);
+  return node;
+}
+
+function categoryChip(parent, label, x, y, active) {
+  const fill = active ? CATEGORY_NEONS[label] : CATEGORY_PASTELS[label];
+  const chip = frame(parent, "Category/" + label + (active ? "/selected" : ""), x, y, 72, 28);
+  chip.cornerRadius = 8;
+  chip.fills = solid(fill);
+  stroke(chip, bark);
+  const t = placeText(chip, label, 0, 0, 12, bodyBold, bark);
+  t.x = (72 - t.width) / 2;
+  t.y = (28 - t.height) / 2;
+
+  if (active) {
+    // Static stand-in for 30 forest orbit stars + gold CCW chaser (motion is CSS-only in app)
+    for (let i = 0; i < 8; i += 1) {
+      const angle = (Math.PI * 2 * i) / 8;
+      const sx = 36 + Math.cos(angle) * 34 - 4;
+      const sy = 14 + Math.sin(angle) * 18 - 4;
+      const star = placeText(chip, "★", sx, sy, 8, bodyBold, i % 2 === 0 ? lightGold : forest);
+      star.name = "Orbit star";
+    }
   }
-  return labels;
+  return chip;
 }
 
-function schedulingBlock(parent, x, y, width) {
-  placeText(parent, "Block title", x, y, 13.6, bodyBold, bark);
-  input(parent, "Block title field", "Walk, cook, rest", x, y + 22, width, 40);
-  placeText(parent, "Starts", x, y + 72, 13.6, bodyBold, bark);
-  placeText(parent, "Ends", x + width / 2 + 6, y + 72, 13.6, bodyBold, bark);
-  const fieldWidth = (width - 12) / 2;
-  input(parent, "Starts field", "--:--", x, y + 94, fieldWidth, 40);
-  input(parent, "Ends field", "--:--", x + fieldWidth + 12, y + 94, fieldWidth, 40);
-  button(parent, "Add block", x, y + 146, width, 36, true);
+function categoryTag(parent, label, x, y) {
+  const fill = CATEGORY_PASTELS[label] || parchment;
+  const tag = frame(parent, "Tag/" + label, x, y, 58, 22);
+  tag.cornerRadius = 6;
+  tag.fills = solid(fill);
+  stroke(tag, bark);
+  const t = placeText(tag, label, 0, 0, 11, bodyBold, bark);
+  t.x = (58 - t.width) / 2;
+  t.y = (22 - t.height) / 2;
+  return tag;
 }
 
-function slotShell(node, width, height) {
-  node.layoutMode = "NONE";
-  node.resize(width, height);
-  node.fills = solid(cream);
-  node.cornerRadius = 10;
-  stroke(node, parchment);
-  node.clipsContent = true;
-}
-
-function buildScheduleSlotSet() {
-  const width = 331;
-  const labels = halfHourLabels();
-
-  const collapsed = figma.createComponent();
-  collapsed.name = "State=Collapsed";
-  slotShell(collapsed, 103, 32);
-  placeText(collapsed, "6:00 AM", 8, 6, 11, bodyBold, moss);
-  const expand = placeText(collapsed, "›", 0, 4, 16, bodyBold, forest);
-  expand.x = 103 - expand.width - 8;
-
-  const expanded = figma.createComponent();
-  expanded.name = "State=Expanded";
-  slotShell(expanded, width, 250);
-  placeText(expanded, "6:00 AM", 12, 8, 14, bodyBold, moss);
-  const collapse = placeText(expanded, "Collapse", 0, 8, 13, bodyBold, forest);
-  collapse.x = width - collapse.width - 12;
-  placeText(expanded, "Nothing scheduled at this time.", 12, 40, 13, bodyItalic, muted);
-  schedulingBlock(expanded, 12, 68, width - 24);
-
-  figma.currentPage.appendChild(collapsed);
-  figma.currentPage.appendChild(expanded);
-  collapsed.x = 1600;
-  collapsed.y = 80;
-  expanded.x = 1980;
-  expanded.y = 80;
-
-  const set = figma.combineAsVariants([collapsed, expanded], figma.currentPage);
-  set.name = "Schedule slot";
-  set.x = 1600;
-  set.y = 80;
-  return { collapsed, labels, slotWidth: 103, slotHeight: 32, gap: 8, columns: 3 };
+function timeInline(parent, label, value, x, y) {
+  placeText(parent, label, x, y, 12, bodyBold, bark);
+  const field = frame(parent, label + " picker", x, y + 18, 120, 36);
+  field.fills = solid(paper);
+  field.cornerRadius = 10;
+  stroke(field, sand);
+  placeText(field, value, 12, 8, 14, bodyBold, forest);
+  return field;
 }
 
 function buildScreen() {
-  const cardHeight = 449;
   const screen = figma.createFrame();
-  screen.name = "Habit / Day / November 24";
+  screen.name = "Habit / Day / November 25";
   screen.layoutMode = "NONE";
-  screen.resize(1440, 900);
+  screen.resize(1440, 1180);
   screen.clipsContent = true;
   screen.fills = [
     {
@@ -239,40 +254,111 @@ function buildScreen() {
     letterSpacing: { unit: "PERCENT", value: -2 }
   });
   placeText(header, "Let's get going!", 80, 63, 16, body, sage);
+  headerButton(header, "Today", 1320, 36, 80, 36);
 
-  button(screen, "Previous", 130, 132, 88, 33, false);
-  placeText(screen, "Tuesday, November 24, 2026", 226, 131, 23.2, display, forest, {
+  button(screen, "Previous", 48, 128, 88, 33, false);
+  placeText(screen, "Wednesday, November 25, 2026", 150, 127, 22, display, forest, {
     letterSpacing: { unit: "PERCENT", value: -2 }
   });
-  button(screen, "Next", 552, 132, 61, 33, false);
-  button(screen, "Today", 1240, 132, 70, 33, true);
+  button(screen, "Next", 560, 128, 61, 33, false);
 
-  const todos = card(screen, "Todos", 130, 186, cardHeight);
-  cardHeading(todos, "Todo list", "Keep the list short enough to finish");
-  placeText(todos, "No todos yet. Add one small thing.", 25, 110, 16, bodyItalic, muted);
-  placeText(todos, "New todo", 25, 150, 13.6, bodyBold, bark);
-  input(todos, "New todo field", "Write a letter, stretch, cook", 25, 176, 253, 46);
-  button(todos, "Add", 288, 180, 68, 43, true);
+  // Board mirrors Dashboard.styles grid (desktop)
+  const left = 48;
+  const right = 732;
+  const wideW = 660;
 
-  const schedule = card(screen, "Schedule", 529, 186, cardHeight);
+  entryListCard(
+    screen,
+    "Excitement",
+    left,
+    180,
+    wideW,
+    220,
+    "I'm Excited about:",
+    null,
+    "No excitement yet.",
+    "Excitement today",
+    "What's happening"
+  );
+
+  entryListCard(
+    screen,
+    "Exercise",
+    right,
+    180,
+    wideW,
+    220,
+    "Exercise",
+    "ripped yet?",
+    "No exercise chosen yet.",
+    "Exercise for the day",
+    "What's happening"
+  );
+
+  entryListCard(
+    screen,
+    "Priorities",
+    left,
+    420,
+    wideW,
+    240,
+    "Priorities",
+    "What are we getting done today?",
+    "No priorities yet.",
+    "New priority",
+    "What's happening"
+  );
+
+  const schedule = card(screen, "Schedule", right, 420, wideW, 520);
   cardHeading(schedule, "Daily schedule", "Give the day a gentle shape");
-  placeText(schedule, "Nothing scheduled yet.", 25, 110, 16, bodyItalic, muted);
-  placeText(schedule, "Block title", 25, 150, 13.6, bodyBold, bark);
-  input(schedule, "Block title field", "Walk, cook, rest", 25, 176, 331, 46);
-  placeText(schedule, "Starts", 25, 233, 13.6, bodyBold, bark);
-  placeText(schedule, "Ends", 196, 233, 13.6, bodyBold, bark);
-  input(schedule, "Starts field", "--:--", 25, 259, 160, 48);
-  input(schedule, "Ends field", "--:--", 196, 259, 160, 48);
-  button(schedule, "Add block", 25, 318, 331, 43, true);
+  timeInline(schedule, "Wake time", "7:11 AM", 22, 88);
 
-  const notes = card(screen, "Notes", 929, 186, cardHeight);
+  const sample = frame(schedule, "Entry sample", 22, 160, wideW - 44, 40);
+  sample.fills = [];
+  placeText(sample, "9:00–10:30 AM", 0, 10, 13, bodyBold, moss);
+  placeText(sample, "Deep work", 130, 8, 15, bodyBold, forest);
+  categoryTag(sample, "work", 240, 8);
+  placeText(sample, "✎", wideW - 100, 8, 16, body, bark);
+  placeText(sample, "×", wideW - 72, 6, 18, bodyBold, bark);
+
+  timeInline(schedule, "Bed time", "12:11 AM", 22, 214);
+
+  placeText(schedule, "Event title", 22, 280, 13, bodyBold, bark);
+  input(schedule, "Event title field", "Walk, cook, rest", 22, 300, 420, 40);
+  button(schedule, "Add event", 456, 302, 110, 36, true);
+
+  placeText(schedule, "Event start", 22, 352, 13, bodyBold, bark);
+  placeText(schedule, "Event end", 200, 352, 13, bodyBold, bark);
+  input(schedule, "Start field", "--:--", 22, 372, 160, 36);
+  input(schedule, "End field", "--:--", 200, 372, 160, 36);
+
+  placeText(schedule, "Category", 22, 420, 13, bodyBold, bark);
+  const presets = ["work", "dogs", "music", "health", "growth"];
+  presets.forEach((name, i) => {
+    categoryChip(schedule, name, 22 + i * 80, 442, name === "work");
+  });
+  const plus = frame(schedule, "Custom category +", 22 + presets.length * 80, 442, 28, 28);
+  plus.fills = [];
+  stroke(plus, bark);
+  plus.cornerRadius = 8;
+  const plusText = placeText(plus, "+", 0, 0, 16, bodyBold, bark);
+  plusText.x = (28 - plusText.width) / 2;
+  plusText.y = (28 - plusText.height) / 2;
+
+  const todos = card(screen, "Todos", left, 680, wideW, 260);
+  cardHeading(todos, "Todo list", "Keep the list short enough to finish");
+  placeText(todos, "No todos yet. Add one small thing.", 22, 88, 14, bodyItalic, muted);
+  placeText(todos, "New todo", 22, 150, 13, bodyBold, bark);
+  input(todos, "New todo field", "Write a letter, stretch, cook", 22, 172, 480, 40);
+  button(todos, "Add", 520, 174, 68, 36, true);
+
+  const notes = card(screen, "Notes", left, 960, 1344, 180);
   cardHeading(notes, "Notes", "Leave a trail for tomorrow");
-  placeText(notes, "No notes yet. Capture something small.", 25, 110, 16, bodyItalic, muted);
-  placeText(notes, "Title", 25, 150, 13.6, bodyBold, bark);
-  input(notes, "Title field", "Optional heading", 25, 176, 331, 46);
-  placeText(notes, "Note", 25, 233, 13.6, bodyBold, bark);
-  input(notes, "Note field", "What do you want to remember?", 25, 259, 331, 112);
-  button(notes, "Save note", 25, 381, 331, 43, true);
+  placeText(notes, "No notes yet. Capture something small.", 22, 88, 14, bodyItalic, muted);
+  placeText(notes, "Title", 700, 88, 13, bodyBold, bark);
+  input(notes, "Title field", "Optional heading", 700, 110, 280, 36);
+  placeText(notes, "Note", 1000, 88, 13, bodyBold, bark);
+  input(notes, "Note field", "What do you want to remember?", 1000, 110, 300, 36);
 
   return screen;
 }
@@ -302,14 +388,20 @@ async function main() {
   ]);
 
   figma.currentPage.children
-    .filter((node) => node.name === "Schedule slot" || (node.type === "FRAME" && node.name.indexOf("Habit / Day") === 0))
+    .filter(
+      (node) =>
+        node.name === "Schedule slot" ||
+        (node.type === "FRAME" && node.name.indexOf("Habit / Day") === 0)
+    )
     .forEach((node) => node.remove());
 
   const screen = buildScreen();
   figma.currentPage.appendChild(screen);
   figma.currentPage.selection = [screen];
   figma.viewport.scrollAndZoomIntoView([screen]);
-  figma.closePlugin("Removed the half-hour slots. Daily schedule is empty again.");
+  figma.closePlugin(
+    "Updated Habit day wireframe to match local app (focus lists, wake/bed, category chips)."
+  );
 }
 
 main().catch((error) => {
