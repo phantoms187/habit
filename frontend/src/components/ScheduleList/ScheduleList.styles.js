@@ -119,7 +119,10 @@ const CATEGORY_DEEP_FILLS = {
   growth: "#8FC48A"
 };
 
-const categoryDeepFill = (name) => CATEGORY_DEEP_FILLS[name] || "#C4B090";
+const categoryDeepFill = (name, customColor) => {
+  if (customColor) return customColor;
+  return CATEGORY_DEEP_FILLS[name] || "#C4B090";
+};
 
 export const Entry = styled.div`
   position: relative;
@@ -136,9 +139,9 @@ export const Entry = styled.div`
   font-weight: 700;
   white-space: nowrap;
   /* Deep category fill @ ~60% left → quick fade to 60/40 blend with paper, then clear. */
-  background: ${({ $category, theme }) => {
+  background: ${({ $category, $color, theme }) => {
     if (!$category) return "transparent";
-    const deep = categoryDeepFill($category);
+    const deep = categoryDeepFill($category, $color);
     const paper = theme.colors.white;
     return `linear-gradient(
       90deg,
@@ -241,7 +244,13 @@ const CATEGORY_FILLS = {
   growth: "#B8DCB0"
 };
 
-const categoryFill = (name) => CATEGORY_FILLS[name] || "#DECDB8";
+const categoryFill = (name, customColor) => {
+  if (customColor) return customColor;
+  return CATEGORY_FILLS[name] || "#DECDB8";
+};
+
+/* Accent for custom tag border/text — same hue, readable on the fill. */
+const categoryAccent = (fill) => `color-mix(in srgb, ${fill} 55%, #3a3a3a 45%)`;
 
 export const CategoryOption = styled.button`
   margin: 0;
@@ -276,10 +285,11 @@ export const CategoryOption = styled.button`
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $color, theme }) => ($color ? $color : theme.colors.bark)};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category }) => categoryFill($category)};
-  color: ${({ theme }) => theme.colors.bark};
+  background: ${({ $category, $color }) => categoryFill($category, $color)};
+  color: ${({ $color, theme }) => ($color ? categoryAccent($color) : theme.colors.bark)};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -291,8 +301,28 @@ export const CustomCategoryRow = styled.div`
   align-items: center;
   gap: 0.5rem;
 
-  input {
+  input[type="text"] {
     flex: 1;
     min-width: 0;
+  }
+`;
+
+export const ColorPicker = styled.input.attrs({ type: "color" })`
+  flex-shrink: 0;
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme }) => theme.colors.white};
+  cursor: pointer;
+
+  &::-webkit-color-swatch-wrapper {
+    padding: 2px;
+  }
+
+  &::-webkit-color-swatch {
+    border: 0;
+    border-radius: 4px;
   }
 `;

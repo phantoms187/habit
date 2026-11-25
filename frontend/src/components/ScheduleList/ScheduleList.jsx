@@ -11,6 +11,7 @@ import {
   CategoryOption,
   CategoryOptions,
   CategoryTag,
+  ColorPicker,
   CustomCategoryRow,
   Empty,
   Entries,
@@ -31,6 +32,7 @@ import {
 } from "./ScheduleList.styles";
 
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
+const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
   <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
@@ -50,6 +52,7 @@ const emptyEvent = {
   eventDescription: "",
   category: "",
   customCategory: "",
+  customColor: DEFAULT_CUSTOM_COLOR,
   customOpen: false
 };
 
@@ -60,6 +63,7 @@ const formSnapshot = (form) =>
     eventEnd: form.eventEnd || "",
     eventDescription: form.eventDescription.trim(),
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
+    customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
     customOpen: Boolean(form.customOpen)
   });
 
@@ -106,7 +110,8 @@ const ScheduleList = ({
       ...current,
       category,
       customOpen: false,
-      customCategory: ""
+      customCategory: "",
+      customColor: DEFAULT_CUSTOM_COLOR
     }));
   };
 
@@ -114,20 +119,23 @@ const ScheduleList = ({
     setEventForm((current) => ({
       ...current,
       category: "",
-      customOpen: true
+      customOpen: true,
+      customColor: current.customColor || DEFAULT_CUSTOM_COLOR
     }));
   };
 
   const startEdit = (item) => {
     const isPreset = PRESET_CATEGORIES.includes(item.category);
+    const isCustom = Boolean(item.category && !isPreset);
     const nextForm = {
       eventTitle: item.title || "",
       eventStart: item.starts_at || "",
       eventEnd: item.ends_at || "",
       eventDescription: item.description || "",
       category: isPreset ? item.category : "",
-      customCategory: isPreset || !item.category ? "" : item.category,
-      customOpen: Boolean(item.category && !isPreset)
+      customCategory: isCustom ? item.category : "",
+      customColor: isCustom ? item.category_color || DEFAULT_CUSTOM_COLOR : DEFAULT_CUSTOM_COLOR,
+      customOpen: isCustom
     };
     setEditingId(item.id);
     setOpenId(null);
@@ -142,12 +150,16 @@ const ScheduleList = ({
   const handleSubmit = (event) => {
     event.preventDefault();
     if (!eventForm.eventTitle.trim() || !eventForm.eventStart) return;
+    const isCustom = Boolean(eventForm.customOpen && selectedCategory);
     const payload = {
       title: eventForm.eventTitle.trim(),
       starts_at: eventForm.eventStart,
       ends_at: eventForm.eventEnd || null,
       description: eventForm.eventDescription.trim(),
-      category: selectedCategory || null
+      category: selectedCategory || null,
+      category_color: isCustom
+        ? (eventForm.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase()
+        : null
     };
     if (editingId != null) {
       onUpdate?.(editingId, payload);
@@ -176,11 +188,15 @@ const ScheduleList = ({
                 ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
                 : formatClock(item.starts_at);
               const open = openId === item.id;
+              const isPreset = PRESET_CATEGORIES.includes(item.category);
+              const customColor =
+                item.category && !isPreset ? item.category_color || DEFAULT_CUSTOM_COLOR : "";
               return (
                 <Entry
                   key={item.id}
                   $open={open}
                   $category={item.category || ""}
+                  $color={customColor}
                   ref={open ? openEntryRef : null}
                 >
                   <Square aria-hidden="true" />
@@ -199,7 +215,9 @@ const ScheduleList = ({
                     {item.title}
                   </TitleToggle>
                   {item.category ? (
-                    <CategoryTag $category={item.category}>{item.category}</CategoryTag>
+                    <CategoryTag $category={item.category} $color={customColor || undefined}>
+                      {item.category}
+                    </CategoryTag>
                   ) : null}
                   <MiniActions>
                     <Button
@@ -294,11 +312,23 @@ const ScheduleList = ({
               <Input
                 id="event-custom-category"
                 name="customCategory"
+                type="text"
                 aria-label="Custom category"
                 value={eventForm.customCategory}
                 onChange={handleChange}
                 placeholder="Type a category"
                 maxLength={40}
+              />
+              <ColorPicker
+                id="event-custom-color"
+                aria-label="Custom category color"
+                value={eventForm.customColor || DEFAULT_CUSTOM_COLOR}
+                onChange={(event) =>
+                  setEventForm((current) => ({
+                    ...current,
+                    customColor: event.target.value
+                  }))
+                }
               />
             </CustomCategoryRow>
           ) : null}
@@ -327,7 +357,8 @@ ScheduleList.propTypes = {
       starts_at: PropTypes.string.isRequired,
       ends_at: PropTypes.string,
       description: PropTypes.string,
-      category: PropTypes.string
+      category: PropTypes.string,
+      category_color: PropTypes.string
     })
   ).isRequired,
   onAdd: PropTypes.func.isRequired,
