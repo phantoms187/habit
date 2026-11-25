@@ -6,11 +6,14 @@ import styled from "styled-components";
  */
 export const Board = styled.div`
   display: grid;
-  gap: 1.15rem;
+  row-gap: 1.15rem;
+  column-gap: 1.15rem;
   grid-template-columns: 1fr;
 
   @media (min-width: 960px) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    /* 4× horizontal gap between left stack and schedule */
+    column-gap: 4.6rem;
     align-items: stretch;
   }
 `;
