@@ -5,7 +5,7 @@ export const DateLabel = styled.p`
   min-width: 0;
   text-align: center;
   font-family: ${({ theme }) => theme.fonts.display};
-  font-size: 1.2rem;
+  font-size: ${({ $onHeader }) => ($onHeader ? "calc(1.2rem * 1.5)" : "1.2rem")};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
   white-space: nowrap;
@@ -26,5 +26,27 @@ export const Controls = styled.div`
 
   > button:last-of-type {
     justify-self: end;
+  }
+`;
+
+/** Prev/Next in header: solid sage fill (was outline color), no border. */
+export const HeaderNavButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radii.pill};
+  background: ${({ theme }) => theme.colors.sage};
+  color: ${({ theme }) => theme.colors.white};
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+
+  &:hover {
+    filter: brightness(1.08);
   }
 `;
