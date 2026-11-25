@@ -5,8 +5,12 @@ export const Shell = styled.div`
 `;
 
 export const Main = styled.main`
-  width: min(1180px, calc(100% - 2rem));
-  margin: 1.5rem auto 2.5rem;
+  /* Fill browser width; keep a thin edge gutter only */
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding: 0 0.75rem;
+  margin: 1.5rem 0 2.5rem;
   display: grid;
   gap: 1.25rem;
 `;
