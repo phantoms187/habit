@@ -239,14 +239,16 @@ export const Entry = styled.div`
 
 export const EntryTime = styled.button`
   flex-shrink: 0;
-  padding: 0;
+  /* Consistent bubble for every entry — sits on the category gradient. */
+  padding: 0.12rem 0.45rem;
   border: 0;
-  background: none;
-  color: inherit;
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme }) => theme.colors.sand};
+  color: ${({ theme }) => theme.colors.forest};
   font: inherit;
   font-size: 14px;
-  font-weight: inherit;
-  line-height: inherit;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
 `;
 
