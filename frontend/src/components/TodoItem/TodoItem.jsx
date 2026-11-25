@@ -11,8 +11,8 @@ const TodoItem = ({ todo, onToggle, onDelete }) => (
       aria-label={`Complete ${todo.title}`}
     />
     <Title $completed={todo.completed}>{todo.title}</Title>
-    <Button variant="ghost" compact onClick={() => onDelete(todo)}>
-      Remove
+    <Button variant="remove" aria-label="Remove" onClick={() => onDelete(todo)}>
+      ×
     </Button>
   </Row>
 );

@@ -2,9 +2,9 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import Button from "../Button";
 import Card from "../Card";
-import TextInput from "../TextInput";
+import { Input } from "../TextInput/TextInput.styles";
 import TodoItem from "../TodoItem";
-import { Empty, Form, List } from "./TodoList.styles";
+import { Control, Empty, FieldLabel, Form, List } from "./TodoList.styles";
 
 const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
   const [title, setTitle] = useState("");
@@ -18,7 +18,7 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
   };
 
   return (
-    <Card title="Todo list" subtitle="Keep the list short enough to finish">
+    <Card title="Tasks" subtitle="Keep the list short enough to finish">
       {todos.length === 0 ? (
         <Empty>No todos yet. Add one small thing.</Empty>
       ) : (
@@ -29,14 +29,18 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
         </List>
       )}
       <Form onSubmit={handleSubmit}>
-        <TextInput
-          id="new-todo"
-          label="New todo"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="Write a letter, stretch, cook"
-        />
-        <Button type="submit">Add</Button>
+        <FieldLabel htmlFor="new-todo">New todo</FieldLabel>
+        <Control>
+          <Input
+            id="new-todo"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="Write a letter, stretch, cook"
+          />
+          <Button type="submit" variant="icon" aria-label="Add">
+            +
+          </Button>
+        </Control>
       </Form>
     </Card>
   );

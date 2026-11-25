@@ -45,6 +45,11 @@ const variants = {
       filter: brightness(0.92);
     }
   `,
+  header: css`
+    background: transparent;
+    color: ${({ theme }) => theme.colors.white};
+    border-color: ${({ theme }) => theme.colors.sage};
+  `,
   icon: glyph,
   remove: glyph
 };

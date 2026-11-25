@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import AppLayout from "../AppLayout";
+import Button from "../Button";
 import DayPicker from "../DayPicker";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
@@ -81,7 +82,13 @@ const Dashboard = () => {
   const removeFocus = (item) => run(() => deleteFocusItem(item.id));
 
   return (
-    <AppLayout>
+    <AppLayout
+      action={
+        <Button variant="header" compact onClick={() => setDate(today)}>
+          Today
+        </Button>
+      }
+    >
       <DayPicker date={date} today={today} onChange={setDate} />
       {status ? <Status>{status}</Status> : null}
       {error ? <Status $error>{error}</Status> : null}

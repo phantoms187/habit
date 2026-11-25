@@ -10,7 +10,7 @@ describe("AppLayout", () => {
       </AppLayout>
     );
 
-    expect(screen.getByRole("heading", { name: "Grove" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Habit" })).toBeInTheDocument();
     expect(screen.getByText("Daily board")).toBeInTheDocument();
   });
 });

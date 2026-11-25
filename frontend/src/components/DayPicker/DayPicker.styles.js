@@ -18,7 +18,16 @@ export const DateLabel = styled.p`
 `;
 
 export const Controls = styled.div`
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+
+  button:first-of-type {
+    justify-self: end;
+  }
+
+  button:last-of-type {
+    justify-self: start;
+  }
 `;
