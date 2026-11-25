@@ -217,26 +217,67 @@ const CATEGORY_FILLS = {
 
 const categoryFill = (name) => CATEGORY_FILLS[name] || "#DECDB8";
 
+/* Higher-sat cousins of the mid pastels — selected border trial only. */
+const CATEGORY_BORDER_SATS = {
+  work: "#E070A8",
+  dogs: "#E89040",
+  music: "#E89040",
+  health: "#D4C020",
+  growth: "#4CB85A"
+};
+
+const categoryBorderSat = (name) => CATEGORY_BORDER_SATS[name] || "#C49A5A";
+
 const categoryHoverCss = ($hover, fill) => {
   if ($hover === "glow") {
     return `
-      filter: none;
+      filter: brightness(1.08);
       box-shadow: 0 0 0 2px ${fill}, 0 0 12px ${fill};
       transform: none;
     `;
   }
   if ($hover === "scale") {
     return `
-      filter: none;
-      box-shadow: none;
+      filter: brightness(1.08);
       transform: scale(1.06);
     `;
   }
   // brightness (default trial)
   return `
     filter: brightness(1.08);
-    box-shadow: none;
     transform: none;
+  `;
+};
+
+const selectedBorderCss = ($border, fill, sat, bark) => {
+  if ($border === "thicker") {
+    return `
+      border: 3px solid ${fill};
+      box-shadow: none;
+    `;
+  }
+  if ($border === "double") {
+    return `
+      border: 1px solid ${bark};
+      box-shadow: 0 0 0 2px ${fill};
+    `;
+  }
+  if ($border === "sat") {
+    return `
+      border: 2px solid ${sat};
+      box-shadow: none;
+    `;
+  }
+  if ($border === "none") {
+    return `
+      border: 1px solid transparent;
+      box-shadow: none;
+    `;
+  }
+  // default: keep bark
+  return `
+    border: 1px solid ${bark};
+    box-shadow: none;
   `;
 };
 
@@ -256,10 +297,21 @@ export const CategoryOption = styled.button`
   transition:
     filter 0.15s ease,
     box-shadow 0.15s ease,
-    transform 0.15s ease;
+    transform 0.15s ease,
+    border-color 0.15s ease,
+    border-width 0.15s ease;
   /* Selected keeps brightness-lift look at rest (don't darken back). */
   filter: ${({ $active }) => ($active ? "brightness(1.08)" : "none")};
   box-shadow: none;
+  ${({ $active, $border, $category, theme }) =>
+    $active
+      ? selectedBorderCss(
+          $border,
+          categoryFill($category),
+          categoryBorderSat($category),
+          theme.colors.bark
+        )
+      : ""}
 
   &:hover {
     ${({ $hover, $category }) => categoryHoverCss($hover, categoryFill($category))}

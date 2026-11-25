@@ -41,7 +41,15 @@ const HOVER_TRIALS = [
   { id: "scale", label: "Subtle scale" }
 ];
 
+const BORDER_TRIALS = [
+  { id: "thicker", label: "Thicker pastel" },
+  { id: "double", label: "Double-line" },
+  { id: "sat", label: "Richer color" },
+  { id: "none", label: "No border" }
+];
+
 const HOVER_STORAGE_KEY = "habit.categoryHoverTrial";
+const BORDER_STORAGE_KEY = "habit.categoryBorderTrial";
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
   <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
@@ -86,6 +94,15 @@ const ScheduleList = ({
     }
     return "brightness";
   });
+  const [borderTrial, setBorderTrial] = useState(() => {
+    try {
+      const stored = window.localStorage.getItem(BORDER_STORAGE_KEY);
+      if (BORDER_TRIALS.some((trial) => trial.id === stored)) return stored;
+    } catch {
+      // ignore
+    }
+    return "thicker";
+  });
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
 
@@ -93,6 +110,15 @@ const ScheduleList = ({
     setHoverTrial(id);
     try {
       window.localStorage.setItem(HOVER_STORAGE_KEY, id);
+    } catch {
+      // ignore
+    }
+  };
+
+  const pickBorderTrial = (id) => {
+    setBorderTrial(id);
+    try {
+      window.localStorage.setItem(BORDER_STORAGE_KEY, id);
     } catch {
       // ignore
     }
@@ -286,6 +312,7 @@ const ScheduleList = ({
                   $category={category}
                   $active={active}
                   $hover={hoverTrial}
+                  $border={borderTrial}
                   aria-pressed={active}
                   onClick={() => selectPreset(category)}
                 >
@@ -312,6 +339,20 @@ const ScheduleList = ({
                 $active={hoverTrial === trial.id}
                 aria-pressed={hoverTrial === trial.id}
                 onClick={() => pickHoverTrial(trial.id)}
+              >
+                {trial.label}
+              </HoverTrialOption>
+            ))}
+          </HoverTrial>
+          <HoverTrial role="group" aria-label="Selected border trial">
+            <HoverTrialLabel>Selected border:</HoverTrialLabel>
+            {BORDER_TRIALS.map((trial) => (
+              <HoverTrialOption
+                key={trial.id}
+                type="button"
+                $active={borderTrial === trial.id}
+                aria-pressed={borderTrial === trial.id}
+                onClick={() => pickBorderTrial(trial.id)}
               >
                 {trial.label}
               </HoverTrialOption>
