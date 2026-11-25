@@ -27,10 +27,23 @@ export const ExerciseSlot = styled.div`
 
 export const PrioritiesSlot = styled.div`
   ${span(1, 3)}
+  /* Hug content — leftover below stays page bg (don't stretch with schedule). */
+  align-self: start;
+
+  > * {
+    min-height: 0;
+    height: auto;
+  }
 `;
 
 export const TodosSlot = styled.div`
   ${span(1, 3)}
+  align-self: start;
+
+  > * {
+    min-height: 0;
+    height: auto;
+  }
 `;
 
 export const ScheduleSlot = styled.div`
