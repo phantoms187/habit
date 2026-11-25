@@ -158,6 +158,15 @@ export const Slot = styled.div`
   gap: 0.35rem;
   /* Keep unlabeled :30 rows as quiet rhythm spacers */
   min-height: ${({ $emptyHalf }) => ($emptyHalf ? "0.9rem" : "0")};
+  /* Subtle whole-hour separator */
+  ${({ $hourMark, theme }) =>
+    $hourMark
+      ? `
+    margin-top: 0.4rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid color-mix(in srgb, ${theme.colors.bark} 20%, transparent);
+  `
+      : ""}
 `;
 
 export const SlotTime = styled.div`
@@ -168,6 +177,14 @@ export const SlotTime = styled.div`
   font-weight: 700;
   line-height: 1.2;
   opacity: 0.85;
+`;
+
+export const BoundsPrompt = styled.p`
+  margin: 0.35rem 0 0;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-style: italic;
 `;
 
 export const SlotEntries = styled.div`

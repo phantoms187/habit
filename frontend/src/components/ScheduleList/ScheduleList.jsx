@@ -13,6 +13,7 @@ import {
   CategoryTag,
   ColorPicker,
   CustomCategoryRow,
+  BoundsPrompt,
   Empty,
   Entries,
   Entry,
@@ -109,6 +110,26 @@ export const hourLabelBlockedByEvents = (hhmm, items, wakeAt) => {
   });
 };
 
+const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export const boundsReady = (wakeAt, bedAt) =>
+  VALID_TIME.test(wakeAt || "") && VALID_TIME.test(bedAt || "");
+
+/** Event start (and optional end) must sit strictly inside wake→bed. */
+export const eventWithinBounds = (startsAt, endsAt, wakeAt, bedAt) => {
+  if (!boundsReady(wakeAt, bedAt)) return false;
+  const wake = parseMinutes(wakeAt);
+  const bed = parseMinutes(bedAt);
+  const endBound = bed <= wake ? bed + DAY_MINUTES : bed;
+  const start = timelineMinutes(startsAt, wakeAt);
+  if (start == null || start <= wake || start >= endBound) return false;
+  if (!endsAt) return true;
+  let end = timelineMinutes(endsAt, wakeAt);
+  if (end == null) return false;
+  if (end < start) end += DAY_MINUTES;
+  return end >= start && end <= endBound;
+};
+
 const buildSlotRows = (items, wakeAt, bedAt) => {
   const slots = halfHourSlots(wakeAt, bedAt);
   const wake = parseMinutes(wakeAt);
@@ -186,8 +207,8 @@ const ScheduleList = ({
   onAdd,
   onUpdate,
   onDelete,
-  wakeAt = "07:00",
-  bedAt = "00:00",
+  wakeAt = "",
+  bedAt = "",
   onWakeChange = () => {},
   onBedChange = () => {}
 }) => {
@@ -261,9 +282,15 @@ const ScheduleList = ({
     });
   };
 
+  const wakeBedReady = boundsReady(wakeAt, bedAt);
+
   const handleSubmit = (event) => {
     event.preventDefault();
+    if (!wakeBedReady) return;
     if (!eventForm.eventTitle.trim() || !eventForm.eventStart) return;
+    if (!eventWithinBounds(eventForm.eventStart, eventForm.eventEnd || null, wakeAt, bedAt)) {
+      return;
+    }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
     const payload = {
       title: eventForm.eventTitle.trim(),
@@ -368,11 +395,17 @@ const ScheduleList = ({
             </Panel>
           ) : null}
           {slotRows.map((row) => {
+            const hourMark = isHourLabel(row.time);
             const showHourLabel =
-              isHourLabel(row.time) && !hourLabelBlockedByEvents(row.time, items, wakeAt);
+              hourMark && !hourLabelBlockedByEvents(row.time, items, wakeAt);
             const emptyHalf = !showHourLabel && row.items.length === 0;
             return (
-              <Slot key={row.time} $emptyHalf={emptyHalf} data-slot={row.time}>
+              <Slot
+                key={row.time}
+                $emptyHalf={emptyHalf}
+                $hourMark={hourMark}
+                data-slot={row.time}
+              >
                 {showHourLabel ? <SlotTime>{formatHourLabel(row.time)}</SlotTime> : null}
                 {row.items.length ? (
                   <SlotEntries>{row.items.map(renderEntry)}</SlotEntries>
@@ -387,6 +420,11 @@ const ScheduleList = ({
         </Marker>
       </Timeline>
       <AddEvent ref={formRef} onSubmit={handleSubmit}>
+        {!wakeBedReady ? (
+          <BoundsPrompt role="status">
+            Set wake-up and bedtime before adding events.
+          </BoundsPrompt>
+        ) : null}
         <TitleField>
           <FieldLabel htmlFor="event-title">Event title</FieldLabel>
           <TitleRow>
@@ -396,8 +434,9 @@ const ScheduleList = ({
               value={eventForm.eventTitle}
               onChange={handleChange}
               placeholder="Walk, cook, rest"
+              disabled={!wakeBedReady}
             />
-            <Button type="submit" dirty={formDirty}>
+            <Button type="submit" dirty={formDirty} disabled={!wakeBedReady}>
               {editingId != null ? "Save" : "Add event"}
             </Button>
           </TitleRow>

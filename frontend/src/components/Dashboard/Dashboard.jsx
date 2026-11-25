@@ -40,8 +40,8 @@ const emptyDay = {
   excitements: [],
   exercises: [],
   priorities: [],
-  wake_at: "07:00",
-  bed_at: "00:00"
+  wake_at: null,
+  bed_at: null
 };
 
 const Dashboard = () => {
@@ -135,8 +135,8 @@ const Dashboard = () => {
         <ScheduleSlot>
           <ScheduleList
             items={day.schedule_items}
-            wakeAt={day.wake_at || "07:00"}
-            bedAt={day.bed_at || "00:00"}
+            wakeAt={day.wake_at || ""}
+            bedAt={day.bed_at || ""}
             onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
             onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
             onAdd={(item) => run(() => createScheduleItem(date, item))}

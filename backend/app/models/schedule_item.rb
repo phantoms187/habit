@@ -11,7 +11,9 @@ class ScheduleItem < ApplicationRecord
 
   validates :category, length: { maximum: 40 }, allow_blank: true
   validates :category_color, format: { with: HEX_COLOR, message: "must be #RRGGBB" }, allow_blank: true
+  validate :day_bounds_required
   validate :ends_at_after_starts_at
+  validate :within_wake_and_bed
 
   before_validation :normalize_category
 
@@ -47,11 +49,49 @@ class ScheduleItem < ApplicationRecord
     end
   end
 
+  def day_bounds_required
+    return if day&.bounds_set?
+
+    errors.add(:base, "Set wake-up and bedtime before adding events")
+  end
+
   def ends_at_after_starts_at
     return if ends_at.blank? || starts_at.blank?
     return unless starts_at.match?(TIME_FORMAT) && ends_at.match?(TIME_FORMAT)
-    return if ends_at >= starts_at
+
+    if day&.bounds_set?
+      start_c = day.continuum_minutes(starts_at)
+      end_c = day.continuum_minutes(ends_at)
+      return if start_c && end_c && end_c >= start_c
+    elsif ends_at >= starts_at
+      return
+    end
 
     errors.add(:ends_at, "must be after the start time")
+  end
+
+  def within_wake_and_bed
+    return unless day&.bounds_set?
+    return unless starts_at.to_s.match?(TIME_FORMAT)
+
+    wake = Day.parse_minutes(day.wake_at)
+    bed_end = day.bed_continuum_minutes
+    start_c = day.continuum_minutes(starts_at)
+    return if wake.nil? || bed_end.nil? || start_c.nil?
+
+    unless start_c > wake && start_c < bed_end
+      errors.add(:starts_at, "must be between wake-up and bedtime")
+      return
+    end
+
+    return if ends_at.blank?
+    return unless ends_at.match?(TIME_FORMAT)
+
+    end_c = day.continuum_minutes(ends_at)
+    return if end_c.nil?
+
+    return if end_c >= start_c && end_c <= bed_end
+
+    errors.add(:ends_at, "must be between wake-up and bedtime")
   end
 end

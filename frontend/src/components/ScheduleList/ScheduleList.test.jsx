@@ -2,10 +2,14 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
 import ScheduleList, {
+  boundsReady,
+  eventWithinBounds,
   halfHourSlots,
   hourLabelBlockedByEvents,
   isHourLabel
 } from "./ScheduleList";
+
+const readyBounds = { wakeAt: "07:00", bedAt: "22:00" };
 
 describe("halfHourSlots", () => {
   it("uses clock half-hours after wake until bed", () => {
@@ -31,13 +35,30 @@ describe("halfHourSlots", () => {
     expect(hourLabelBlockedByEvents("11:00", items, "08:45")).toBe(true);
     expect(hourLabelBlockedByEvents("09:00", items, "08:45")).toBe(false);
   });
+
+  it("requires wake and bed before events are in bounds", () => {
+    expect(boundsReady("", "")).toBe(false);
+    expect(boundsReady("07:00", "22:00")).toBe(true);
+    expect(eventWithinBounds("08:00", "08:30", "07:00", "22:00")).toBe(true);
+    expect(eventWithinBounds("06:00", null, "07:00", "22:00")).toBe(false);
+  });
 });
 
 describe("ScheduleList", () => {
+  it("prompts when wake or bed is unset", () => {
+    renderWithTheme(<ScheduleList items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />);
+    expect(
+      screen.getByText("Set wake-up and bedtime before adding events.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add event" })).toBeDisabled();
+  });
+
   it("adds a schedule block", async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();
-    renderWithTheme(<ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} />);
+    renderWithTheme(
+      <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
+    );
 
     await user.type(screen.getByLabelText("Event title"), "Garden");
 
@@ -70,7 +91,9 @@ describe("ScheduleList", () => {
   it("adds an event with a preset category tag", async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();
-    renderWithTheme(<ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} />);
+    renderWithTheme(
+      <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
+    );
 
     await user.type(screen.getByLabelText("Event title"), "Studio");
     await user.click(screen.getByRole("button", { name: "music" }));
@@ -97,6 +120,7 @@ describe("ScheduleList", () => {
   it("shows category tags on scheduled items", () => {
     renderWithTheme(
       <ScheduleList
+        {...readyBounds}
         items={[{ id: 1, title: "Walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]}
         onAdd={jest.fn()}
         onDelete={jest.fn()}
@@ -137,6 +161,7 @@ describe("ScheduleList", () => {
     const onUpdate = jest.fn();
     renderWithTheme(
       <ScheduleList
+        {...readyBounds}
         items={[{ id: 7, title: "Walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]}
         onAdd={jest.fn()}
         onUpdate={onUpdate}

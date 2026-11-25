@@ -5,9 +5,40 @@ class Day < ApplicationRecord
   has_many :focus_items, dependent: :destroy
 
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
+  DAY_MINUTES = 24 * 60
 
   validates :date, presence: true, uniqueness: true
-  validates :wake_at, :bed_at, presence: true, format: { with: TIME_FORMAT, message: "must be HH:MM" }
+  validates :wake_at, :bed_at,
+            format: { with: TIME_FORMAT, message: "must be HH:MM" },
+            allow_blank: true
+
+  def bounds_set?
+    wake_at.present? && bed_at.present?
+  end
+
+  # Minutes on the wake→bed continuum (may exceed 1440 when overnight).
+  def continuum_minutes(hhmm)
+    wake = self.class.parse_minutes(wake_at)
+    t = self.class.parse_minutes(hhmm)
+    return nil if wake.nil? || t.nil?
+
+    t < wake ? t + DAY_MINUTES : t
+  end
+
+  def bed_continuum_minutes
+    wake = self.class.parse_minutes(wake_at)
+    bed = self.class.parse_minutes(bed_at)
+    return nil if wake.nil? || bed.nil?
+
+    bed <= wake ? bed + DAY_MINUTES : bed
+  end
+
+  def self.parse_minutes(hhmm)
+    return nil unless hhmm.to_s.match?(TIME_FORMAT)
+
+    hour, minute = hhmm.split(":").map(&:to_i)
+    hour * 60 + minute
+  end
 
   def payload
     {

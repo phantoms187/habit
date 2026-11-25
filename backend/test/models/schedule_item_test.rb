@@ -2,7 +2,7 @@ require "test_helper"
 
 class ScheduleItemTest < ActiveSupport::TestCase
   setup do
-    @day = Day.create!(date: Date.current)
+    @day = Day.create!(date: Date.current, wake_at: "07:00", bed_at: "22:00")
   end
 
   test "requires a valid start time" do
@@ -17,5 +17,26 @@ class ScheduleItemTest < ActiveSupport::TestCase
 
     assert_not item.valid?
     assert_includes item.errors[:ends_at], "must be after the start time"
+  end
+
+  test "requires wake and bed before creating events" do
+    bare = Day.create!(date: Date.current + 1)
+    item = bare.schedule_items.new(title: "Walk", starts_at: "08:00")
+
+    assert_not item.valid?
+    assert_includes item.errors[:base], "Set wake-up and bedtime before adding events"
+  end
+
+  test "rejects starts outside wake and bed" do
+    item = @day.schedule_items.new(title: "Walk", starts_at: "06:00")
+
+    assert_not item.valid?
+    assert_includes item.errors[:starts_at], "must be between wake-up and bedtime"
+  end
+
+  test "accepts events inside wake and bed" do
+    item = @day.schedule_items.new(title: "Walk", starts_at: "08:00", ends_at: "08:30")
+
+    assert item.valid?
   end
 end
