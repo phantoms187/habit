@@ -5,6 +5,6 @@ import Header from "./Header";
 describe("Header", () => {
   it("renders the product name", () => {
     renderWithTheme(<Header />);
-    expect(screen.getByRole("heading", { name: "Grove" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Habit" })).toBeInTheDocument();
   });
 });

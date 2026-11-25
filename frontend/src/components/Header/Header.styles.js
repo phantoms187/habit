@@ -37,6 +37,6 @@ export const Titles = styled.div`
 
   p {
     margin: 0.15rem 0 0;
-    color: ${({ theme }) => theme.colors.fern};
+    color: ${({ theme }) => theme.colors.sage};
   }
 `;
