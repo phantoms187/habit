@@ -6,8 +6,8 @@ const NoteCard = ({ note, onDelete }) => (
   <Article>
     <Header>
       <Title>{note.title || "Untitled note"}</Title>
-      <Button variant="ghost" compact onClick={() => onDelete(note)}>
-        Remove
+      <Button variant="remove" aria-label="Remove" onClick={() => onDelete(note)}>
+        ×
       </Button>
     </Header>
     <Body>{note.body}</Body>

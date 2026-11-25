@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import Button from "../Button";
-import { Controls, DateLabel, Wrapper } from "./DayPicker.styles";
+import { Controls, DateLabel } from "./DayPicker.styles";
 
 const formatDate = (isoDate) =>
   new Date(`${isoDate}T00:00:00`).toLocaleDateString(undefined, {
@@ -16,27 +16,22 @@ const shiftDate = (isoDate, amount) => {
   return next.toISOString().slice(0, 10);
 };
 
-const DayPicker = ({ date, onChange, today }) => (
-  <Wrapper>
-    <Controls>
-      <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, -1))}>
-        Previous
-      </Button>
-      <DateLabel>{formatDate(date)}</DateLabel>
-      <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, 1))}>
-        Next
-      </Button>
-    </Controls>
-    <Button compact onClick={() => onChange(today)}>
-      Today
+const DayPicker = ({ date, onChange }) => (
+  <Controls>
+    <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, -1))}>
+      Previous
     </Button>
-  </Wrapper>
+    <DateLabel>{formatDate(date)}</DateLabel>
+    <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, 1))}>
+      Next
+    </Button>
+  </Controls>
 );
 
 DayPicker.propTypes = {
   date: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
-  today: PropTypes.string.isRequired
+  today: PropTypes.string
 };
 
 export default DayPicker;
