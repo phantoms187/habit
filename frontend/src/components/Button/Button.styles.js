@@ -1,6 +1,6 @@
 import styled, { css } from "styled-components";
 
-const glyph = css`
+const glyphBase = css`
   /* 80% of the 2× glyph size (X / + / pencil) */
   width: 1.6rem;
   height: 1.6rem;
@@ -12,11 +12,9 @@ const glyph = css`
   box-shadow: none;
   font-size: 1.44rem;
   line-height: 1;
-  color: ${({ theme }) => theme.colors.bark};
 
   &:hover:not(:disabled) {
     background: transparent;
-    color: ${({ theme }) => theme.colors.bark};
   }
 `;
 
@@ -49,10 +47,26 @@ const variants = {
   header: css`
     background: transparent;
     color: ${({ theme }) => theme.colors.white};
-    border-color: ${({ theme }) => theme.colors.sage};
+    border: 1px solid ${({ theme }) => theme.colors.sage};
   `,
-  icon: glyph,
-  remove: glyph
+  /* + create / pencil — same green as card titles */
+  icon: css`
+    ${glyphBase}
+    color: ${({ theme }) => theme.colors.forest};
+
+    &:hover:not(:disabled) {
+      color: ${({ theme }) => theme.colors.forest};
+    }
+  `,
+  /* Delete × — dark burgundy */
+  remove: css`
+    ${glyphBase}
+    color: ${({ theme }) => theme.colors.burgundy};
+
+    &:hover:not(:disabled) {
+      color: ${({ theme }) => theme.colors.burgundy};
+    }
+  `
 };
 
 export const StyledButton = styled.button`

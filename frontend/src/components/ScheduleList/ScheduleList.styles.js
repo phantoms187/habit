@@ -318,7 +318,6 @@ export const MiniActions = styled.div`
   /* +50% vs prior 0.15rem between pencil and × */
   gap: 0.225rem;
   margin-left: auto;
-  color: inherit;
 
   button,
   button:hover:not(:disabled),
@@ -334,7 +333,11 @@ export const MiniActions = styled.div`
     box-shadow: none;
     font-size: 1.36rem;
     line-height: 1;
-    /* Match set7 row text (forest|vanilla) — dark with dark, light with light */
+  }
+
+  /* Pencil keeps row ink; × stays app-wide burgundy */
+  button[aria-label^="Edit"],
+  button[aria-label^="Edit"]:hover:not(:disabled) {
     color: inherit;
   }
 `;
