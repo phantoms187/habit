@@ -110,6 +110,18 @@ export const Entries = styled.div`
   margin: 0.75rem 0 0.75rem 1rem;
 `;
 
+/*
+ * Touch deeper than original pastels, lighter than the dark trial.
+ * Original → mid: work #F7D6E8, dogs/music #FDE0C8, health #F8F0C4, growth #D8F0D4
+ */
+const CATEGORY_FILLS = {
+  work: "#EEC4D6",
+  dogs: "#F5D0B0",
+  music: "#F5D0B0",
+  health: "#F0E4A8",
+  growth: "#B8DCB0"
+};
+
 /* Deeper cousins of chip pastels — entry row tint only. */
 const CATEGORY_DEEP_FILLS = {
   work: "#D992B0",
@@ -119,9 +131,67 @@ const CATEGORY_DEEP_FILLS = {
   growth: "#8FC48A"
 };
 
+const categoryFill = (name, customColor) => {
+  if (customColor) return customColor;
+  return CATEGORY_FILLS[name] || "#DECDB8";
+};
+
 const categoryDeepFill = (name, customColor) => {
   if (customColor) return customColor;
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
+};
+
+/* WCAG relative luminance of #RRGGBB (invalid → treat as light). */
+const relativeLuminance = (hex) => {
+  const h = String(hex || "").replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
+  const channel = (n) => {
+    const s = n / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const r = channel(parseInt(h.slice(0, 2), 16));
+  const g = channel(parseInt(h.slice(2, 4), 16));
+  const b = channel(parseInt(h.slice(4, 6), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrastRatio = (l1, l2) => {
+  const light = Math.max(l1, l2);
+  const dark = Math.min(l1, l2);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+/* Bark when contrast ≥ 3:1; light gray chrome when fill is too dark. */
+const GRAY_CHROME = "#C4C4C4";
+const DARK_GRAY = "#4A4A4A";
+const categoryChrome = (fill, bark) => {
+  const barkHex = bark || "#6F4E37";
+  if (contrastRatio(relativeLuminance(fill), relativeLuminance(barkHex)) >= 3) {
+    return barkHex;
+  }
+  return GRAY_CHROME;
+};
+
+/* Near-neutral fills (e.g. default custom #D6D6D6) read as gray tint. */
+const isGrayishFill = (hex) => {
+  const h = String(hex || "").replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return false;
+  const r = parseInt(h.slice(0, 2), 16) / 255;
+  const g = parseInt(h.slice(2, 4), 16) / 255;
+  const b = parseInt(h.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+  return s < 0.12;
+};
+
+/* Entry time/title: forest normally; dark gray on gray-chrome or grayish fills. */
+const entryInk = (fill, bark, forest) => {
+  if (categoryChrome(fill, bark) === GRAY_CHROME || isGrayishFill(fill)) {
+    return DARK_GRAY;
+  }
+  return forest;
 };
 
 export const Entry = styled.div`
@@ -134,7 +204,14 @@ export const Entry = styled.div`
   margin: 0 -0.35rem;
   padding: 0.28rem 0.35rem;
   border-radius: ${({ theme }) => theme.radii.sm};
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ $category, $color, theme }) =>
+    $category
+      ? entryInk(
+          categoryFill($category, $color),
+          theme.colors.bark,
+          theme.colors.forest
+        )
+      : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
@@ -157,7 +234,7 @@ export const EntryTime = styled.button`
   padding: 0;
   border: 0;
   background: none;
-  color: ${({ theme }) => theme.colors.forest};
+  color: inherit;
   font: inherit;
   font-size: 14px;
   font-weight: inherit;
@@ -231,53 +308,6 @@ export const CategoryOptions = styled.div`
   align-items: center;
   gap: 0.4rem;
 `;
-
-/*
- * Touch deeper than original pastels, lighter than the dark trial.
- * Original → mid: work #F7D6E8, dogs/music #FDE0C8, health #F8F0C4, growth #D8F0D4
- */
-const CATEGORY_FILLS = {
-  work: "#EEC4D6",
-  dogs: "#F5D0B0",
-  music: "#F5D0B0",
-  health: "#F0E4A8",
-  growth: "#B8DCB0"
-};
-
-const categoryFill = (name, customColor) => {
-  if (customColor) return customColor;
-  return CATEGORY_FILLS[name] || "#DECDB8";
-};
-
-/* WCAG relative luminance of #RRGGBB (invalid → treat as light). */
-const relativeLuminance = (hex) => {
-  const h = String(hex || "").replace("#", "");
-  if (!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
-  const channel = (n) => {
-    const s = n / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  const r = channel(parseInt(h.slice(0, 2), 16));
-  const g = channel(parseInt(h.slice(2, 4), 16));
-  const b = channel(parseInt(h.slice(4, 6), 16));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-const contrastRatio = (l1, l2) => {
-  const light = Math.max(l1, l2);
-  const dark = Math.min(l1, l2);
-  return (light + 0.05) / (dark + 0.05);
-};
-
-/* Bark when contrast ≥ 3:1; light gray chrome when fill is too dark. */
-const GRAY_CHROME = "#C4C4C4";
-const categoryChrome = (fill, bark) => {
-  const barkHex = bark || "#6F4E37";
-  if (contrastRatio(relativeLuminance(fill), relativeLuminance(barkHex)) >= 3) {
-    return barkHex;
-  }
-  return GRAY_CHROME;
-};
 
 export const CategoryOption = styled.button`
   margin: 0;
