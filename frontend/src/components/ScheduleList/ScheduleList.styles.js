@@ -1,4 +1,12 @@
 import styled from "styled-components";
+import {
+  CHROME_SETS,
+  resolveEntryGradient,
+  resolveEntryInk,
+  resolveEntryOutline,
+  resolveTagBorder,
+  resolveTagText
+} from "./chromeSets";
 
 export const Split = styled.div`
   display: grid;
@@ -112,6 +120,17 @@ export const Entries = styled.div`
   margin: 0.75rem 0 0.75rem 1rem;
 `;
 
+/*
+ * dogs = auburn; music = pumpkin (distinct orangey-browns).
+ */
+const CATEGORY_FILLS = {
+  work: "#EEC4D6",
+  dogs: "#9E5436",
+  music: "#E0893A",
+  health: "#F0E4A8",
+  growth: "#B8DCB0"
+};
+
 /* Deeper cousins of chip pastels — entry row tint only. */
 const CATEGORY_DEEP_FILLS = {
   work: "#D992B0",
@@ -121,54 +140,17 @@ const CATEGORY_DEEP_FILLS = {
   growth: "#8FC48A"
 };
 
+const categoryFill = (name, customColor) => {
+  if (customColor) return customColor;
+  return CATEGORY_FILLS[name] || "#DECDB8";
+};
+
 const categoryDeepFill = (name, customColor) => {
   if (customColor) return customColor;
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
 
-/* WCAG helpers — gray-tint schedule rows only (not forest|vanilla). */
-const relativeLuminance = (hex) => {
-  const h = String(hex || "").replace("#", "");
-  if (!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
-  const channel = (n) => {
-    const s = n / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  const r = channel(parseInt(h.slice(0, 2), 16));
-  const g = channel(parseInt(h.slice(2, 4), 16));
-  const b = channel(parseInt(h.slice(4, 6), 16));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-const contrastRatio = (l1, l2) => {
-  const light = Math.max(l1, l2);
-  const dark = Math.min(l1, l2);
-  return (light + 0.05) / (dark + 0.05);
-};
-
-const GRAY_CHROME = "#C4C4C4";
-const DARK_GRAY = "#4A4A4A";
-
-const isGrayishFill = (hex) => {
-  const h = String(hex || "").replace("#", "");
-  if (!/^[0-9a-fA-F]{6}$/.test(h)) return false;
-  const r = parseInt(h.slice(0, 2), 16) / 255;
-  const g = parseInt(h.slice(2, 4), 16) / 255;
-  const b = parseInt(h.slice(4, 6), 16) / 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  const l = (max + min) / 2;
-  const s = max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
-  return s < 0.12;
-};
-
-const isGrayTintEntry = (fill, bark) => {
-  const barkHex = bark || "#6F4E37";
-  return (
-    isGrayishFill(fill) ||
-    contrastRatio(relativeLuminance(fill), relativeLuminance(barkHex)) < 3
-  );
-};
+const activeSet = ($set) => $set || CHROME_SETS[0];
 
 export const Entry = styled.div`
   position: relative;
@@ -179,35 +161,32 @@ export const Entry = styled.div`
   min-width: 0;
   margin: 0 -0.35rem;
   padding: 0.28rem 0.35rem;
-  border: ${({ $category, $color, theme }) => {
+  border: ${({ $category, $color, $set, theme }) => {
     if (!$category) return "0";
-    const fill = categoryFill($category, $color);
-    /* Gray-bg entry: light gray outline; dark gray text below. */
-    return isGrayTintEntry(fill, theme.colors.bark)
-      ? `1px solid ${GRAY_CHROME}`
-      : "0";
+    return resolveEntryOutline(
+      activeSet($set),
+      categoryFill($category, $color),
+      theme
+    );
   }};
   border-radius: ${({ theme }) => theme.radii.sm};
-  color: ${({ $category, $color, theme }) => {
+  color: ${({ $category, $color, $set, theme }) => {
     if (!$category) return theme.colors.forest;
-    const fill = categoryFill($category, $color);
-    return isGrayTintEntry(fill, theme.colors.bark)
-      ? DARK_GRAY
-      : theme.colors.forest;
+    return resolveEntryInk(
+      activeSet($set),
+      categoryFill($category, $color),
+      theme
+    );
   }};
   font-size: 14px;
   font-weight: 700;
-  /* Deep category fill @ ~60% left → quick fade to 60/40 blend with paper, then clear. */
-  background: ${({ $category, $color, theme }) => {
+  background: ${({ $category, $color, $set, theme }) => {
     if (!$category) return "transparent";
-    const deep = categoryDeepFill($category, $color);
-    const paper = theme.colors.white;
-    return `linear-gradient(
-      90deg,
-      color-mix(in srgb, ${deep} 60%, transparent) 0%,
-      color-mix(in srgb, ${deep} 60%, ${paper} 40%) 32%,
-      transparent 58%
-    )`;
+    return resolveEntryGradient(
+      activeSet($set),
+      categoryDeepFill($category, $color),
+      theme.colors.white
+    );
   }};
 `;
 
@@ -297,30 +276,16 @@ export const CategoryOptions = styled.div`
   gap: 0.4rem;
 `;
 
-/*
- * Touch deeper than original pastels, lighter than the dark trial.
- * dogs = auburn; music = pumpkin (distinct orangey-browns).
- */
-const CATEGORY_FILLS = {
-  work: "#EEC4D6",
-  dogs: "#9E5436",
-  music: "#E0893A",
-  health: "#F0E4A8",
-  growth: "#B8DCB0"
-};
-
-const categoryFill = (name, customColor) => {
-  if (customColor) return customColor;
-  return CATEGORY_FILLS[name] || "#DECDB8";
-};
-
 export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $category, $set, theme }) =>
+      resolveTagBorder(activeSet($set), categoryFill($category), theme, false)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ $category, $set, theme }) =>
+    resolveTagText(activeSet($set), categoryFill($category), theme, false)};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -347,15 +312,64 @@ export const CategoryOption = styled.button`
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
-  /* Pre-contrast bark look Trip liked — brown text + brown border. */
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $category, $color, $set, theme }) =>
+      resolveTagBorder(
+        activeSet($set),
+        categoryFill($category, $color),
+        theme,
+        Boolean($color)
+      )};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ $category, $color, $set, theme }) =>
+    resolveTagText(
+      activeSet($set),
+      categoryFill($category, $color),
+      theme,
+      Boolean($color)
+    )};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: lowercase;
+`;
+
+export const ChromeTrial = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme }) => theme.colors.white};
+`;
+
+export const ChromeTrialLabel = styled.span`
+  flex: 1;
+  min-width: 10rem;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.78rem;
+  font-weight: 700;
+`;
+
+export const ChromeTrialButton = styled.button`
+  margin: 0;
+  padding: 0.28rem 0.65rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ theme }) => theme.colors.parchment};
+  color: ${({ theme }) => theme.colors.bark};
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.05);
+  }
 `;
 
 export const CustomCategoryRow = styled.div`
