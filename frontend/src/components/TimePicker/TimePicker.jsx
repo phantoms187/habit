@@ -16,7 +16,9 @@ import {
   TimeInput
 } from "./TimePicker.styles";
 
-const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Capture both hour and minute — toParts reads match[2] for minutes.
+const VALID_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
 const HOURS = Array.from({ length: 12 }, (_, index) => index + 1);
 const MINUTES = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
 
@@ -39,9 +41,10 @@ const toParts = (value) => {
   };
 };
 
-const toValue = ({ hour, minute, suffix }) => {
+const toValue = ({ hour, minute = "00", suffix }) => {
   const hour24 = suffix === "pm" ? (hour % 12) + 12 : hour % 12;
-  return `${String(hour24).padStart(2, "0")}:${minute}`;
+  const mins = String(minute ?? "00").padStart(2, "0");
+  return `${String(hour24).padStart(2, "0")}:${mins}`;
 };
 
 const periodSuffix = (text) => (text.match(/[ap]m?/i) || [""])[0].toLowerCase();

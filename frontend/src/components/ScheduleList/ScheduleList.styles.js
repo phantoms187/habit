@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 export const Split = styled.div`
   display: grid;
@@ -211,24 +211,124 @@ const CATEGORY_PASTELS = {
   growth: "#D8F0D4"
 };
 
-const categoryFill = (name) => CATEGORY_PASTELS[name] || "#E8DCC8";
+const CATEGORY_NEONS = {
+  work: "#FF4FD8",
+  dogs: "#FF8A1A",
+  music: "#FF8A1A",
+  health: "#FFE600",
+  growth: "#39FF14"
+};
+
+const categoryFill = (name, active = false) => {
+  if (active && CATEGORY_NEONS[name]) return CATEGORY_NEONS[name];
+  return CATEGORY_PASTELS[name] || "#E8DCC8";
+};
+
+const ORBIT_DURATION_S = 14;
+
+const orbitClockwise = keyframes`
+  to {
+    offset-distance: 100%;
+  }
+`;
+
+/*
+ * Christmas-chaser flash traveling CCW (0 → −360 → 0 around the ring),
+ * opposite the clockwise orbit. Base = forest green; flash = lighter gold.
+ */
+const FOREST_GREEN = "#1B4332";
+const LIGHT_GOLD = "#E8B923";
+
+/*
+ * Five gold flashes 72° apart (0/20/40/60/80%), sweeping CCW together.
+ * Each flash head is a trio of stars sharing one chase delay.
+ */
+const christmasChaser = keyframes`
+  0%,
+  100% {
+    color: ${FOREST_GREEN};
+    opacity: 0.9;
+    filter: none;
+  }
+  1.2%,
+  21.2%,
+  41.2%,
+  61.2%,
+  81.2% {
+    color: ${LIGHT_GOLD};
+    opacity: 1;
+    filter: brightness(1.2);
+  }
+  3.5%,
+  23.5%,
+  43.5%,
+  63.5%,
+  83.5% {
+    color: ${FOREST_GREEN};
+    opacity: 0.9;
+    filter: none;
+  }
+`;
+
+export const ORBIT_STAR_COUNT = 30;
+export const ORBIT_GROUP_COUNT = 5;
+export const ORBIT_TRIO_SIZE = 3;
+export const ORBIT_DURATION = ORBIT_DURATION_S;
 
 export const CategoryOption = styled.button`
+  position: relative;
   margin: 0;
   padding: 0.28rem 0.7rem;
+  overflow: visible;
   border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category }) => categoryFill($category)};
+  background: ${({ $category, $active }) => categoryFill($category, $active)};
   color: ${({ theme }) => theme.colors.bark};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
-  filter: ${({ $active }) => ($active ? "brightness(0.96)" : "none")};
+  box-shadow: none;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 
   &:hover {
-    filter: brightness(0.97);
+    box-shadow: ${({ $active, theme }) =>
+      $active ? theme.shadows.soft : "none"};
+  }
+`;
+
+export const OrbitStar = styled.span`
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.85em;
+  height: 0.85em;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  color: ${FOREST_GREEN};
+  font-size: 0.62rem;
+  line-height: 1;
+  text-shadow: 0 0 1px rgba(252, 250, 246, 0.85);
+  offset-path: border-box;
+  offset-anchor: center;
+  offset-rotate: 0deg;
+  offset-distance: 0%;
+  /* Keyframes must be interpolated at rule level — not inside a string callback. */
+  animation:
+    ${orbitClockwise} ${ORBIT_DURATION_S}s linear infinite,
+    ${christmasChaser} ${ORBIT_DURATION_S}s linear infinite;
+  animation-delay: ${({ $delay, $chaseDelay }) =>
+    `${$delay || "0s"}, ${$chaseDelay || "0s"}`};
+  animation-play-state: running, ${({ $chase }) => ($chase ? "running" : "paused")};
+
+  &::before {
+    content: "★";
   }
 `;
 
