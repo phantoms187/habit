@@ -35,6 +35,9 @@ class ScheduleItem < ApplicationRecord
     color = category_color.to_s.strip.presence
     if category.blank?
       self.category_color = nil
+    elsif %w[dogs music].include?(category) && color&.match?(HEX_COLOR)
+      # Shade override for dogs/music only (lighter / current / deeper).
+      self.category_color = color.upcase
     elsif PRESET_CATEGORIES.include?(category)
       self.category_color = nil
     elsif color&.match?(HEX_COLOR)

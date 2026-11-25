@@ -26,15 +26,22 @@ import {
   MiniActions,
   Panel,
   Popover,
-  ScheduleBoard,
+  ShadeGroup,
   Square,
   TitleToggle,
   Timeline,
-  buildEventWashes,
-  categoryFill
+  SHADE_CATEGORIES,
+  SHADE_OPTIONS
 } from "./ScheduleList.styles";
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
+
+const isShadeCategory = (category) => SHADE_CATEGORIES.includes(category);
+
+const shadeColorForItem = (item) => {
+  if (!item?.category || !isShadeCategory(item.category)) return "";
+  return item.category_color || SHADE_OPTIONS[item.category][1].fill;
+};
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
   <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
@@ -53,6 +60,7 @@ const emptyEvent = {
   eventEnd: "",
   eventDescription: "",
   category: "",
+  shadeColor: "",
   customCategory: "",
   customColor: DEFAULT_CUSTOM_COLOR,
   customOpen: false
@@ -65,6 +73,10 @@ const formSnapshot = (form) =>
     eventEnd: form.eventEnd || "",
     eventDescription: form.eventDescription.trim(),
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
+    shadeColor:
+      !form.customOpen && isShadeCategory(form.category)
+        ? (form.shadeColor || SHADE_OPTIONS[form.category][1].fill).toUpperCase()
+        : "",
     customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
     customOpen: Boolean(form.customOpen)
   });
@@ -107,10 +119,13 @@ const ScheduleList = ({
     ? eventForm.customCategory.trim()
     : eventForm.category;
 
-  const selectPreset = (category) => {
+  const selectPreset = (category, shadeFill) => {
     setEventForm((current) => ({
       ...current,
       category,
+      shadeColor: isShadeCategory(category)
+        ? shadeFill || SHADE_OPTIONS[category][1].fill
+        : "",
       customOpen: false,
       customCategory: "",
       customColor: DEFAULT_CUSTOM_COLOR
@@ -121,6 +136,7 @@ const ScheduleList = ({
     setEventForm((current) => ({
       ...current,
       category: "",
+      shadeColor: "",
       customOpen: true,
       customColor: current.customColor || DEFAULT_CUSTOM_COLOR
     }));
@@ -135,6 +151,7 @@ const ScheduleList = ({
       eventEnd: item.ends_at || "",
       eventDescription: item.description || "",
       category: isPreset ? item.category : "",
+      shadeColor: isShadeCategory(item.category) ? shadeColorForItem(item) : "",
       customCategory: isCustom ? item.category : "",
       customColor: isCustom ? item.category_color || DEFAULT_CUSTOM_COLOR : DEFAULT_CUSTOM_COLOR,
       customOpen: isCustom
@@ -153,6 +170,7 @@ const ScheduleList = ({
     event.preventDefault();
     if (!eventForm.eventTitle.trim() || !eventForm.eventStart) return;
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
+    const isShaded = !isCustom && isShadeCategory(selectedCategory);
     const payload = {
       title: eventForm.eventTitle.trim(),
       starts_at: eventForm.eventStart,
@@ -161,7 +179,9 @@ const ScheduleList = ({
       category: selectedCategory || null,
       category_color: isCustom
         ? (eventForm.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase()
-        : null
+        : isShaded
+          ? (eventForm.shadeColor || SHADE_OPTIONS[selectedCategory][1].fill).toUpperCase()
+          : null
     };
     if (editingId != null) {
       onUpdate?.(editingId, payload);
@@ -173,15 +193,13 @@ const ScheduleList = ({
     setFormBaseline(formSnapshot(emptyEvent));
   };
 
-  const eventWashes = buildEventWashes(
-    items.map((item) => {
-      if (!item.category) return null;
-      const isPreset = PRESET_CATEGORIES.includes(item.category);
-      const customColor =
-        !isPreset ? item.category_color || DEFAULT_CUSTOM_COLOR : "";
-      return categoryFill(item.category, customColor || undefined);
-    })
-  );
+  const entryTint = (item) => {
+    if (!item.category) return "";
+    const isPreset = PRESET_CATEGORIES.includes(item.category);
+    if (isShadeCategory(item.category)) return shadeColorForItem(item);
+    if (!isPreset) return item.category_color || DEFAULT_CUSTOM_COLOR;
+    return "";
+  };
 
   return (
     <Card title="Today's Schedule" subtitle="Let's Go!">
@@ -189,79 +207,75 @@ const ScheduleList = ({
         <Marker>
           <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
         </Marker>
-        <ScheduleBoard $washes={eventWashes}>
-          {items.length === 0 ? (
-            <Panel>
-              <Empty>Nothing scheduled yet.</Empty>
-            </Panel>
-          ) : (
-            <Entries>
-              {items.map((item) => {
-                const timeLabel = item.ends_at
-                  ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
-                  : formatClock(item.starts_at);
-                const open = openId === item.id;
-                const isPreset = PRESET_CATEGORIES.includes(item.category);
-                const customColor =
-                  item.category && !isPreset ? item.category_color || DEFAULT_CUSTOM_COLOR : "";
-                return (
-                  <Entry
-                    key={item.id}
-                    $open={open}
-                    $category={item.category || ""}
-                    $color={customColor}
-                    ref={open ? openEntryRef : null}
+        {items.length === 0 ? (
+          <Panel>
+            <Empty>Nothing scheduled yet.</Empty>
+          </Panel>
+        ) : (
+          <Entries>
+            {items.map((item) => {
+              const timeLabel = item.ends_at
+                ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
+                : formatClock(item.starts_at);
+              const open = openId === item.id;
+              const tint = entryTint(item);
+              return (
+                <Entry
+                  key={item.id}
+                  $open={open}
+                  $category={item.category || ""}
+                  $color={tint}
+                  ref={open ? openEntryRef : null}
+                >
+                  <Square aria-hidden="true" />
+                  <EntryTime
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenId(open ? null : item.id)}
                   >
-                    <Square aria-hidden="true" />
-                    <EntryTime
-                      type="button"
-                      aria-expanded={open}
-                      onClick={() => setOpenId(open ? null : item.id)}
+                    {timeLabel}
+                  </EntryTime>
+                  <TitleToggle
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenId(open ? null : item.id)}
+                  >
+                    {item.title}
+                  </TitleToggle>
+                  {item.category ? (
+                    <CategoryTag
+                      $category={item.category}
+                      $color={tint || undefined}
                     >
-                      {timeLabel}
-                    </EntryTime>
-                    <TitleToggle
-                      type="button"
-                      aria-expanded={open}
-                      onClick={() => setOpenId(open ? null : item.id)}
+                      {item.category}
+                    </CategoryTag>
+                  ) : null}
+                  <MiniActions>
+                    <Button
+                      variant="icon"
+                      aria-label={`Edit ${item.title}`}
+                      onClick={() => startEdit(item)}
                     >
-                      {item.title}
-                    </TitleToggle>
-                    {item.category ? (
-                      <CategoryTag
-                        $category={item.category}
-                        $color={customColor || undefined}
-                      >
-                        {item.category}
-                      </CategoryTag>
-                    ) : null}
-                    <MiniActions>
-                      <Button
-                        variant="icon"
-                        aria-label={`Edit ${item.title}`}
-                        onClick={() => startEdit(item)}
-                      >
-                        ✎
-                      </Button>
-                      <Button
-                        variant="remove"
-                        aria-label={`Remove ${item.title}`}
-                        onClick={() => onDelete(item)}
-                      >
-                        ×
-                      </Button>
-                    </MiniActions>
-                    {open ? (
-                      <Popover role="dialog" aria-label={`${item.title} description`}>
-                        {item.description?.trim() || "No description yet."}
-                      </Popover>
-                    ) : null}
-                  </Entry>
-                );
-              })}
-            </Entries>
-          )}
-        </ScheduleBoard>
+                      ✎
+                    </Button>
+                    <Button
+                      variant="remove"
+                      aria-label={`Remove ${item.title}`}
+                      onClick={() => onDelete(item)}
+                    >
+                      ×
+                    </Button>
+                  </MiniActions>
+                  {open ? (
+                    <Popover role="dialog" aria-label={`${item.title} description`}>
+                      {item.description?.trim() || "No description yet."}
+                    </Popover>
+                  ) : null}
+                </Entry>
+              );
+            })}
+          </Entries>
+        )}
         <Marker>
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
         </Marker>
@@ -300,6 +314,36 @@ const ScheduleList = ({
           <FieldLabel id="event-category-label">Category</FieldLabel>
           <CategoryOptions role="group" aria-labelledby="event-category-label">
             {PRESET_CATEGORIES.map((category) => {
+              if (isShadeCategory(category)) {
+                const shades = SHADE_OPTIONS[category];
+                const activeCat = !eventForm.customOpen && eventForm.category === category;
+                const selectedShade = activeCat
+                  ? (eventForm.shadeColor || shades[1].fill).toUpperCase()
+                  : "";
+                return (
+                  <ShadeGroup key={category} role="group" aria-label={`${category} shades`}>
+                    {shades.map((shade) => {
+                      const active =
+                        activeCat && selectedShade === shade.fill.toUpperCase();
+                      return (
+                        <CategoryOption
+                          key={`${category}-${shade.id}`}
+                          type="button"
+                          $category={category}
+                          $color={shade.fill}
+                          $active={active}
+                          aria-pressed={active}
+                          aria-label={`${category} ${shade.label}`}
+                          title={`${category} · ${shade.label}`}
+                          onClick={() => selectPreset(category, shade.fill)}
+                        >
+                          {category}
+                        </CategoryOption>
+                      );
+                    })}
+                  </ShadeGroup>
+                );
+              }
               const active = !eventForm.customOpen && eventForm.category === category;
               return (
                 <CategoryOption

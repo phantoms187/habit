@@ -44,7 +44,8 @@ export const List = styled.ul`
 
 export const Panel = styled.div`
   flex: 1;
-  padding: 0.35rem 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
   background: transparent;
 `;
 
@@ -107,6 +108,7 @@ export const Empty = styled.p`
 
 /*
  * dogs = auburn; music = pumpkin (distinct orangey-browns).
+ * dogs/music offer 3 selectable shades (lighter / current / deeper).
  */
 const CATEGORY_FILLS = {
   work: "#EEC4D6",
@@ -125,88 +127,48 @@ const CATEGORY_DEEP_FILLS = {
   growth: "#8FC48A"
 };
 
+/** Side-by-side shade picks for dogs + music only. */
+export const SHADE_OPTIONS = {
+  dogs: [
+    { id: "lighter", label: "lighter", fill: "#C47A58", deep: "#9E5436" },
+    { id: "current", label: "current", fill: "#9E5436", deep: "#7A3A22" },
+    { id: "deeper", label: "deeper", fill: "#7A3A22", deep: "#5A2A18" }
+  ],
+  music: [
+    { id: "lighter", label: "lighter", fill: "#EBA85F", deep: "#E0893A" },
+    { id: "current", label: "current", fill: "#E0893A", deep: "#C46A22" },
+    { id: "deeper", label: "deeper", fill: "#C46A22", deep: "#9A4E18" }
+  ]
+};
+
+export const SHADE_CATEGORIES = Object.keys(SHADE_OPTIONS);
+
+const normalizeHex = (hex) => String(hex || "").trim().toUpperCase();
+
+export const shadeDeepFor = (name, fillHex) => {
+  const opts = SHADE_OPTIONS[name];
+  if (!opts || !fillHex) return null;
+  const match = opts.find((o) => normalizeHex(o.fill) === normalizeHex(fillHex));
+  return match?.deep || null;
+};
+
 export const categoryFill = (name, customColor) => {
   if (customColor) return customColor;
   return CATEGORY_FILLS[name] || "#DECDB8";
 };
 
 const categoryDeepFill = (name, customColor) => {
-  if (customColor) return customColor;
+  if (customColor) {
+    return shadeDeepFor(name, customColor) || customColor;
+  }
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
-
-/** Super-light wood grain + optional faint event-color washes. */
-const woodGrainLayers = (theme) => `
-  repeating-linear-gradient(
-    91deg,
-    color-mix(in srgb, ${theme.colors.bark} 4%, transparent) 0px,
-    transparent 1px,
-    transparent 9px
-  ),
-  repeating-linear-gradient(
-    88deg,
-    color-mix(in srgb, ${theme.colors.clay} 3.5%, transparent) 0px,
-    transparent 2px,
-    transparent 14px
-  ),
-  repeating-linear-gradient(
-    0deg,
-    color-mix(in srgb, ${theme.colors.sand} 6%, transparent) 0px,
-    transparent 3px,
-    transparent 18px
-  ),
-  linear-gradient(
-    180deg,
-    ${theme.colors.cream} 0%,
-    ${theme.colors.parchment} 100%
-  )
-`;
-
-/** Soft radial washes from event fills — faint tint only. */
-export const buildEventWashes = (fills) => {
-  const colors = (fills || []).filter(Boolean);
-  if (!colors.length) return "none";
-  return colors
-    .map((fill, i) => {
-      const y = ((i + 0.5) / colors.length) * 100;
-      const x = i % 2 === 0 ? 28 : 72;
-      return `radial-gradient(ellipse 70% 38% at ${x}% ${y}%, color-mix(in srgb, ${fill} 11%, transparent), transparent 72%)`;
-    })
-    .join(", ");
-};
-
-export const ScheduleBoard = styled.div`
-  position: relative;
-  margin: 0.75rem 0;
-  padding: 0.85rem 0.75rem 0.85rem 0.35rem;
-  border-radius: ${({ theme }) => theme.radii.lg};
-  overflow: hidden;
-  isolation: isolate;
-  background-color: ${({ theme }) => theme.colors.parchment};
-  background-image: ${({ theme }) => woodGrainLayers(theme)};
-
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    opacity: 0.85;
-    background-image: ${({ $washes }) => ($washes && $washes !== "none" ? $washes : "none")};
-  }
-
-  > * {
-    position: relative;
-    z-index: 1;
-  }
-`;
 
 export const Entries = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  margin: 0 0 0 0.65rem;
+  margin: 0.75rem 0 0.75rem 1rem;
 `;
 
 export const Entry = styled.div`
@@ -304,9 +266,11 @@ export const MiniActions = styled.div`
   /* +50% vs prior 0.15rem between pencil and × */
   gap: 0.225rem;
   margin-left: auto;
+  color: inherit;
 
   button,
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled),
+  button:focus-visible {
     width: 1rem;
     height: 1rem;
     min-width: 1rem;
@@ -317,7 +281,8 @@ export const MiniActions = styled.div`
     box-shadow: none;
     font-size: 0.85rem;
     line-height: 1;
-    color: ${({ theme }) => theme.colors.bark};
+    /* Match set7 row text (forest|vanilla) — dark with dark, light with light */
+    color: inherit;
   }
 `;
 
@@ -337,11 +302,12 @@ export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
   border: 1px solid
-    ${({ $category, theme }) => forestOrVanilla(categoryFill($category), theme)};
+    ${({ $category, $color, theme }) =>
+      forestOrVanilla(categoryFill($category, $color), theme)};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category }) => categoryFill($category)};
-  color: ${({ $category, theme }) =>
-    forestOrVanilla(categoryFill($category), theme)};
+  background: ${({ $category, $color }) => categoryFill($category, $color)};
+  color: ${({ $category, $color, theme }) =>
+    forestOrVanilla(categoryFill($category, $color), theme)};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -353,16 +319,22 @@ export const CategoryOption = styled.button`
     border-width 0.15s ease;
   /* Locked: selected = brightness lift + thicker pastel border. */
   filter: ${({ $active }) => ($active ? "brightness(1.08)" : "none")};
-  ${({ $active, $category }) =>
+  ${({ $active, $category, $color }) =>
     $active
       ? `
-    border: 3px solid ${categoryFill($category)};
+    border: 3px solid ${categoryFill($category, $color)};
   `
       : ""}
 
   &:hover {
     filter: brightness(1.08);
   }
+`;
+
+export const ShadeGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
 `;
 
 export const CategoryTag = styled.span`
