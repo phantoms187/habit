@@ -37,6 +37,7 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
       title={title}
       subtitle={subtitle}
       titleBump
+      empty={items.length === 0 && !adding}
       headerAction={
         <AddToggleWrap $open={adding}>
           <Button

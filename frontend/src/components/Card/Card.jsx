@@ -1,15 +1,15 @@
 import PropTypes from "prop-types";
 import { HeaderAction, HeaderRow, Subtitle, Surface, Title } from "./Card.styles";
 
-const Card = ({ title, subtitle, headerAction, titleBump = false, children }) => (
-  <Surface>
+const Card = ({ title, subtitle, headerAction, titleBump = false, empty = false, children }) => (
+  <Surface $empty={empty}>
     {title || headerAction ? (
-      <HeaderRow $hasSubtitle={Boolean(subtitle)}>
+      <HeaderRow $hasSubtitle={Boolean(subtitle)} $empty={empty}>
         {title ? <Title $bump={titleBump}>{title}</Title> : <span />}
         {headerAction ? <HeaderAction>{headerAction}</HeaderAction> : null}
       </HeaderRow>
     ) : null}
-    {subtitle ? <Subtitle>{subtitle}</Subtitle> : null}
+    {subtitle ? <Subtitle $empty={empty}>{subtitle}</Subtitle> : null}
     {children}
   </Surface>
 );
@@ -19,6 +19,7 @@ Card.propTypes = {
   subtitle: PropTypes.string,
   headerAction: PropTypes.node,
   titleBump: PropTypes.bool,
+  empty: PropTypes.bool,
   children: PropTypes.node
 };
 

@@ -1,6 +1,9 @@
 import styled from "styled-components";
 
 export const Surface = styled.section`
+  position: relative;
+  display: flex;
+  flex-direction: column;
   background: ${({ theme }) => theme.colors.white};
   border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.lg};
@@ -10,7 +13,14 @@ export const Surface = styled.section`
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  overflow-x: hidden;
+  overflow: hidden;
+  /* Empty left cards: title (+ by label) sits vertically centered */
+  ${({ $empty }) =>
+    $empty
+      ? `
+    justify-content: center;
+  `
+      : ""}
 
   input,
   textarea,
@@ -25,7 +35,8 @@ export const HeaderRow = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin: 0 0 ${({ $hasSubtitle }) => ($hasSubtitle ? "0.35rem" : "1.15rem")};
+  margin: 0 0
+    ${({ $hasSubtitle, $empty }) => ($empty ? "0" : $hasSubtitle ? "0.35rem" : "1.15rem")};
   min-width: 0;
   max-width: 100%;
 `;
@@ -45,6 +56,6 @@ export const HeaderAction = styled.div`
 `;
 
 export const Subtitle = styled.p`
-  margin: 0 0 1.15rem;
+  margin: ${({ $empty }) => ($empty ? "0.35rem 0 0" : "0 0 1.15rem")};
   color: ${({ theme }) => theme.colors.muted};
 `;

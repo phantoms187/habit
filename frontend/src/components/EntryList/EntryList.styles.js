@@ -1,15 +1,40 @@
 import styled from "styled-components";
 
 export const Empty = styled.p`
+  /* Keep for a11y/status; visually quiet so empty title can center */
+  margin: 0;
+  height: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  position: absolute;
   color: ${({ theme }) => theme.colors.muted};
   font-style: italic;
 `;
 
 export const AddToggleWrap = styled.span`
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.22s ease;
   transform: rotate(${({ $open }) => ($open ? "45deg" : "0deg")});
   transform-origin: center;
+
+  button {
+    width: 1.85rem;
+    height: 1.85rem;
+    min-width: 1.85rem;
+    border: 1px solid ${({ theme }) => theme.colors.sage};
+    border-radius: ${({ theme }) => theme.radii.pill};
+    background: ${({ theme }) => theme.colors.parchment};
+    box-shadow: none;
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  button:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.parchment};
+    filter: brightness(1.04);
+  }
 `;
 
 export const FadeForm = styled.form`

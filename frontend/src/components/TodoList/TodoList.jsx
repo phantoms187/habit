@@ -38,6 +38,7 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
       title="Tasks"
       subtitle="Keep the list short enough to finish"
       titleBump
+      empty={todos.length === 0 && !adding}
       headerAction={
         <AddToggleWrap $open={adding}>
           <Button
