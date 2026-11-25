@@ -58,13 +58,13 @@ const variants = {
       color: ${({ theme }) => theme.colors.forest};
     }
   `,
-  /* Delete × — dark burgundy */
+  /* Delete × — match surrounding item text (inherit) */
   remove: css`
     ${glyphBase}
-    color: ${({ theme }) => theme.colors.burgundy};
+    color: inherit;
 
     &:hover:not(:disabled) {
-      color: ${({ theme }) => theme.colors.burgundy};
+      color: inherit;
     }
   `
 };

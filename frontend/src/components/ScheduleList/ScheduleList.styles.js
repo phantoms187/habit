@@ -334,11 +334,7 @@ export const MiniActions = styled.div`
     box-shadow: none;
     font-size: 1.36rem;
     line-height: 1;
-  }
-
-  /* Pencil keeps row ink; × stays app-wide burgundy */
-  button[aria-label^="Edit"],
-  button[aria-label^="Edit"]:hover:not(:disabled) {
+    /* Pencil + × match event block text */
     color: inherit;
   }
 `;

@@ -8,7 +8,7 @@ const TodoItem = ({ todo, onToggle, onDelete }) => {
 
   return (
     <>
-      <Row>
+      <Row $completed={todo.completed}>
         <Checkbox
           type="checkbox"
           checked={todo.completed}
