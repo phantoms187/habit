@@ -12,4 +12,10 @@ Rails.application.routes.draw do
       resources :focus_items, only: %i[create destroy]
     end
   end
+
+  # Vite SPA (same-origin with /api/v1). Static files in public/ are served first.
+  root "spa#index"
+  get "*path", to: "spa#index", constraints: ->(req) {
+    !req.path.start_with?("/api", "/up", "/rails")
+  }
 end
