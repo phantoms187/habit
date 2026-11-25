@@ -16,6 +16,8 @@ export const Split = styled.div`
 export const Timeline = styled.div`
   display: flex;
   flex-direction: column;
+  /* All schedule colors (blocks, labels, grid, wake/bed) @ 69% opacity */
+  opacity: 0.69;
 `;
 
 export const Marker = styled.p`
@@ -201,7 +203,6 @@ export const SlotTime = styled.div`
   font-size: 12px;
   font-weight: 700;
   line-height: 1.1;
-  opacity: 0.85;
   transform: translateY(-0.35em);
 `;
 
