@@ -21,7 +21,6 @@ import {
 const VALID_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const HOURS = Array.from({ length: 12 }, (_, index) => index + 1);
-const MINUTES = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
 const QUARTER_MINUTES = ["00", "15", "30", "45"];
 
 const snapQuarterMinute = (minute) => {
@@ -37,7 +36,8 @@ export const formatClock = (value) => {
   const hour24 = Number(match[1]);
   const suffix = hour24 >= 12 ? "pm" : "am";
   const hour = hour24 % 12 || 12;
-  return `${hour}:${match[2]}${suffix}`;
+  const minute = snapQuarterMinute(match[2]);
+  return `${hour}:${minute}${suffix}`;
 };
 
 const toParts = (value) => {
@@ -45,102 +45,23 @@ const toParts = (value) => {
   const hour24 = match ? Number(match[1]) : 0;
   return {
     hour: hour24 % 12 || 12,
-    minute: match ? match[2] : "00",
+    minute: match ? snapQuarterMinute(match[2]) : "00",
     suffix: hour24 >= 12 ? "pm" : "am"
   };
 };
 
 const toValue = ({ hour, minute = "00", suffix }) => {
   const hour24 = suffix === "pm" ? (hour % 12) + 12 : hour % 12;
-  const mins = String(minute ?? "00").padStart(2, "0");
+  const mins = snapQuarterMinute(minute);
   return `${String(hour24).padStart(2, "0")}:${mins}`;
 };
 
-const periodSuffix = (text) => (text.match(/[ap]m?/i) || [""])[0].toLowerCase();
-
-const timeParts = (digits, hasPeriod) => {
-  if (!digits) return ["", ""];
-  if (digits.length >= 4) return [digits.slice(0, 2), digits.slice(2, 4)];
-  if (digits.length === 3) {
-    const head = Number(digits.slice(0, 2));
-    if (!hasPeriod && head <= 23 && digits[0] <= "1") return [digits.slice(0, 2), digits.slice(2)];
-    return [digits.slice(0, 1), digits.slice(1)];
-  }
-  if (digits.length === 2 && digits[0] >= "2") return [digits.slice(0, 1), digits.slice(1)];
-  return [digits, ""];
-};
-
-export const formatTypedTime = (raw) => {
-  const text = String(raw ?? "");
-  const suffix = periodSuffix(text);
-  const colon = text.indexOf(":");
-  if (colon !== -1) {
-    const hour = text.slice(0, colon).replace(/\D/g, "").slice(0, 2);
-    const minuteDigits = text.slice(colon + 1).replace(/\D/g, "");
-    if (hour.length === 1 && minuteDigits.length >= 3) {
-      const digits = `${hour}${minuteDigits}`.slice(0, 4);
-      return `${digits.slice(0, 2)}:${digits.slice(2)}${suffix}`;
-    }
-    if (!hour && !minuteDigits) return "";
-    return `${hour}:${minuteDigits.slice(0, 2)}${suffix}`;
-  }
-  const digits = text.replace(/\D/g, "").slice(0, 4);
-  if (!digits) return "";
-  const [hour, minute] = timeParts(digits, Boolean(suffix));
-  return `${hour}${minute ? `:${minute}` : ""}${suffix}`;
-};
-
-export const parseTime = (raw) => {
-  const text = String(raw || "").trim().toLowerCase();
-  const suffix = periodSuffix(text);
-  const colon = text.indexOf(":");
-  let hourDigits = "";
-  let minuteDigits = "";
-  if (colon !== -1) {
-    hourDigits = text.slice(0, colon).replace(/\D/g, "").slice(0, 2);
-    minuteDigits = text.slice(colon + 1).replace(/\D/g, "").slice(0, 2);
-  } else {
-    const digits = text.replace(/\D/g, "").slice(0, 4);
-    [hourDigits, minuteDigits] = timeParts(digits, Boolean(suffix));
-  }
-  if (!hourDigits) return null;
-  if (!minuteDigits) minuteDigits = "00";
-  if (minuteDigits.length === 1) minuteDigits = minuteDigits.padStart(2, "0");
-  const minute = Number(minuteDigits);
-  if (minute > 59) return null;
-  let hour = Number(hourDigits);
-  if (suffix) {
-    if (hour < 1 || hour > 12) return null;
-    if (suffix.startsWith("p") && hour !== 12) hour += 12;
-    if (suffix.startsWith("a") && hour === 12) hour = 0;
-  } else if (hour > 23) {
-    return null;
-  }
-  return `${String(hour).padStart(2, "0")}:${minuteDigits}`;
-};
-
-const TimePicker = ({
-  id,
-  label,
-  value = "",
-  onChange,
-  variant = "field",
-  suffix = "",
-  quarterHour = false
-}) => {
+const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix = "" }) => {
   const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(value ? formatClock(value) : "");
   const rootRef = useRef(null);
-  const inputRef = useRef(null);
-  const parts = toParts(value);
-  const minuteChoices = quarterHour ? QUARTER_MINUTES : MINUTES;
-  const selectedMinute = quarterHour ? snapQuarterMinute(parts.minute) : parts.minute;
+  const parts = value ? toParts(value) : { hour: 12, minute: "00", suffix: "am" };
+  const display = value ? formatClock(value) : "";
   const inline = variant === "inline";
-
-  useEffect(() => {
-    if (inputRef.current && document.activeElement === inputRef.current) return;
-    setDraft(value ? formatClock(value) : "");
-  }, [value]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -152,29 +73,19 @@ const TimePicker = ({
     return () => document.removeEventListener("mousedown", closeOnClickAway);
   }, [open]);
 
-  const toggle = () => setOpen((current) => !current);
-  const choose = (next) => {
-    const merged = { ...parts, minute: selectedMinute, ...next };
-    if (quarterHour && next.minute == null) merged.minute = selectedMinute;
-    onChange(toValue(merged));
-  };
+  // Snap legacy non-quarter values once when shown.
+  useEffect(() => {
+    if (!value || !VALID_TIME.test(value)) return;
+    const snapped = toValue(toParts(value));
+    if (snapped !== value) onChange(snapped);
+  }, [value, onChange]);
 
-  const commit = () => {
-    if (!draft.trim()) {
-      setDraft(value ? formatClock(value) : "");
-      return;
-    }
-    let parsed = parseTime(draft);
-    if (!parsed) {
-      setDraft(value ? formatClock(value) : "");
-      return;
-    }
-    if (quarterHour) {
-      const snapped = toParts(parsed);
-      parsed = toValue({ ...snapped, minute: snapQuarterMinute(snapped.minute) });
-    }
-    if (parsed !== value) onChange(parsed);
-    else setDraft(formatClock(parsed));
+  const toggle = () => setOpen((current) => !current);
+  const openPicker = () => setOpen(true);
+
+  const choose = (next) => {
+    const merged = { ...parts, ...next };
+    onChange(toValue(merged));
   };
 
   const picker = open ? (
@@ -193,68 +104,55 @@ const TimePicker = ({
         ))}
       </PickerColumn>
       <PickerColumn>
-        {minuteChoices.map((minute) => (
+        {QUARTER_MINUTES.map((minute) => (
           <PickerOption
             key={minute}
             type="button"
-            $selected={minute === selectedMinute}
-            aria-selected={minute === selectedMinute}
+            $selected={minute === parts.minute}
+            aria-selected={minute === parts.minute}
             onClick={() => choose({ minute })}
           >
             {minute}
           </PickerOption>
         ))}
       </PickerColumn>
-      {quarterHour ? (
-        <AmCheck>
-          <input
-            type="checkbox"
-            checked={parts.suffix === "am"}
-            aria-label="AM (unchecked is PM)"
-            onChange={(event) => choose({ suffix: event.target.checked ? "am" : "pm" })}
-            onClick={(event) => event.stopPropagation()}
-          />
-          AM
-        </AmCheck>
-      ) : (
-        <PickerColumn>
-          {["am", "pm"].map((period) => (
-            <PickerOption
-              key={period}
-              type="button"
-              $selected={period === parts.suffix}
-              aria-selected={period === parts.suffix}
-              onClick={() => choose({ suffix: period })}
-            >
-              {period}
-            </PickerOption>
-          ))}
-        </PickerColumn>
-      )}
+      <AmCheck>
+        <input
+          type="checkbox"
+          checked={parts.suffix === "am"}
+          aria-label="AM (unchecked is PM)"
+          onChange={(event) => choose({ suffix: event.target.checked ? "am" : "pm" })}
+          onClick={(event) => event.stopPropagation()}
+        />
+        AM
+      </AmCheck>
     </Picker>
   ) : null;
 
   const inputProps = {
-    ref: inputRef,
-    value: draft,
+    value: display,
     placeholder: "8:45am",
     "aria-label": label,
-    onChange: (event) => setDraft(formatTypedTime(event.target.value)),
-    onBlur: commit,
+    readOnly: true,
+    inputMode: "none",
+    onFocus: openPicker,
+    onClick: openPicker,
+    onChange: () => {},
     onKeyDown: (event) => {
-      if (event.key === "Enter") {
+      if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        commit();
+        openPicker();
       }
+      if (event.key === "Escape") setOpen(false);
     }
   };
 
   return (
     <Root $inline={inline} ref={rootRef}>
       {inline ? (
-        <InlineRow onClick={() => setOpen(true)}>
+        <InlineRow onClick={openPicker}>
           <TimeFit>
-            <TimeGhost aria-hidden="true">{draft || "8:45am"}</TimeGhost>
+            <TimeGhost aria-hidden="true">{display || "8:45am"}</TimeGhost>
             <InlineInput {...inputProps} aria-expanded={open} />
           </TimeFit>
           {suffix ? <SuffixButton>{` - ${suffix}`}</SuffixButton> : null}
@@ -281,8 +179,7 @@ TimePicker.propTypes = {
   value: PropTypes.string,
   onChange: PropTypes.func.isRequired,
   variant: PropTypes.oneOf(["field", "inline"]),
-  suffix: PropTypes.string,
-  quarterHour: PropTypes.bool
+  suffix: PropTypes.string
 };
 
 export default TimePicker;

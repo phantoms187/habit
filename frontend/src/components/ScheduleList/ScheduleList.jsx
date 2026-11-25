@@ -72,8 +72,8 @@ const ScheduleList = ({
   onAdd,
   onUpdate,
   onDelete,
-  wakeAt = "07:11",
-  bedAt = "00:11",
+  wakeAt = "07:00",
+  bedAt = "00:00",
   onWakeChange = () => {},
   onBedChange = () => {}
 }) => {
@@ -270,7 +270,6 @@ const ScheduleList = ({
             id="event-start"
             label="Event start time"
             value={eventForm.eventStart}
-            quarterHour
             onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
           />
           <TimePicker
