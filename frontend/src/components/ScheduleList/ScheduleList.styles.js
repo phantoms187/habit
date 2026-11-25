@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { entryGradientShiftedRight, forestOrVanilla } from "./chromeSets";
+import { entryTitleHighlight, forestOrVanilla } from "./chromeSets";
 
 export const Split = styled.div`
   display: grid;
@@ -163,21 +163,15 @@ export const Entry = styled.div`
   padding: 0.28rem 0.35rem;
   border: 0;
   border-radius: ${({ theme }) => theme.radii.sm};
-  /* Locked set7: forest|vanilla fonts; dogs force white */
+  /* Title/tag/actions ink; time is always forest (see EntryTime) */
   color: ${({ $category, $color, theme }) =>
     $category
       ? categoryInk($category, categoryFill($category, $color), theme)
       : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
-  /* Locked set7: dual-end deep, white mid ~30% toward edit/delete */
-  background: ${({ $category, $color, theme }) => {
-    if (!$category) return "transparent";
-    return entryGradientShiftedRight(
-      categoryDeepFill($category, $color),
-      theme.colors.white
-    );
-  }};
+  /* No full-row wash — highlight lives on the title only */
+  background: transparent;
 `;
 
 export const EntryTime = styled.button`
@@ -189,7 +183,8 @@ export const EntryTime = styled.button`
   padding: 0;
   border: 0;
   background: none;
-  color: inherit;
+  /* Plain dark green — never rides the title highlight */
+  color: ${({ theme }) => theme.colors.forest};
   font: inherit;
   font-size: 14px;
   font-weight: inherit;
@@ -206,9 +201,15 @@ export const TitleToggle = styled.button`
   align-items: center;
   justify-content: center;
   align-self: center;
-  padding: 0;
+  margin: 0;
+  /* Highlight fades in from time|title midpoint, through title, fades out after */
+  padding: 0.2rem 0.55rem;
   border: 0;
-  background: none;
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ $category, $color }) => {
+    if (!$category) return "transparent";
+    return entryTitleHighlight(categoryDeepFill($category, $color));
+  }};
   color: inherit;
   font: inherit;
   font-weight: inherit;
