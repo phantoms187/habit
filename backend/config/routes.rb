@@ -9,6 +9,7 @@ Rails.application.routes.draw do
       resources :todos, only: %i[create update destroy]
       resources :schedule_items, only: %i[create update destroy]
       resources :notes, only: %i[create update destroy]
+      resources :focus_items, only: %i[create destroy]
     end
   end
 end
