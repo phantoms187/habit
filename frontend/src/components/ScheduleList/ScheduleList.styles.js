@@ -306,16 +306,16 @@ export const MiniActions = styled.div`
   button,
   button:hover:not(:disabled),
   button:focus-visible {
-    /* 2× prior schedule edit/delete glyphs */
-    width: 2rem;
-    height: 2rem;
-    min-width: 2rem;
+    /* 80% of the 2× schedule edit/delete glyphs */
+    width: 1.6rem;
+    height: 1.6rem;
+    min-width: 1.6rem;
     padding: 0;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 1.7rem;
+    font-size: 1.36rem;
     line-height: 1;
     /* Match set7 row text (forest|vanilla) — dark with dark, light with light */
     color: inherit;
