@@ -1,10 +1,10 @@
 import PropTypes from "prop-types";
 import { Bar, Brand, Mark, Titles } from "./Header.styles";
 
-const Header = ({ title = "Grove", subtitle = "A quieter way to keep the day" }) => (
+const Header = ({ title = "Habit", subtitle = "Let's get going!" }) => (
   <Bar>
     <Brand>
-      <Mark aria-hidden="true">G</Mark>
+      <Mark aria-hidden="true">H</Mark>
       <Titles>
         <h1>{title}</h1>
         <p>{subtitle}</p>
