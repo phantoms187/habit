@@ -6,10 +6,56 @@ import ScheduleList, {
   eventWithinBounds,
   halfHourSlots,
   hourLabelBlockedByEvents,
-  isHourLabel
+  isHourLabel,
+  layoutDayBlocks,
+  MAX_OVERLAP_COLS
 } from "./ScheduleList";
 
 const readyBounds = { wakeAt: "07:00", bedAt: "22:00" };
+
+describe("layoutDayBlocks", () => {
+  const min = (h, m) => h * 60 + m;
+
+  it("puts overlapping events in separate cols; reuses under ended blocks", () => {
+    /* Pro 7–7:30, Mia 7–8:45, Donnie 8–9 → Pro+Donnie same col, Mia beside */
+    const { layout, overflow } = layoutDayBlocks([
+      { id: "pro", start: min(7, 0), end: min(7, 30) },
+      { id: "mia", start: min(7, 0), end: min(8, 45) },
+      { id: "don", start: min(8, 0), end: min(9, 0) }
+    ]);
+    expect(overflow).toBe(false);
+    expect(layout.get("pro").col).toBe(0);
+    expect(layout.get("mia").col).toBe(1);
+    expect(layout.get("don").col).toBe(0);
+    expect(layout.get("pro").cols).toBe(2);
+  });
+
+  it("staggers under a long span instead of stacking hole-reuses", () => {
+    const { layout, overflow } = layoutDayBlocks([
+      { id: "mi", start: min(18, 15), end: min(21, 30) },
+      { id: "pro", start: min(19, 0), end: min(19, 30) },
+      { id: "mia", start: min(19, 56), end: min(20, 45) },
+      { id: "don", start: min(20, 53), end: min(21, 0) }
+    ]);
+    expect(overflow).toBe(false);
+    expect(layout.get("mi").col).toBe(0);
+    expect(layout.get("pro").col).toBe(1);
+    expect(layout.get("mia").col).toBe(2);
+    expect(layout.get("don").col).toBe(1);
+    expect(layout.get("mia").cols).toBe(3);
+  });
+
+  it("flags overflow when more than MAX_OVERLAP_COLS concurrent", () => {
+    const blocks = Array.from({ length: MAX_OVERLAP_COLS + 1 }, (_, i) => ({
+      id: i,
+      start: 100,
+      end: 200
+    }));
+    const { layout, overflow } = layoutDayBlocks(blocks);
+    expect(overflow).toBe(true);
+    expect(layout.get(0).cols).toBe(MAX_OVERLAP_COLS);
+  });
+});
 
 describe("halfHourSlots", () => {
   it("uses clock half-hours after wake until bed", () => {
@@ -142,6 +188,21 @@ describe("ScheduleList", () => {
 
     expect(screen.getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
     expect(screen.getAllByText("dogs").length).toBeGreaterThan(0);
+  });
+
+  it("flags when more than six events overlap at once", () => {
+    const items = Array.from({ length: 7 }, (_, i) => ({
+      id: i + 1,
+      title: `E${i + 1}`,
+      starts_at: "08:00",
+      ends_at: "09:00"
+    }));
+    renderWithTheme(
+      <ScheduleList {...readyBounds} items={items} onAdd={jest.fn()} onDelete={jest.fn()} />
+    );
+    expect(
+      screen.getByText(/More than 6 events overlap at once — ask Dave/)
+    ).toBeInTheDocument();
   });
 
   it("plots events on the wake→bed half-hour grid with hour-only labels", () => {

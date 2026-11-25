@@ -206,6 +206,17 @@ export const SlotTime = styled.div`
   transform: translateY(-0.35em);
 `;
 
+export const OverflowFlag = styled.p`
+  margin: 0 0 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid ${({ theme }) => theme.colors.burgundy};
+  color: ${({ theme }) => theme.colors.bark};
+  background: color-mix(in srgb, ${({ theme }) => theme.colors.burgundy} 12%, transparent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+`;
+
 export const BoundsPrompt = styled.p`
   margin: 0.35rem 0 0;
   color: ${({ theme }) => theme.colors.bark};

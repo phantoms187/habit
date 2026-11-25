@@ -30,6 +30,7 @@ import {
   HourRail,
   Marker,
   MiniActions,
+  OverflowFlag,
   Panel,
   Popover,
   SlotTime,
@@ -41,35 +42,83 @@ import {
 const SLOT_REM = 2.35;
 const LANE_PAD_REM = 0.25;
 const COL_GAP_REM = 0.2;
+/** Hard cap — more than this overlapping at once needs a human call. */
+export const MAX_OVERLAP_COLS = 6;
+
+const maxConcurrentIn = (cluster) => {
+  const edges = [];
+  cluster.forEach((ev) => {
+    edges.push({ t: ev.start, d: 1 }, { t: ev.end, d: -1 });
+  });
+  edges.sort((a, b) => a.t - b.t || a.d - b.d);
+  let cur = 0;
+  let max = 0;
+  edges.forEach((e) => {
+    cur += e.d;
+    if (cur > max) max = cur;
+  });
+  return Math.max(1, max);
+};
+
+/** Start asc, shorter first on ties (stable ids last). */
+const byPackOrder = (a, b) =>
+  a.start - b.start || a.end - b.end || String(a.id).localeCompare(String(b.id));
 
 /**
- * Pack overlapping [start,end) blocks into side-by-side columns
- * within each collision cluster (classic day-calendar layout).
+ * General overlap packing (no event-name special cases):
+ * - Overlapping events get separate columns (interval first-fit).
+ * - Prefer a fresh column over reclaiming a non-base hole while under
+ *   maxConcurrent+1 (stagger under a long spanning event).
+ * - Cap at MAX_OVERLAP_COLS; if peak concurrent exceeds that, set overflow
+ *   and ask Dave — do not invent a 7th+ lane strategy.
  */
 export const layoutDayBlocks = (blocks) => {
-  const sorted = [...blocks].sort(
-    (a, b) => a.start - b.start || b.end - a.end || a.id - b.id
-  );
+  const sorted = [...blocks].sort(byPackOrder);
   const layout = new Map();
+  let overflow = false;
   let cluster = [];
   let clusterEnd = -Infinity;
 
   const flush = () => {
     if (!cluster.length) return;
+    const peak = maxConcurrentIn(cluster);
+    if (peak > MAX_OVERLAP_COLS) overflow = true;
+    const staggerLimit = Math.min(MAX_OVERLAP_COLS, peak + 1);
     const colEnds = [];
-    const assigned = cluster.map((ev) => {
-      let col = colEnds.findIndex((end) => end <= ev.start);
-      if (col === -1) {
-        col = colEnds.length;
-        colEnds.push(ev.end);
-      } else {
-        colEnds[col] = ev.end;
-      }
-      return { id: ev.id, col };
-    });
-    const cols = Math.max(1, colEnds.length);
-    assigned.forEach(({ id, col }) => {
-      layout.set(id, { col, cols });
+
+    cluster
+      .slice()
+      .sort(byPackOrder)
+      .forEach((ev) => {
+        let col = colEnds.findIndex((end) => end <= ev.start);
+        if (col === -1) {
+          if (colEnds.length >= MAX_OVERLAP_COLS) {
+            overflow = true;
+            col = MAX_OVERLAP_COLS - 1;
+            colEnds[col] = Math.max(colEnds[col] || 0, ev.end);
+          } else {
+            col = colEnds.length;
+            colEnds.push(ev.end);
+          }
+        } else if (col > 0 && colEnds.length < staggerLimit) {
+          /* Stagger: don't reclaim mid holes until stagger lanes are open. */
+          if (colEnds.length >= MAX_OVERLAP_COLS) {
+            overflow = true;
+            colEnds[col] = ev.end;
+          } else {
+            col = colEnds.length;
+            colEnds.push(ev.end);
+          }
+        } else {
+          colEnds[col] = ev.end;
+        }
+        layout.set(ev.id, { col, cols: 1 });
+      });
+
+    const cols = Math.max(1, Math.min(MAX_OVERLAP_COLS, colEnds.length));
+    cluster.forEach((ev) => {
+      const prev = layout.get(ev.id);
+      layout.set(ev.id, { col: Math.min(prev.col, cols - 1), cols });
     });
     cluster = [];
     clusterEnd = -Infinity;
@@ -81,7 +130,7 @@ export const layoutDayBlocks = (blocks) => {
     clusterEnd = Math.max(clusterEnd, ev.end);
   });
   flush();
-  return layout;
+  return { layout, overflow };
 };
 
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
@@ -363,7 +412,7 @@ const ScheduleList = ({
       .filter(Boolean);
   })();
 
-  const columnLayout = layoutDayBlocks(blockRanges);
+  const { layout: columnLayout, overflow: overlapOverflow } = layoutDayBlocks(blockRanges);
 
   const blockGeometry = (range) => {
     const topMin = Math.max(0, range.start - gridOrigin);
@@ -461,21 +510,29 @@ const ScheduleList = ({
             <Empty>Nothing scheduled yet.</Empty>
           </Panel>
         ) : (
-          <DayGrid aria-label="Half-hour schedule">
-            <HourRail>
-              {slots.map((time) => (
-                <SlotTime key={`label-${time}`}>
-                  {isHourLabel(time) ? formatHourLabel(time) : null}
-                </SlotTime>
-              ))}
-            </HourRail>
-            <GridLane>
-              {slots.map((time) => (
-                <GridRow key={`row-${time}`} $hourMark={isHourLabel(time)} data-slot={time} />
-              ))}
-              {blockRanges.map(renderEntry)}
-            </GridLane>
-          </DayGrid>
+          <>
+            {overlapOverflow ? (
+              <OverflowFlag role="status">
+                More than {MAX_OVERLAP_COLS} events overlap at once — ask Dave before guessing a
+                layout.
+              </OverflowFlag>
+            ) : null}
+            <DayGrid aria-label="Half-hour schedule">
+              <HourRail>
+                {slots.map((time) => (
+                  <SlotTime key={`label-${time}`}>
+                    {isHourLabel(time) ? formatHourLabel(time) : null}
+                  </SlotTime>
+                ))}
+              </HourRail>
+              <GridLane>
+                {slots.map((time) => (
+                  <GridRow key={`row-${time}`} $hourMark={isHourLabel(time)} data-slot={time} />
+                ))}
+                {blockRanges.map(renderEntry)}
+              </GridLane>
+            </DayGrid>
+          </>
         )}
         <Marker>
           <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
