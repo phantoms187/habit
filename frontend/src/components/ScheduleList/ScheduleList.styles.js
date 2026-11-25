@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { chromeOnFill } from "../../chrome";
 
 export const Split = styled.div`
   display: grid;
@@ -21,7 +22,7 @@ export const Marker = styled.p`
   align-items: center;
   gap: 0.55rem;
   margin: 0;
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
 `;
@@ -61,7 +62,7 @@ export const TitleField = styled.div`
 `;
 
 export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 0.85rem;
   font-weight: 700;
 `;
@@ -99,7 +100,7 @@ export const EventDescription = styled.div`
 `;
 
 export const Empty = styled.p`
-  color: ${({ theme }) => theme.colors.muted};
+  color: ${({ theme }) => theme.colors.forest};
   font-style: italic;
 `;
 
@@ -134,7 +135,14 @@ export const Entry = styled.div`
   margin: 0 -0.35rem;
   padding: 0.28rem 0.35rem;
   border-radius: ${({ theme }) => theme.radii.sm};
-  color: ${({ theme }) => theme.colors.forest};
+  color: ${({ $category, $color, theme }) =>
+    $category
+      ? chromeOnFill(
+          categoryDeepFill($category, $color),
+          theme.colors.forest,
+          theme.colors.white
+        )
+      : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
@@ -157,7 +165,7 @@ export const EntryTime = styled.button`
   padding: 0;
   border: 0;
   background: none;
-  color: ${({ theme }) => theme.colors.forest};
+  color: inherit;
   font: inherit;
   font-size: 14px;
   font-weight: inherit;
@@ -189,7 +197,7 @@ export const Popover = styled.div`
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.white};
   box-shadow: ${({ theme }) => theme.shadows.soft};
-  color: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 13px;
   font-weight: 400;
   font-style: italic;
@@ -216,7 +224,7 @@ export const MiniActions = styled.div`
     box-shadow: none;
     font-size: 0.85rem;
     line-height: 1;
-    color: ${({ theme }) => theme.colors.bark};
+    color: ${({ theme }) => theme.colors.forest};
   }
 `;
 
@@ -249,16 +257,16 @@ const categoryFill = (name, customColor) => {
   return CATEGORY_FILLS[name] || "#DECDB8";
 };
 
-/* Accent for custom tag border/text — same hue, readable on the fill. */
-const categoryAccent = (fill) => `color-mix(in srgb, ${fill} 55%, #3a3a3a 45%)`;
-
 export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $category, theme }) =>
+      chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ $category, theme }) =>
+    chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -286,10 +294,20 @@ export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
   border: 1px solid
-    ${({ $color, theme }) => ($color ? $color : theme.colors.bark)};
+    ${({ $category, $color, theme }) =>
+      chromeOnFill(
+        categoryFill($category, $color),
+        theme.colors.forest,
+        theme.colors.white
+      )};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
-  color: ${({ $color, theme }) => ($color ? categoryAccent($color) : theme.colors.bark)};
+  color: ${({ $category, $color, theme }) =>
+    chromeOnFill(
+      categoryFill($category, $color),
+      theme.colors.forest,
+      theme.colors.white
+    )};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -312,7 +330,7 @@ export const ColorPicker = styled.input.attrs({ type: "color" })`
   width: 2.1rem;
   height: 2.1rem;
   padding: 0;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid ${({ theme }) => theme.colors.forest};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ theme }) => theme.colors.white};
   cursor: pointer;

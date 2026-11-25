@@ -16,6 +16,6 @@ export const Checkbox = styled.input`
 `;
 
 export const Title = styled.span`
-  color: ${({ theme, $completed }) => ($completed ? theme.colors.muted : theme.colors.ink)};
+  color: ${({ theme, $completed }) => ($completed ? theme.colors.forest : theme.colors.forest)};
   text-decoration: ${({ $completed }) => ($completed ? "line-through" : "none")};
 `;

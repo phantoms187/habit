@@ -11,11 +11,11 @@ const glyph = css`
   box-shadow: none;
   font-size: 0.9rem;
   line-height: 1;
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
 
   &:hover:not(:disabled) {
     background: transparent;
-    color: ${({ theme }) => theme.colors.bark};
+    color: ${({ theme }) => theme.colors.forest};
   }
 `;
 

@@ -32,7 +32,7 @@ export const TitleField = styled.div`
 `;
 
 export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 0.85rem;
   font-weight: 700;
 `;
@@ -54,6 +54,6 @@ export const TitleRow = styled.div`
 `;
 
 export const Empty = styled.p`
-  color: ${({ theme }) => theme.colors.muted};
+  color: ${({ theme }) => theme.colors.forest};
   font-style: italic;
 `;

@@ -9,7 +9,7 @@ export const Root = styled.span`
 `;
 
 export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 0.85rem;
   font-weight: 700;
 `;
@@ -33,7 +33,7 @@ export const TimeInput = styled.input`
   min-width: 0;
   border: 0;
   background: transparent;
-  color: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.forest};
   padding: 0.7rem 0.85rem;
   font-size: 1rem;
 
@@ -46,7 +46,7 @@ export const InlineRow = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 0;
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
@@ -105,7 +105,7 @@ export const PickerToggle = styled.button`
   padding: ${({ $inline }) => ($inline ? "0" : "0 0.75rem")};
   border: 0;
   background: transparent;
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
   line-height: 1;
@@ -120,7 +120,7 @@ export const Picker = styled.div`
   display: flex;
   gap: 0.35rem;
   padding: 0.45rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid ${({ theme }) => theme.colors.forest};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.cream};
   box-shadow: ${({ theme }) => theme.shadows.soft};
@@ -140,7 +140,7 @@ export const PickerOption = styled.button`
   padding: 0.28rem 0.7rem;
   border: 0;
   background: ${({ $selected, theme }) => ($selected ? theme.colors.forest : "transparent")};
-  color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.bark)};
+  color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.forest)};
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -165,7 +165,7 @@ export const AmCheck = styled.label`
   border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ theme }) => theme.colors.white};
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;

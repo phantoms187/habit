@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { chromeOnFill } from "../../chrome";
 
 export const Row = styled.li`
   display: grid;
@@ -15,14 +16,14 @@ export const Row = styled.li`
 
 export const Time = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.moss};
+  color: ${({ theme }) => theme.colors.forest};
   font-size: 13px;
   font-weight: 700;
 `;
 
 export const Title = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.forest};
 `;
 
 const CATEGORY_PASTELS = {
@@ -38,10 +39,13 @@ const categoryFill = (name) => CATEGORY_PASTELS[name] || "#E8DCC8";
 export const Category = styled.span`
   justify-self: start;
   padding: 0.12rem 0.45rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $category, theme }) =>
+      chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ $category, theme }) =>
+    chromeOnFill(categoryFill($category), theme.colors.forest, theme.colors.white)};
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: lowercase;

@@ -24,6 +24,6 @@ export const Title = styled.h3`
 
 export const Body = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.ink};
+  color: ${({ theme }) => theme.colors.forest};
   white-space: pre-wrap;
 `;

@@ -17,5 +17,5 @@ export const Title = styled.h2`
 
 export const Subtitle = styled.p`
   margin: 0 0 1.15rem;
-  color: ${({ theme }) => theme.colors.muted};
+  color: ${({ theme }) => theme.colors.forest};
 `;
