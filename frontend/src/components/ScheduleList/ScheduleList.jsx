@@ -270,6 +270,7 @@ const ScheduleList = ({
             id="event-start"
             label="Event start time"
             value={eventForm.eventStart}
+            quarterHour
             onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
           />
           <TimePicker

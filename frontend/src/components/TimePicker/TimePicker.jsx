@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import {
+  AmCheck,
   Control,
   FieldLabel,
   InlineInput,
@@ -21,6 +22,14 @@ const VALID_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const HOURS = Array.from({ length: 12 }, (_, index) => index + 1);
 const MINUTES = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
+const QUARTER_MINUTES = ["00", "15", "30", "45"];
+
+const snapQuarterMinute = (minute) => {
+  const n = Number(minute);
+  if (Number.isNaN(n)) return "00";
+  const snapped = ((Math.round(n / 15) * 15) % 60 + 60) % 60;
+  return String(snapped).padStart(2, "0");
+};
 
 export const formatClock = (value) => {
   const match = /^(\d{2}):(\d{2})$/.exec(value || "");
@@ -110,12 +119,22 @@ export const parseTime = (raw) => {
   return `${String(hour).padStart(2, "0")}:${minuteDigits}`;
 };
 
-const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix = "" }) => {
+const TimePicker = ({
+  id,
+  label,
+  value = "",
+  onChange,
+  variant = "field",
+  suffix = "",
+  quarterHour = false
+}) => {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value ? formatClock(value) : "");
   const rootRef = useRef(null);
   const inputRef = useRef(null);
   const parts = toParts(value);
+  const minuteChoices = quarterHour ? QUARTER_MINUTES : MINUTES;
+  const selectedMinute = quarterHour ? snapQuarterMinute(parts.minute) : parts.minute;
   const inline = variant === "inline";
 
   useEffect(() => {
@@ -134,17 +153,25 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
   }, [open]);
 
   const toggle = () => setOpen((current) => !current);
-  const choose = (next) => onChange(toValue({ ...parts, ...next }));
+  const choose = (next) => {
+    const merged = { ...parts, minute: selectedMinute, ...next };
+    if (quarterHour && next.minute == null) merged.minute = selectedMinute;
+    onChange(toValue(merged));
+  };
 
   const commit = () => {
     if (!draft.trim()) {
       setDraft(value ? formatClock(value) : "");
       return;
     }
-    const parsed = parseTime(draft);
+    let parsed = parseTime(draft);
     if (!parsed) {
       setDraft(value ? formatClock(value) : "");
       return;
+    }
+    if (quarterHour) {
+      const snapped = toParts(parsed);
+      parsed = toValue({ ...snapped, minute: snapQuarterMinute(snapped.minute) });
     }
     if (parsed !== value) onChange(parsed);
     else setDraft(formatClock(parsed));
@@ -166,31 +193,44 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
         ))}
       </PickerColumn>
       <PickerColumn>
-        {MINUTES.map((minute) => (
+        {minuteChoices.map((minute) => (
           <PickerOption
             key={minute}
             type="button"
-            $selected={minute === parts.minute}
-            aria-selected={minute === parts.minute}
+            $selected={minute === selectedMinute}
+            aria-selected={minute === selectedMinute}
             onClick={() => choose({ minute })}
           >
             {minute}
           </PickerOption>
         ))}
       </PickerColumn>
-      <PickerColumn>
-        {["am", "pm"].map((period) => (
-          <PickerOption
-            key={period}
-            type="button"
-            $selected={period === parts.suffix}
-            aria-selected={period === parts.suffix}
-            onClick={() => choose({ suffix: period })}
-          >
-            {period}
-          </PickerOption>
-        ))}
-      </PickerColumn>
+      {quarterHour ? (
+        <AmCheck>
+          <input
+            type="checkbox"
+            checked={parts.suffix === "am"}
+            aria-label="AM (unchecked is PM)"
+            onChange={(event) => choose({ suffix: event.target.checked ? "am" : "pm" })}
+            onClick={(event) => event.stopPropagation()}
+          />
+          AM
+        </AmCheck>
+      ) : (
+        <PickerColumn>
+          {["am", "pm"].map((period) => (
+            <PickerOption
+              key={period}
+              type="button"
+              $selected={period === parts.suffix}
+              aria-selected={period === parts.suffix}
+              onClick={() => choose({ suffix: period })}
+            >
+              {period}
+            </PickerOption>
+          ))}
+        </PickerColumn>
+      )}
     </Picker>
   ) : null;
 
@@ -241,7 +281,8 @@ TimePicker.propTypes = {
   value: PropTypes.string,
   onChange: PropTypes.func.isRequired,
   variant: PropTypes.oneOf(["field", "inline"]),
-  suffix: PropTypes.string
+  suffix: PropTypes.string,
+  quarterHour: PropTypes.bool
 };
 
 export default TimePicker;
