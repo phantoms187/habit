@@ -27,8 +27,10 @@ export const Marker = styled.p`
 `;
 
 export const Square = styled.span`
+  flex-shrink: 0;
   width: 0.5em;
   height: 0.5em;
+  margin-top: 0.35em;
   background: ${({ theme }) => theme.colors.forest};
 `;
 
@@ -128,7 +130,7 @@ export const Entry = styled.div`
   position: relative;
   z-index: ${({ $open }) => ($open ? 20 : 1)};
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.45rem;
   min-width: 0;
   margin: 0 -0.35rem;
@@ -137,7 +139,6 @@ export const Entry = styled.div`
   color: ${({ theme }) => theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
-  white-space: nowrap;
   /* Deep category fill @ ~60% left → quick fade to 60/40 blend with paper, then clear. */
   background: ${({ $category, $color, theme }) => {
     if (!$category) return "transparent";
@@ -162,10 +163,12 @@ export const EntryTime = styled.button`
   font-size: 14px;
   font-weight: inherit;
   line-height: inherit;
+  white-space: nowrap;
   cursor: pointer;
 `;
 
 export const TitleToggle = styled.button`
+  flex: 1;
   min-width: 0;
   padding: 0;
   border: 0;
@@ -173,8 +176,11 @@ export const TitleToggle = styled.button`
   color: inherit;
   font: inherit;
   font-weight: inherit;
-  line-height: inherit;
+  line-height: 1.35;
   text-align: left;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
   cursor: pointer;
 `;
 
@@ -201,7 +207,8 @@ export const MiniActions = styled.div`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.15rem;
+  /* +50% vs prior 0.15rem between pencil and × */
+  gap: 0.225rem;
   margin-left: auto;
 
   button,
