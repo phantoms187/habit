@@ -7,8 +7,10 @@ import NoteList from "../NoteList";
 import ScheduleList from "../ScheduleList";
 import TodoList from "../TodoList";
 import {
+  createFocusItem,
   createNote,
   createScheduleItem,
+  createTodo,
   deleteFocusItem,
   deleteNote,
   deleteScheduleItem,
@@ -78,6 +80,7 @@ const Dashboard = () => {
     }
   };
 
+  const addFocus = (kind) => (title) => run(() => createFocusItem(date, { kind, title }));
   const removeFocus = (item) => run(() => deleteFocusItem(item.id));
 
   return (
@@ -95,33 +98,46 @@ const Dashboard = () => {
         <SideStack>
           <ExcitementSlot>
             <EntryList
+              id="excitement"
               title="I'm Excited about:"
               empty="No excitement yet."
+              fieldLabel="Excitement today"
+              placeholder="What's happening"
               items={day.excitements || []}
+              onAdd={addFocus("excitement")}
               onDelete={removeFocus}
             />
           </ExcitementSlot>
           <ExerciseSlot>
             <EntryList
+              id="exercise"
               title="Exercise"
               subtitle="ripped yet?"
               empty="No exercise chosen yet."
+              fieldLabel="Exercise for the day"
+              placeholder="What's happening"
               items={day.exercises || []}
+              onAdd={addFocus("exercise")}
               onDelete={removeFocus}
             />
           </ExerciseSlot>
           <PrioritiesSlot>
             <EntryList
+              id="priority"
               title="Priorities"
               subtitle="What are we getting done today?"
               empty="No priorities yet."
+              fieldLabel="New priority"
+              placeholder="What's happening"
               items={day.priorities || []}
+              onAdd={addFocus("priority")}
               onDelete={removeFocus}
             />
           </PrioritiesSlot>
           <TodosSlot>
             <TodoList
               todos={day.todos}
+              onAdd={(title) => run(() => createTodo(date, { title }))}
               onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
             />

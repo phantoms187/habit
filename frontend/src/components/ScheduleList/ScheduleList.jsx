@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import Button from "../Button";
 import Card from "../Card";
+import { useConfirmDelete } from "../ConfirmDialog";
 import TextArea from "../TextArea";
 import { Input } from "../TextInput/TextInput.styles";
 import TimePicker, { formatClock } from "../TimePicker/TimePicker";
@@ -229,6 +230,7 @@ const ScheduleList = ({
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
+  const { requestDelete, dialog: deleteDialog } = useConfirmDelete();
 
   useEffect(() => {
     if (openId == null) return undefined;
@@ -433,7 +435,7 @@ const ScheduleList = ({
           <Button
             variant="remove"
             aria-label={`Remove ${item.title}`}
-            onClick={() => onDelete(item)}
+            onClick={() => requestDelete(item.title, () => onDelete(item))}
           >
             ×
           </Button>
@@ -448,6 +450,7 @@ const ScheduleList = ({
   };
 
   return (
+    <>
     <Card title="Today's Schedule" subtitle="Let's Go!">
       <Timeline>
         <Marker>
@@ -598,6 +601,8 @@ const ScheduleList = ({
         </ExpandAdd>
       )}
     </Card>
+    {deleteDialog}
+    </>
   );
 };
 

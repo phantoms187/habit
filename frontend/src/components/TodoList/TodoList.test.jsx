@@ -1,24 +1,22 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
 import TodoList from "./TodoList";
 
 describe("TodoList", () => {
-  it("renders todos without an add control", () => {
+  it("expands from + and saves a new todo", async () => {
+    const user = userEvent.setup();
+    const onAdd = jest.fn();
     renderWithTheme(
-      <TodoList
-        todos={[{ id: 1, title: "Make tea", completed: false }]}
-        onToggle={jest.fn()}
-        onDelete={jest.fn()}
-      />
+      <TodoList todos={[]} onAdd={onAdd} onToggle={jest.fn()} onDelete={jest.fn()} />
     );
 
-    expect(screen.getByText("Make tea")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add" })).not.toBeInTheDocument();
-  });
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByRole("button", { name: "Cancel add" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("New todo"), "Walk after lunch");
+    await user.click(screen.getByRole("button", { name: "Save todo" }));
 
-  it("centers empty state with no add button", () => {
-    renderWithTheme(<TodoList todos={[]} onToggle={jest.fn()} onDelete={jest.fn()} />);
-    expect(screen.getByText("Tasks")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add" })).not.toBeInTheDocument();
+    expect(onAdd).toHaveBeenCalledWith("Walk after lunch");
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });
 });
