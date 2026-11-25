@@ -1,7 +1,7 @@
 import styled from "styled-components";
 
 /**
- * Top: side stack 3/5 + schedule 2/5 (matched height).
+ * Top: side stack 2/5 + schedule 3/5 (matched height).
  * Notes: full width below.
  */
 export const Board = styled.div`
@@ -10,7 +10,7 @@ export const Board = styled.div`
   grid-template-columns: 1fr;
 
   @media (min-width: 960px) {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: stretch;
   }
 `;
