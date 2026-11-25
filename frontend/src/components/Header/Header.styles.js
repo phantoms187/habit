@@ -1,6 +1,7 @@
 import styled from "styled-components";
 
 export const Bar = styled.header`
+  position: relative;
   display: grid;
   /* Center column is half the header width for date nav */
   grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr);
@@ -13,6 +14,7 @@ export const Bar = styled.header`
     ${({ theme }) => theme.colors.forest}
   );
   color: ${({ theme }) => theme.colors.fern};
+  overflow: hidden;
 `;
 
 export const Brand = styled.div`
@@ -21,12 +23,16 @@ export const Brand = styled.div`
   gap: 0.85rem;
   min-width: 0;
   justify-self: start;
+  position: relative;
+  z-index: 2;
 `;
 
 export const NavSlot = styled.div`
   justify-self: stretch;
   width: 100%;
   min-width: 0;
+  position: relative;
+  z-index: 2;
 `;
 
 export const ActionSlot = styled.div`
@@ -34,6 +40,8 @@ export const ActionSlot = styled.div`
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  position: relative;
+  z-index: 2;
 `;
 
 export const Mark = styled.span`
@@ -58,5 +66,40 @@ export const Titles = styled.div`
   p {
     margin: 0.15rem 0 0;
     color: ${({ theme }) => theme.colors.sage};
+  }
+`;
+
+/**
+ * Decorative tortoise silhouette — left of Prev, between title & subtitle
+ * height, roughly halfway from brand toward Previous.
+ */
+export const Tortoise = styled.span`
+  position: absolute;
+  left: 18%;
+  top: 52%;
+  z-index: 1;
+  display: block;
+  width: 3.1rem;
+  height: 1.85rem;
+  transform: translate(-10%, -58%);
+  pointer-events: none;
+  color: ${({ theme }) => theme.colors.forestDeep};
+  opacity: 0.72;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 900px) {
+    left: 28%;
+    width: 2.55rem;
+    height: 1.5rem;
+  }
+
+  @media (max-width: 640px) {
+    display: none;
   }
 `;
