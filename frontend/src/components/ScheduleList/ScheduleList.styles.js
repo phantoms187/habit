@@ -1,5 +1,7 @@
 import styled from "styled-components";
-import { entryTitleHighlight, forestOrVanilla } from "./chromeSets";
+import { forestOrVanilla } from "./chromeSets";
+
+const colorBorder = (hex) => `color-mix(in srgb, ${hex} 55%, transparent)`;
 
 export const Split = styled.div`
   display: grid;
@@ -158,23 +160,24 @@ const categoryDeepFill = (name, customColor) => {
 export const Entries = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
-  margin: 0.75rem 0 0.75rem 1rem;
+  gap: 0;
+  margin: 0.75rem 0 0.75rem 0.35rem;
+  position: relative;
 `;
 
 /** One half-hour division between wake and bed. */
 export const Slot = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.2rem;
   /* Keep unlabeled :30 rows as quiet rhythm spacers */
-  min-height: ${({ $emptyHalf }) => ($emptyHalf ? "0.9rem" : "0")};
+  min-height: ${({ $emptyHalf }) => ($emptyHalf ? "0.75rem" : "0")};
   /* Subtle whole-hour separator */
   ${({ $hourMark, theme }) =>
     $hourMark
       ? `
-    margin-top: 0.4rem;
-    padding-top: 0.4rem;
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
     border-top: 1px solid color-mix(in srgb, ${theme.colors.bark} 20%, transparent);
   `
       : ""}
@@ -188,6 +191,8 @@ export const SlotTime = styled.div`
   font-weight: 700;
   line-height: 1.2;
   opacity: 0.85;
+  position: relative;
+  z-index: 2;
 `;
 
 export const BoundsPrompt = styled.p`
@@ -201,31 +206,44 @@ export const BoundsPrompt = styled.p`
 export const SlotEntries = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  margin-left: 0.15rem;
+  gap: 0;
+  margin-left: 0.35rem;
 `;
 
+/** Waterfall overlapping oval — cascades wake→bed. */
 export const Entry = styled.div`
   position: relative;
-  z-index: ${({ $open }) => ($open ? 20 : 1)};
+  z-index: ${({ $open, $cascade }) => ($open ? 50 : 6 + ($cascade || 0))};
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 0.45rem;
   min-width: 0;
-  margin: 0 -0.35rem;
-  padding: 0.28rem 0.35rem;
-  border: 0;
-  border-radius: ${({ theme }) => theme.radii.sm};
-  /* Title/tag/actions ink; time is always forest (see EntryTime) */
+  width: calc(100% - ${({ $cascade }) => Math.min(($cascade || 0) * 0.55, 2.4)}rem);
+  margin-top: ${({ $cascade }) => (($cascade || 0) > 0 ? "-0.95rem" : "0.2rem")};
+  margin-left: ${({ $cascade }) => `${Math.min(($cascade || 0) * 0.55, 2.4)}rem`};
+  padding: 0.62rem 1.05rem;
+  border: 1px solid
+    ${({ $category, $color, theme }) =>
+      $category
+        ? colorBorder(categoryDeepFill($category, $color), theme)
+        : theme.colors.parchment};
+  border-radius: 999px;
+  box-shadow: ${({ theme }) => theme.shadows.soft};
   color: ${({ $category, $color, theme }) =>
     $category
       ? categoryInk($category, categoryFill($category, $color), theme)
       : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
-  /* No full-row wash — highlight lives on the title only */
-  background: transparent;
+  background: ${({ $category, $color }) => {
+    if (!$category) {
+      return "linear-gradient(135deg, #E8DCC8 0%, #DECDB8 100%)";
+    }
+    const fill = categoryFill($category, $color);
+    const deep = categoryDeepFill($category, $color);
+    return `linear-gradient(135deg, ${fill} 0%, ${deep} 100%)`;
+  }};
 `;
 
 export const EntryTime = styled.button`
@@ -237,14 +255,14 @@ export const EntryTime = styled.button`
   padding: 0;
   border: 0;
   background: none;
-  /* Plain dark green — never rides the title highlight */
-  color: ${({ theme }) => theme.colors.forest};
+  color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: inherit;
   line-height: inherit;
   text-align: center;
   white-space: nowrap;
+  opacity: 0.92;
   cursor: pointer;
 `;
 
@@ -256,14 +274,10 @@ export const TitleToggle = styled.button`
   justify-content: center;
   align-self: center;
   margin: 0;
-  /* Highlight fades in from time|title midpoint, through title, fades out after */
-  padding: 0.2rem 0.55rem;
+  padding: 0.1rem 0.35rem;
   border: 0;
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category, $color }) => {
-    if (!$category) return "transparent";
-    return entryTitleHighlight(categoryDeepFill($category, $color));
-  }};
+  border-radius: 999px;
+  background: transparent;
   color: inherit;
   font: inherit;
   font-weight: inherit;

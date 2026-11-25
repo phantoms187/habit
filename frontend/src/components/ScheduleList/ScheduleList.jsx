@@ -31,7 +31,6 @@ import {
   Slot,
   SlotEntries,
   SlotTime,
-  Square,
   TitleToggle,
   Timeline
 } from "./ScheduleList.styles";
@@ -332,21 +331,38 @@ const ScheduleList = ({
 
   const { rows: slotRows, leftover } = buildSlotRows(items, wakeAt, bedAt);
 
+  const cascadeIndex = (() => {
+    const map = new Map();
+    let i = 0;
+    slotRows.forEach((row) => {
+      row.items.forEach((item) => {
+        map.set(item.id, i);
+        i += 1;
+      });
+    });
+    leftover.forEach((item) => {
+      map.set(item.id, i);
+      i += 1;
+    });
+    return map;
+  })();
+
   const renderEntry = (item) => {
     const timeLabel = item.ends_at
       ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
       : formatClock(item.starts_at);
     const open = openId === item.id;
     const tint = entryTint(item);
+    const cascade = cascadeIndex.get(item.id) || 0;
     return (
       <Entry
         key={item.id}
         $open={open}
+        $cascade={cascade}
         $category={item.category || ""}
         $color={tint}
         ref={open ? openEntryRef : null}
       >
-        <Square aria-hidden="true" />
         <EntryTime
           type="button"
           aria-expanded={open}
@@ -356,8 +372,6 @@ const ScheduleList = ({
         </EntryTime>
         <TitleToggle
           type="button"
-          $category={item.category || ""}
-          $color={tint}
           aria-expanded={open}
           onClick={() => setOpenId(open ? null : item.id)}
         >
