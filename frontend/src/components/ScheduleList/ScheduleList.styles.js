@@ -336,39 +336,53 @@ export const CategoryTag = styled.span`
 `;
 
 export const ChromeTrial = styled.div`
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10000;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
-  margin: 0 0 0.75rem;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ theme }) => theme.colors.white};
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.65rem 0.85rem;
+  border-bottom: 3px solid ${({ theme }) => theme.colors.bark};
+  background: ${({ theme }) => theme.colors.forest};
+  box-shadow: 0 8px 24px rgba(8, 28, 21, 0.35);
+  color: ${({ theme }) => theme.colors.white};
+`;
+
+export const ChromeTrialSpacer = styled.div`
+  height: 3.75rem;
+  flex-shrink: 0;
 `;
 
 export const ChromeTrialLabel = styled.span`
-  flex: 1;
+  flex: 1 1 14rem;
   min-width: 10rem;
-  color: ${({ theme }) => theme.colors.bark};
-  font-size: 0.78rem;
+  color: ${({ theme }) => theme.colors.white};
+  font-size: 0.85rem;
   font-weight: 700;
 `;
 
 export const ChromeTrialButton = styled.button`
   margin: 0;
-  padding: 0.28rem 0.65rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  padding: 0.35rem 0.75rem;
+  border: 2px solid ${({ theme }) => theme.colors.white};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ theme }) => theme.colors.parchment};
-  color: ${({ theme }) => theme.colors.bark};
+  background: ${({ $active, theme }) =>
+    $active ? theme.colors.white : "transparent"};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.forest : theme.colors.white};
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
 
   &:hover {
-    filter: brightness(1.05);
+    background: ${({ theme }) => theme.colors.white};
+    color: ${({ theme }) => theme.colors.forest};
   }
 `;
 

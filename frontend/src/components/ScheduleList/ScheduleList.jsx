@@ -11,9 +11,6 @@ import {
   CategoryOption,
   CategoryOptions,
   CategoryTag,
-  ChromeTrial,
-  ChromeTrialButton,
-  ChromeTrialLabel,
   ColorPicker,
   CustomCategoryRow,
   Empty,
@@ -33,7 +30,7 @@ import {
   TitleToggle,
   Timeline
 } from "./ScheduleList.styles";
-import { CHROME_SETS, DEFAULT_CHROME_SET_INDEX } from "./chromeSets";
+import { CHROME_SETS } from "./chromeSets";
 
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
@@ -78,6 +75,7 @@ const ScheduleList = ({
   onDelete,
   wakeAt = "07:00",
   bedAt = "00:00",
+  chromeSet = CHROME_SETS[0],
   onWakeChange = () => {},
   onBedChange = () => {}
 }) => {
@@ -85,14 +83,9 @@ const ScheduleList = ({
   const [formBaseline, setFormBaseline] = useState(() => formSnapshot(emptyEvent));
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
-  const [chromeIndex, setChromeIndex] = useState(DEFAULT_CHROME_SET_INDEX);
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
-  const chromeSet = CHROME_SETS[chromeIndex];
-  const cycleChrome = (delta) => {
-    setChromeIndex((i) => (i + delta + CHROME_SETS.length) % CHROME_SETS.length);
-  };
 
   useEffect(() => {
     if (openId == null) return undefined;
@@ -182,28 +175,6 @@ const ScheduleList = ({
 
   return (
     <Card title="Today's Schedule" subtitle="Let's Go!">
-      <ChromeTrial role="group" aria-label="Session chrome color sets">
-        <ChromeTrialButton type="button" onClick={() => cycleChrome(-1)} aria-label="Previous chrome set">
-          ← Prev
-        </ChromeTrialButton>
-        <ChromeTrialLabel>
-          Chrome set: {chromeSet.label} ({chromeIndex + 1}/{CHROME_SETS.length})
-        </ChromeTrialLabel>
-        <ChromeTrialButton type="button" onClick={() => cycleChrome(1)} aria-label="Next chrome set">
-          Next →
-        </ChromeTrialButton>
-        {CHROME_SETS.map((set, index) => (
-          <ChromeTrialButton
-            key={set.id}
-            type="button"
-            aria-pressed={index === chromeIndex}
-            onClick={() => setChromeIndex(index)}
-            title={set.label}
-          >
-            {index + 1}
-          </ChromeTrialButton>
-        ))}
-      </ChromeTrial>
       <Timeline>
         <Marker>
           <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
@@ -398,6 +369,10 @@ ScheduleList.propTypes = {
       category_color: PropTypes.string
     })
   ).isRequired,
+  chromeSet: PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    label: PropTypes.string.isRequired
+  }),
   onAdd: PropTypes.func.isRequired,
   onUpdate: PropTypes.func,
   onDelete: PropTypes.func.isRequired,

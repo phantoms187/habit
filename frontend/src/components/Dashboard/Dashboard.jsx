@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import AppLayout from "../AppLayout";
 import Button from "../Button";
+import ChromeSetPicker from "../ChromeSetPicker/ChromeSetPicker";
 import DayPicker from "../DayPicker";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
 import ScheduleList from "../ScheduleList";
+import { CHROME_SETS, DEFAULT_CHROME_SET_INDEX } from "../ScheduleList/chromeSets";
 import TodoList from "../TodoList";
 import {
   createFocusItem,
@@ -50,6 +52,8 @@ const Dashboard = () => {
   const [day, setDay] = useState(emptyDay);
   const [status, setStatus] = useState("Loading your day...");
   const [error, setError] = useState("");
+  const [chromeIndex, setChromeIndex] = useState(DEFAULT_CHROME_SET_INDEX);
+  const chromeSet = CHROME_SETS[chromeIndex];
 
   const loadDay = useCallback(async (nextDate) => {
     setStatus("Loading your day...");
@@ -90,6 +94,7 @@ const Dashboard = () => {
         </Button>
       }
     >
+      <ChromeSetPicker chromeIndex={chromeIndex} onChange={setChromeIndex} />
       <DayPicker date={date} today={today} onChange={setDate} />
       {status ? <Status>{status}</Status> : null}
       {error ? <Status $error>{error}</Status> : null}
@@ -137,6 +142,7 @@ const Dashboard = () => {
             items={day.schedule_items}
             wakeAt={day.wake_at || "07:00"}
             bedAt={day.bed_at || "00:00"}
+            chromeSet={chromeSet}
             onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
             onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
             onAdd={(item) => run(() => createScheduleItem(date, item))}
