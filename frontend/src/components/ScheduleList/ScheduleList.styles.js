@@ -108,7 +108,7 @@ export const Empty = styled.p`
 
 /*
  * dogs = auburn; music = pumpkin (distinct orangey-browns).
- * dogs/music offer 3 selectable shades (lighter / current / deeper).
+ * dogs/music offer 7 selectable shades (lighter → deeper); index 3 = current.
  */
 const CATEGORY_FILLS = {
   work: "#EEC4D6",
@@ -127,21 +127,33 @@ const CATEGORY_DEEP_FILLS = {
   growth: "#8FC48A"
 };
 
-/** Side-by-side shade picks for dogs + music only. */
+/** Side-by-side shade picks for dogs + music only (7 steps, live restyle). */
 export const SHADE_OPTIONS = {
   dogs: [
-    { id: "lighter", label: "lighter", fill: "#C47A58", deep: "#9E5436" },
-    { id: "current", label: "current", fill: "#9E5436", deep: "#7A3A22" },
-    { id: "deeper", label: "deeper", fill: "#7A3A22", deep: "#5A2A18" }
+    { id: "s1", label: "lightest", fill: "#D4A088", deep: "#C47A58" },
+    { id: "s2", label: "lighter", fill: "#C47A58", deep: "#B06648" },
+    { id: "s3", label: "light", fill: "#B06648", deep: "#9E5436" },
+    { id: "s4", label: "current", fill: "#9E5436", deep: "#7A3A22" },
+    { id: "s5", label: "deep", fill: "#8A4630", deep: "#6E3420" },
+    { id: "s6", label: "deeper", fill: "#7A3A22", deep: "#5A2A18" },
+    { id: "s7", label: "deepest", fill: "#5A2A18", deep: "#3E1C10" }
   ],
   music: [
-    { id: "lighter", label: "lighter", fill: "#EBA85F", deep: "#E0893A" },
-    { id: "current", label: "current", fill: "#E0893A", deep: "#C46A22" },
-    { id: "deeper", label: "deeper", fill: "#C46A22", deep: "#9A4E18" }
+    { id: "s1", label: "lightest", fill: "#F0C080", deep: "#EBA85F" },
+    { id: "s2", label: "lighter", fill: "#EBA85F", deep: "#E6984A" },
+    { id: "s3", label: "light", fill: "#E6984A", deep: "#E0893A" },
+    { id: "s4", label: "current", fill: "#E0893A", deep: "#C46A22" },
+    { id: "s5", label: "deep", fill: "#D07830", deep: "#B85C1E" },
+    { id: "s6", label: "deeper", fill: "#C46A22", deep: "#9A4E18" },
+    { id: "s7", label: "deepest", fill: "#9A4E18", deep: "#6E3610" }
   ]
 };
 
 export const SHADE_CATEGORIES = Object.keys(SHADE_OPTIONS);
+
+/** Default live shade = middle "current" step. */
+export const defaultShadeFill = (category) =>
+  SHADE_OPTIONS[category]?.[3]?.fill || CATEGORY_FILLS[category];
 
 const normalizeHex = (hex) => String(hex || "").trim().toUpperCase();
 

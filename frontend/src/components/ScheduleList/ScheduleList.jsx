@@ -31,17 +31,16 @@ import {
   TitleToggle,
   Timeline,
   SHADE_CATEGORIES,
-  SHADE_OPTIONS
+  SHADE_OPTIONS,
+  defaultShadeFill
 } from "./ScheduleList.styles";
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
 
 const isShadeCategory = (category) => SHADE_CATEGORIES.includes(category);
 
-const shadeColorForItem = (item) => {
-  if (!item?.category || !isShadeCategory(item.category)) return "";
-  return item.category_color || SHADE_OPTIONS[item.category][1].fill;
-};
+const initialLiveShades = () =>
+  Object.fromEntries(SHADE_CATEGORIES.map((cat) => [cat, defaultShadeFill(cat)]));
 
 const ClockTime = ({ label, suffix, value, onChange }) => (
   <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
@@ -73,10 +72,6 @@ const formSnapshot = (form) =>
     eventEnd: form.eventEnd || "",
     eventDescription: form.eventDescription.trim(),
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
-    shadeColor:
-      !form.customOpen && isShadeCategory(form.category)
-        ? (form.shadeColor || SHADE_OPTIONS[form.category][1].fill).toUpperCase()
-        : "",
     customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
     customOpen: Boolean(form.customOpen)
   });
@@ -95,6 +90,8 @@ const ScheduleList = ({
   const [formBaseline, setFormBaseline] = useState(() => formSnapshot(emptyEvent));
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
+  /* Live dogs/music shades — click restyles all matching entries page-wide. */
+  const [liveShades, setLiveShades] = useState(initialLiveShades);
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
@@ -120,11 +117,14 @@ const ScheduleList = ({
     : eventForm.category;
 
   const selectPreset = (category, shadeFill) => {
+    if (isShadeCategory(category) && shadeFill) {
+      setLiveShades((current) => ({ ...current, [category]: shadeFill }));
+    }
     setEventForm((current) => ({
       ...current,
       category,
       shadeColor: isShadeCategory(category)
-        ? shadeFill || SHADE_OPTIONS[category][1].fill
+        ? shadeFill || liveShades[category] || defaultShadeFill(category)
         : "",
       customOpen: false,
       customCategory: "",
@@ -151,7 +151,9 @@ const ScheduleList = ({
       eventEnd: item.ends_at || "",
       eventDescription: item.description || "",
       category: isPreset ? item.category : "",
-      shadeColor: isShadeCategory(item.category) ? shadeColorForItem(item) : "",
+      shadeColor: isShadeCategory(item.category)
+        ? liveShades[item.category] || defaultShadeFill(item.category)
+        : "",
       customCategory: isCustom ? item.category : "",
       customColor: isCustom ? item.category_color || DEFAULT_CUSTOM_COLOR : DEFAULT_CUSTOM_COLOR,
       customOpen: isCustom
@@ -180,7 +182,11 @@ const ScheduleList = ({
       category_color: isCustom
         ? (eventForm.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase()
         : isShaded
-          ? (eventForm.shadeColor || SHADE_OPTIONS[selectedCategory][1].fill).toUpperCase()
+          ? (
+              liveShades[selectedCategory] ||
+              eventForm.shadeColor ||
+              defaultShadeFill(selectedCategory)
+            ).toUpperCase()
           : null
     };
     if (editingId != null) {
@@ -196,7 +202,9 @@ const ScheduleList = ({
   const entryTint = (item) => {
     if (!item.category) return "";
     const isPreset = PRESET_CATEGORIES.includes(item.category);
-    if (isShadeCategory(item.category)) return shadeColorForItem(item);
+    if (isShadeCategory(item.category)) {
+      return liveShades[item.category] || defaultShadeFill(item.category);
+    }
     if (!isPreset) return item.category_color || DEFAULT_CUSTOM_COLOR;
     return "";
   };
@@ -316,15 +324,16 @@ const ScheduleList = ({
             {PRESET_CATEGORIES.map((category) => {
               if (isShadeCategory(category)) {
                 const shades = SHADE_OPTIONS[category];
-                const activeCat = !eventForm.customOpen && eventForm.category === category;
-                const selectedShade = activeCat
-                  ? (eventForm.shadeColor || shades[1].fill).toUpperCase()
-                  : "";
+                const liveFill = (
+                  liveShades[category] || defaultShadeFill(category)
+                ).toUpperCase();
+                const catSelected =
+                  !eventForm.customOpen && eventForm.category === category;
                 return (
                   <ShadeGroup key={category} role="group" aria-label={`${category} shades`}>
                     {shades.map((shade) => {
-                      const active =
-                        activeCat && selectedShade === shade.fill.toUpperCase();
+                      const isLive = liveFill === shade.fill.toUpperCase();
+                      const active = isLive;
                       return (
                         <CategoryOption
                           key={`${category}-${shade.id}`}
@@ -335,6 +344,7 @@ const ScheduleList = ({
                           aria-pressed={active}
                           aria-label={`${category} ${shade.label}`}
                           title={`${category} · ${shade.label}`}
+                          data-cat-selected={catSelected ? "true" : undefined}
                           onClick={() => selectPreset(category, shade.fill)}
                         >
                           {category}
