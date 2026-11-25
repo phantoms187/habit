@@ -249,13 +249,45 @@ const categoryFill = (name, customColor) => {
   return CATEGORY_FILLS[name] || "#DECDB8";
 };
 
+/* WCAG relative luminance of #RRGGBB (invalid → treat as light). */
+const relativeLuminance = (hex) => {
+  const h = String(hex || "").replace("#", "");
+  if (!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
+  const channel = (n) => {
+    const s = n / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  const r = channel(parseInt(h.slice(0, 2), 16));
+  const g = channel(parseInt(h.slice(2, 4), 16));
+  const b = channel(parseInt(h.slice(4, 6), 16));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrastRatio = (l1, l2) => {
+  const light = Math.max(l1, l2);
+  const dark = Math.min(l1, l2);
+  return (light + 0.05) / (dark + 0.05);
+};
+
+/* Bark when contrast ≥ 3:1; light gray chrome when fill is too dark. */
+const GRAY_CHROME = "#C4C4C4";
+const categoryChrome = (fill, bark) => {
+  const barkHex = bark || "#6F4E37";
+  if (contrastRatio(relativeLuminance(fill), relativeLuminance(barkHex)) >= 3) {
+    return barkHex;
+  }
+  return GRAY_CHROME;
+};
+
 export const CategoryOption = styled.button`
   margin: 0;
   padding: 0.28rem 0.7rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $category, theme }) => categoryChrome(categoryFill($category), theme.colors.bark)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category }) => categoryFill($category)};
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ $category, theme }) =>
+    categoryChrome(categoryFill($category), theme.colors.bark)};
   font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -282,11 +314,14 @@ export const CategoryOption = styled.button`
 export const CategoryTag = styled.span`
   flex-shrink: 0;
   padding: 0.12rem 0.45rem;
-  /* Custom fill only — bark border + text match presets. */
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  /* Fill stays category color; bark → gray chrome when fill is too dark. */
+  border: 1px solid
+    ${({ $category, $color, theme }) =>
+      categoryChrome(categoryFill($category, $color), theme.colors.bark)};
   border-radius: ${({ theme }) => theme.radii.sm};
   background: ${({ $category, $color }) => categoryFill($category, $color)};
-  color: ${({ theme }) => theme.colors.bark};
+  color: ${({ $category, $color, theme }) =>
+    categoryChrome(categoryFill($category, $color), theme.colors.bark)};
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
