@@ -16,8 +16,8 @@ const readyBounds = { wakeAt: "07:00", bedAt: "22:00" };
 describe("layoutDayBlocks", () => {
   const min = (h, m) => h * 60 + m;
 
-  it("puts overlapping events in separate cols; reuses under ended blocks", () => {
-    /* Pro 7–7:30, Mia 7–8:45, Donnie 8–9 → Pro+Donnie same col, Mia beside */
+  it("assigns Pro=1 Donnie=2 Mia=3 (unique cols, shortest first)", () => {
+    /* Pro 7–7:30, Mia 7–8:45, Donnie 8–9 — Donnie under Pro in time, own col */
     const { layout, overflow } = layoutDayBlocks([
       { id: "pro", start: min(7, 0), end: min(7, 30) },
       { id: "mia", start: min(7, 0), end: min(8, 45) },
@@ -25,12 +25,12 @@ describe("layoutDayBlocks", () => {
     ]);
     expect(overflow).toBe(false);
     expect(layout.get("pro").col).toBe(0);
-    expect(layout.get("mia").col).toBe(1);
-    expect(layout.get("don").col).toBe(0);
-    expect(layout.get("pro").cols).toBe(2);
+    expect(layout.get("don").col).toBe(1);
+    expect(layout.get("mia").col).toBe(2);
+    expect(layout.get("pro").cols).toBe(3);
   });
 
-  it("staggers under a long span instead of stacking hole-reuses", () => {
+  it("gives each event in a connected cluster its own column", () => {
     const { layout, overflow } = layoutDayBlocks([
       { id: "mi", start: min(18, 15), end: min(21, 30) },
       { id: "pro", start: min(19, 0), end: min(19, 30) },
@@ -38,11 +38,11 @@ describe("layoutDayBlocks", () => {
       { id: "don", start: min(20, 53), end: min(21, 0) }
     ]);
     expect(overflow).toBe(false);
-    expect(layout.get("mi").col).toBe(0);
+    expect(layout.get("don").col).toBe(0);
     expect(layout.get("pro").col).toBe(1);
     expect(layout.get("mia").col).toBe(2);
-    expect(layout.get("don").col).toBe(1);
-    expect(layout.get("mia").cols).toBe(3);
+    expect(layout.get("mi").col).toBe(3);
+    expect(layout.get("mi").cols).toBe(4);
   });
 
   it("flags overflow when more than MAX_OVERLAP_COLS concurrent", () => {

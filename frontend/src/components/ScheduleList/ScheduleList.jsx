@@ -60,20 +60,24 @@ const maxConcurrentIn = (cluster) => {
   return Math.max(1, max);
 };
 
-/** Start asc, shorter first on ties (stable ids last). */
+/** Shortest duration first, then start, then id — yields Pro→Donnie→Mia. */
 const byPackOrder = (a, b) =>
-  a.start - b.start || a.end - b.end || String(a.id).localeCompare(String(b.id));
+  a.end - a.start - (b.end - b.start) ||
+  a.start - b.start ||
+  String(a.id).localeCompare(String(b.id));
 
 /**
  * General overlap packing (no event-name special cases):
- * - Overlapping events get separate columns (interval first-fit).
- * - Prefer a fresh column over reclaiming a non-base hole while under
- *   maxConcurrent+1 (stagger under a long spanning event).
- * - Cap at MAX_OVERLAP_COLS; if peak concurrent exceeds that, set overflow
- *   and ask Dave — do not invent a 7th+ lane strategy.
+ * - Connected overlap clusters share a column strip.
+ * - Within a cluster each event gets its own column (no hole-reuse),
+ *   ordered shortest→longest so Pro=1, Donnie=2, Mia=3.
+ * - Cap at MAX_OVERLAP_COLS; if peak concurrent or cluster width exceeds
+ *   that, set overflow and ask Dave — do not invent a 7th+ lane strategy.
  */
 export const layoutDayBlocks = (blocks) => {
-  const sorted = [...blocks].sort(byPackOrder);
+  const sorted = [...blocks].sort(
+    (a, b) => a.start - b.start || a.end - b.end || String(a.id).localeCompare(String(b.id))
+  );
   const layout = new Map();
   let overflow = false;
   let cluster = [];
@@ -82,43 +86,13 @@ export const layoutDayBlocks = (blocks) => {
   const flush = () => {
     if (!cluster.length) return;
     const peak = maxConcurrentIn(cluster);
-    if (peak > MAX_OVERLAP_COLS) overflow = true;
-    const staggerLimit = Math.min(MAX_OVERLAP_COLS, peak + 1);
-    const colEnds = [];
-
-    cluster
-      .slice()
-      .sort(byPackOrder)
-      .forEach((ev) => {
-        let col = colEnds.findIndex((end) => end <= ev.start);
-        if (col === -1) {
-          if (colEnds.length >= MAX_OVERLAP_COLS) {
-            overflow = true;
-            col = MAX_OVERLAP_COLS - 1;
-            colEnds[col] = Math.max(colEnds[col] || 0, ev.end);
-          } else {
-            col = colEnds.length;
-            colEnds.push(ev.end);
-          }
-        } else if (col > 0 && colEnds.length < staggerLimit) {
-          /* Stagger: don't reclaim mid holes until stagger lanes are open. */
-          if (colEnds.length >= MAX_OVERLAP_COLS) {
-            overflow = true;
-            colEnds[col] = ev.end;
-          } else {
-            col = colEnds.length;
-            colEnds.push(ev.end);
-          }
-        } else {
-          colEnds[col] = ev.end;
-        }
-        layout.set(ev.id, { col, cols: 1 });
-      });
-
-    const cols = Math.max(1, Math.min(MAX_OVERLAP_COLS, colEnds.length));
-    cluster.forEach((ev) => {
-      const prev = layout.get(ev.id);
-      layout.set(ev.id, { col: Math.min(prev.col, cols - 1), cols });
+    if (peak > MAX_OVERLAP_COLS || cluster.length > MAX_OVERLAP_COLS) {
+      overflow = true;
+    }
+    const ordered = cluster.slice().sort(byPackOrder);
+    const cols = Math.max(1, Math.min(MAX_OVERLAP_COLS, ordered.length));
+    ordered.forEach((ev, i) => {
+      layout.set(ev.id, { col: Math.min(i, MAX_OVERLAP_COLS - 1), cols });
     });
     cluster = [];
     clusterEnd = -Infinity;
