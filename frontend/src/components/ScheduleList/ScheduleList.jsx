@@ -38,6 +38,50 @@ import {
 
 /** Half-hour row height — keep in sync with DayGrid --slot-h. */
 const SLOT_REM = 2.35;
+const LANE_PAD_REM = 0.25;
+const COL_GAP_REM = 0.2;
+
+/**
+ * Pack overlapping [start,end) blocks into side-by-side columns
+ * within each collision cluster (classic day-calendar layout).
+ */
+export const layoutDayBlocks = (blocks) => {
+  const sorted = [...blocks].sort(
+    (a, b) => a.start - b.start || b.end - a.end || a.id - b.id
+  );
+  const layout = new Map();
+  let cluster = [];
+  let clusterEnd = -Infinity;
+
+  const flush = () => {
+    if (!cluster.length) return;
+    const colEnds = [];
+    const assigned = cluster.map((ev) => {
+      let col = colEnds.findIndex((end) => end <= ev.start);
+      if (col === -1) {
+        col = colEnds.length;
+        colEnds.push(ev.end);
+      } else {
+        colEnds[col] = ev.end;
+      }
+      return { id: ev.id, col };
+    });
+    const cols = Math.max(1, colEnds.length);
+    assigned.forEach(({ id, col }) => {
+      layout.set(id, { col, cols });
+    });
+    cluster = [];
+    clusterEnd = -Infinity;
+  };
+
+  sorted.forEach((ev) => {
+    if (cluster.length && ev.start >= clusterEnd) flush();
+    cluster.push(ev);
+    clusterEnd = Math.max(clusterEnd, ev.end);
+  });
+  flush();
+  return layout;
+};
 
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
@@ -299,28 +343,48 @@ const ScheduleList = ({
   const gridEnd =
     slots.length && gridOrigin != null ? gridOrigin + slots.length * 30 : null;
 
-  const blockGeometry = (item) => {
-    if (gridOrigin == null || gridEnd == null) return null;
-    const start = timelineMinutes(item.starts_at, wakeAt);
-    if (start == null) return null;
-    let end = item.ends_at ? timelineMinutes(item.ends_at, wakeAt) : start + 30;
-    if (end == null) end = start + 30;
-    if (end < start) end += DAY_MINUTES;
-    if (end <= start) end = start + 30;
-    const clampedStart = Math.max(start, gridOrigin);
-    const clampedEnd = Math.min(end, gridEnd);
-    if (clampedEnd <= gridOrigin || clampedStart >= gridEnd) return null;
-    const topMin = Math.max(0, clampedStart - gridOrigin);
-    const heightMin = Math.max(15, clampedEnd - clampedStart);
+  const blockRanges = (() => {
+    if (gridOrigin == null || gridEnd == null) return [];
+    return items
+      .map((item) => {
+        const startRaw = timelineMinutes(item.starts_at, wakeAt);
+        if (startRaw == null) return null;
+        let endRaw = item.ends_at ? timelineMinutes(item.ends_at, wakeAt) : startRaw + 30;
+        if (endRaw == null) endRaw = startRaw + 30;
+        if (endRaw < startRaw) endRaw += DAY_MINUTES;
+        if (endRaw <= startRaw) endRaw = startRaw + 30;
+        const start = Math.max(startRaw, gridOrigin);
+        const end = Math.min(endRaw, gridEnd);
+        if (end <= gridOrigin || start >= gridEnd) return null;
+        return { id: item.id, start, end, item };
+      })
+      .filter(Boolean);
+  })();
+
+  const columnLayout = layoutDayBlocks(blockRanges);
+
+  const blockGeometry = (range) => {
+    const topMin = Math.max(0, range.start - gridOrigin);
+    const heightMin = Math.max(15, range.end - range.start);
+    const { col = 0, cols = 1 } = columnLayout.get(range.id) || {};
+    const gap = cols > 1 ? COL_GAP_REM : 0;
+    /* Stretch each block to fill its full side-by-side column slot. */
+    const left = `calc(${(col / cols) * 100}% + ${LANE_PAD_REM}rem + ${col > 0 ? gap / 2 : 0}rem)`;
+    const right = `calc(${((cols - col - 1) / cols) * 100}% + ${LANE_PAD_REM}rem + ${
+      col < cols - 1 ? gap / 2 : 0
+    }rem)`;
     return {
       top: `${(topMin / 30) * SLOT_REM}rem`,
-      height: `${(heightMin / 30) * SLOT_REM}rem`
+      height: `${(heightMin / 30) * SLOT_REM}rem`,
+      left,
+      right,
+      col
     };
   };
 
-  const renderEntry = (item) => {
-    const geo = blockGeometry(item);
-    if (!geo) return null;
+  const renderEntry = (range) => {
+    const item = range.item;
+    const geo = blockGeometry(range);
     const timeLabel = item.ends_at
       ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
       : formatClock(item.starts_at);
@@ -332,6 +396,9 @@ const ScheduleList = ({
         $open={open}
         $top={geo.top}
         $height={geo.height}
+        $left={geo.left}
+        $right={geo.right}
+        $col={geo.col}
         $category={item.category || ""}
         $color={tint}
         ref={open ? openEntryRef : null}
@@ -403,7 +470,7 @@ const ScheduleList = ({
               {slots.map((time) => (
                 <GridRow key={`row-${time}`} $hourMark={isHourLabel(time)} data-slot={time} />
               ))}
-              {items.map(renderEntry)}
+              {blockRanges.map(renderEntry)}
             </GridLane>
           </DayGrid>
         )}

@@ -213,14 +213,15 @@ export const BoundsPrompt = styled.p`
   font-style: italic;
 `;
 
-/** Full-width block spanning start→end on the day grid. */
+/** Day-calendar block; overlaps split into side-by-side columns that stretch full slot. */
 export const Entry = styled.div`
   position: absolute;
-  left: 0.35rem;
-  right: 0.2rem;
+  left: ${({ $left }) => $left};
+  right: ${({ $right }) => $right};
+  width: auto;
   top: ${({ $top }) => $top};
   height: ${({ $height }) => $height};
-  z-index: ${({ $open }) => ($open ? 40 : 8)};
+  z-index: ${({ $open, $col }) => ($open ? 40 : 8 + ($col || 0))};
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
@@ -229,7 +230,7 @@ export const Entry = styled.div`
   gap: 0.25rem 0.45rem;
   min-height: 1.35rem;
   margin: 0;
-  padding: 0.28rem 0.55rem;
+  padding: 0.28rem 0.45rem;
   overflow: hidden;
   border: 1px solid
     ${({ $category, $color, theme }) =>
