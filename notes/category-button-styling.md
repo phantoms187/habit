@@ -9,6 +9,6 @@ Schedule category chips in `ScheduleList` — leave as-is for now; later pull in
 - Selected: brightness lift (`brightness(1.08)`) + thicker pastel border (`3px solid` fill color)
 - Custom categories: color picker (default `#D6D6D6`) for fill + row tint; tag chrome same bark/gray rule as presets
 - Categorized rows: deep-fill gradient tint (~60% → 60/40 → clear); gray-tint outline `#C4C4C4` when needed
-- Entry time + title: forest green if contrast vs category bg ≥ 3:1, else gray `#C4C4C4` (no time bubble)
+- Entry time + title: forest green if contrast vs category bg ≥ 3:1, else vanilla (`theme.colors.white`) — no time bubble
 
 Source: `frontend/src/components/ScheduleList/ScheduleList.styles.js` (`CategoryOption`, `CategoryTag`, `Entry`).

@@ -190,14 +190,14 @@ const needsGrayChrome = (fill, bark) => {
 const categoryChrome = (fill, bark) =>
   needsGrayChrome(fill, bark) ? GRAY_CHROME : bark || "#6F4E37";
 
-/* Time + title: forest when contrast vs category bg ≥ 3:1, else light gray. */
-const entryInk = (categoryBg, forest) => {
+/* Time + title: forest when contrast vs category bg ≥ 3:1, else vanilla (lightest component bg). */
+const entryInk = (categoryBg, forest, vanilla) => {
   if (
     contrastRatio(relativeLuminance(categoryBg), relativeLuminance(forest)) >= 3
   ) {
     return forest;
   }
-  return GRAY_CHROME;
+  return vanilla;
 };
 
 export const Entry = styled.div`
@@ -220,7 +220,11 @@ export const Entry = styled.div`
   border-radius: ${({ theme }) => theme.radii.sm};
   color: ${({ $category, $color, theme }) =>
     $category
-      ? entryInk(categoryDeepFill($category, $color), theme.colors.forest)
+      ? entryInk(
+          categoryDeepFill($category, $color),
+          theme.colors.forest,
+          theme.colors.white
+        )
       : theme.colors.forest};
   font-size: 14px;
   font-weight: 700;
