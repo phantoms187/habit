@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
 import ScheduleList, {
   boundsReady,
+  eventOffsetMinutes,
   eventWithinBounds,
   halfHourSlots,
   hourLabelBlockedByEvents,
@@ -11,7 +12,7 @@ import ScheduleList, {
   MAX_OVERLAP_COLS
 } from "./ScheduleList";
 
-const readyBounds = { wakeAt: "07:00", bedAt: "22:00" };
+const readyBounds = { wakeAt: "06:00", bedAt: "22:00" };
 
 describe("layoutDayBlocks", () => {
   const min = (h, m) => h * 60 + m;
@@ -65,6 +66,18 @@ describe("halfHourSlots", () => {
       "10:00",
       "10:30"
     ]);
+  });
+
+  it("includes wake when wake is already on a half-hour", () => {
+    expect(halfHourSlots("07:00", "09:00")[0]).toBe("07:00");
+    expect(halfHourSlots("07:00", "09:00")).toContain("07:30");
+  });
+
+  it("pins Mia 7:00 to the 7:00 grid line (not ~7:50)", () => {
+    const slots = halfHourSlots("06:00", "22:00");
+    expect(slots[0]).toBe("06:00");
+    expect(eventOffsetMinutes("07:00", "06:00", slots[0])).toBe(60);
+    expect(eventOffsetMinutes("07:00", "06:00", slots[0]) / 30).toBe(2);
   });
 
   it("marks whole hours for grid labels only", () => {

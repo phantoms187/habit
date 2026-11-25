@@ -13,7 +13,7 @@ export const Surface = styled.section`
   max-width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  overflow: hidden;
+  overflow: ${({ $overflowVisible }) => ($overflowVisible ? "visible" : "hidden")};
   /* Empty left cards: title (+ by label) sits vertically centered */
   ${({ $empty }) =>
     $empty

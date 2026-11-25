@@ -18,6 +18,8 @@ import {
   DayGrid,
   Empty,
   Entry,
+  EntryChrome,
+  EntryMeta,
   EntryTime,
   EventDescription,
   ExpandAdd,
@@ -124,14 +126,17 @@ const formatHHMM = (totalMinutes) => {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 };
 
-/** Clock :00/:30 ticks after wake until (not including) bed; wraps past midnight. */
+/**
+ * Clock :00/:30 ticks from wake through bed (excluding bed).
+ * If wake is already on a half-hour, include that tick so 7:00 events
+ * land on the 7:00 line (not shifted later by starting at 7:30).
+ */
 export const halfHourSlots = (wakeAt, bedAt) => {
   const wake = parseMinutes(wakeAt);
   const bed = parseMinutes(bedAt);
   if (wake == null || bed == null) return [];
   const end = bed <= wake ? bed + DAY_MINUTES : bed;
-  // Snap to the next clock half-hour strictly after wake.
-  let t = wake + 1;
+  let t = wake;
   const rem = t % 30;
   if (rem !== 0) t += 30 - rem;
   const slots = [];
@@ -161,6 +166,14 @@ const timelineMinutes = (hhmm, wakeAt) => {
   const t = parseMinutes(hhmm);
   if (wake == null || t == null) return null;
   return t < wake ? t + DAY_MINUTES : t;
+};
+
+/** Minutes from grid origin → event start (0 = flush with that clock line). */
+export const eventOffsetMinutes = (startsAt, wakeAt, gridOriginHhmm) => {
+  const start = timelineMinutes(startsAt, wakeAt);
+  const origin = timelineMinutes(gridOriginHhmm, wakeAt);
+  if (start == null || origin == null) return null;
+  return Math.max(0, start - origin);
 };
 
 /**
@@ -390,7 +403,8 @@ const ScheduleList = ({
 
   const blockGeometry = (range) => {
     const topMin = Math.max(0, range.start - gridOrigin);
-    const heightMin = Math.max(15, range.end - range.start);
+    /* Full start→end span (no artificial short cap); floor keeps a tap target. */
+    const heightMin = Math.max(20, range.end - range.start);
     const { col = 0, cols = 1 } = columnLayout.get(range.id) || {};
     const gap = cols > 1 ? COL_GAP_REM : 0;
     /* Stretch each block to fill its full side-by-side column slot. */
@@ -398,21 +412,41 @@ const ScheduleList = ({
     const right = `calc(${((cols - col - 1) / cols) * 100}% + ${LANE_PAD_REM}rem + ${
       col < cols - 1 ? gap / 2 : 0
     }rem)`;
+    /* Short and/or multi-col slots (e.g. Pro 30m in col1/3) need compact chrome. */
+    const compact = heightMin <= 35 || cols >= 3;
     return {
       top: `${(topMin / 30) * SLOT_REM}rem`,
       height: `${(heightMin / 30) * SLOT_REM}rem`,
       left,
       right,
-      col
+      col,
+      cols,
+      compact
     };
+  };
+
+  const compactTimeLabel = (item) => {
+    if (!item.ends_at) return formatClock(item.starts_at);
+    const start = formatClock(item.starts_at);
+    const end = formatClock(item.ends_at);
+    /* Drop repeated am/pm on the start side when both share a suffix. */
+    const startSuffix = start.slice(-2);
+    const endSuffix = end.slice(-2);
+    if (startSuffix === endSuffix && (startSuffix === "am" || startSuffix === "pm")) {
+      return `${start.slice(0, -2)}–${end}`;
+    }
+    return `${start}–${end}`;
   };
 
   const renderEntry = (range) => {
     const item = range.item;
     const geo = blockGeometry(range);
-    const timeLabel = item.ends_at
-      ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
-      : formatClock(item.starts_at);
+    const compact = geo.compact;
+    const timeLabel = compact
+      ? compactTimeLabel(item)
+      : item.ends_at
+        ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
+        : formatClock(item.starts_at);
     const open = openId === item.id;
     const tint = entryTint(item);
     return (
@@ -424,45 +458,52 @@ const ScheduleList = ({
         $left={geo.left}
         $right={geo.right}
         $col={geo.col}
+        $compact={compact}
         $category={item.category || ""}
         $color={tint}
         ref={open ? openEntryRef : null}
       >
-        <EntryTime
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpenId(open ? null : item.id)}
-        >
-          {timeLabel}
-        </EntryTime>
-        <TitleToggle
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpenId(open ? null : item.id)}
-        >
-          {item.title}
-        </TitleToggle>
-        {item.category ? (
-          <CategoryTag $category={item.category} $color={tint || undefined}>
-            {item.category}
-          </CategoryTag>
-        ) : null}
-        <MiniActions>
-          <Button
-            variant="icon"
-            aria-label={`Edit ${item.title}`}
-            onClick={() => startEdit(item)}
+        <EntryChrome $compact={compact}>
+          <TitleToggle
+            type="button"
+            $compact={compact}
+            aria-expanded={open}
+            onClick={() => setOpenId(open ? null : item.id)}
           >
-            ✎
-          </Button>
-          <Button
-            variant="remove"
-            aria-label={`Remove ${item.title}`}
-            onClick={() => requestDelete(item.title, () => onDelete(item))}
+            {item.title}
+          </TitleToggle>
+          <MiniActions $compact={compact}>
+            <Button
+              variant="icon"
+              aria-label={`Edit ${item.title}`}
+              onClick={() => startEdit(item)}
+            >
+              ✎
+            </Button>
+            <Button
+              variant="remove"
+              aria-label={`Remove ${item.title}`}
+              onClick={() => requestDelete(item.title, () => onDelete(item))}
+            >
+              ×
+            </Button>
+          </MiniActions>
+        </EntryChrome>
+        <EntryMeta>
+          <EntryTime
+            type="button"
+            $compact={compact}
+            aria-expanded={open}
+            onClick={() => setOpenId(open ? null : item.id)}
           >
-            ×
-          </Button>
-        </MiniActions>
+            {timeLabel}
+          </EntryTime>
+          {!compact && item.category ? (
+            <CategoryTag $category={item.category} $color={tint || undefined}>
+              {item.category}
+            </CategoryTag>
+          ) : null}
+        </EntryMeta>
         {open ? (
           <Popover role="dialog" aria-label={`${item.title} description`}>
             {item.description?.trim() || "No description yet."}
@@ -474,7 +515,7 @@ const ScheduleList = ({
 
   return (
     <>
-    <Card title="Today's Schedule" subtitle="Let's Go!">
+    <Card title="Today's Schedule" subtitle="Let's Go!" overflowVisible>
       <Timeline>
         <Marker>
           <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />

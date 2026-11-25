@@ -1,8 +1,16 @@
 import PropTypes from "prop-types";
 import { HeaderAction, HeaderRow, Subtitle, Surface, Title } from "./Card.styles";
 
-const Card = ({ title, subtitle, headerAction, titleBump = false, empty = false, children }) => (
-  <Surface $empty={empty}>
+const Card = ({
+  title,
+  subtitle,
+  headerAction,
+  titleBump = false,
+  empty = false,
+  overflowVisible = false,
+  children
+}) => (
+  <Surface $empty={empty} $overflowVisible={overflowVisible}>
     {title || headerAction ? (
       <HeaderRow $hasSubtitle={Boolean(subtitle)} $empty={empty}>
         {title ? <Title $bump={titleBump}>{title}</Title> : <span />}
@@ -20,6 +28,7 @@ Card.propTypes = {
   headerAction: PropTypes.node,
   titleBump: PropTypes.bool,
   empty: PropTypes.bool,
+  overflowVisible: PropTypes.bool,
   children: PropTypes.node
 };
 

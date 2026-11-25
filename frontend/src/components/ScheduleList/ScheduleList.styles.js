@@ -123,12 +123,12 @@ export const Empty = styled.p`
 
 /*
  * Locked permanent fills:
- * - dogs = 30% darker than prior auburn #9E5436 → #6E3B26 (white text)
- * - music = former "lightest" pumpkin shade #F0C080
+ * - dogs = 30% darker than prior auburn #9E5436 →#6be0db (white text)
+ * - music = former "lightest" pumpkin shade#00d8d8
  */
 const CATEGORY_FILLS = {
   work: "#EEC4D6",
-  dogs: "#6E3B26",
+  dogs: "#6be0db",
   music: "#F0C080",
   health: "#F0E4A8",
   growth: "#B8DCB0"
@@ -137,7 +137,7 @@ const CATEGORY_FILLS = {
 /* Deeper cousins of chip pastels — entry row tint only. */
 const CATEGORY_DEEP_FILLS = {
   work: "#D992B0",
-  dogs: "#552819",
+  dogs: "#6be0db",
   music: "#EBA85F",
   health: "#D4C86A",
   growth: "#8FC48A"
@@ -145,7 +145,6 @@ const CATEGORY_DEEP_FILLS = {
 
 /** Dogs always white; others forest|vanilla by contrast. */
 export const categoryInk = (name, fill, theme) => {
-  if (name === "dogs") return "#FFFFFF";
   return forestOrVanilla(fill, theme);
 };
 
@@ -178,6 +177,7 @@ export const HourRail = styled.div`
 export const GridLane = styled.div`
   position: relative;
   min-width: 0;
+  overflow: visible;
   border-left: 1px solid
     ${({ theme }) => `color-mix(in srgb, ${theme.colors.bark} 28%, transparent)`};
 `;
@@ -233,16 +233,17 @@ export const Entry = styled.div`
   width: auto;
   top: ${({ $top }) => $top};
   height: ${({ $height }) => $height};
+  min-height: ${({ $height }) => $height};
   z-index: ${({ $open, $col }) => ($open ? 40 : 8 + ($col || 0))};
   box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  align-content: flex-start;
-  gap: 0.25rem 0.45rem;
-  min-height: 1.35rem;
+  flex-direction: column;
+  align-items: stretch;
+  /* Chrome sits in the middle of the timed span */
+  justify-content: center;
+  gap: ${({ $compact }) => ($compact ? "0.12rem" : "0.28rem")};
   margin: 0;
-  padding: 0.28rem 0.45rem;
+  padding: ${({ $compact }) => ($compact ? "0.28rem 0.4rem" : "0.4rem 0.55rem")};
   overflow: hidden;
   border: 1px solid
     ${({ $category, $color, theme }) =>
@@ -255,7 +256,7 @@ export const Entry = styled.div`
     $category
       ? categoryInk($category, categoryFill($category, $color), theme)
       : theme.colors.forest};
-  font-size: 13px;
+  font-size: ${({ $compact }) => ($compact ? "11px" : "13px")};
   font-weight: 700;
   background: ${({ $category, $color }) => {
     if (!$category) {
@@ -267,18 +268,38 @@ export const Entry = styled.div`
   }};
 `;
 
+/** Title + icon actions stay on one row so edit/delete never fall off a narrow col. */
+export const EntryChrome = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ $compact }) => ($compact ? "0.25rem" : "0.45rem")};
+  min-width: 0;
+  width: 100%;
+  padding: 0.05rem 0;
+`;
+
+export const EntryMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  min-width: 0;
+  padding: 0.05rem 0;
+`;
+
 export const EntryTime = styled.button`
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
-  padding: 0;
+  padding: 0.1rem 0.15rem;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  font-size: 11px;
+  font-size: ${({ $compact }) => ($compact ? "9px" : "11px")};
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   white-space: nowrap;
   opacity: 0.9;
   cursor: pointer;
@@ -290,13 +311,14 @@ export const TitleToggle = styled.button`
   display: inline-flex;
   align-items: flex-start;
   margin: 0;
-  padding: 0;
+  padding: 0.1rem 0.15rem;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   font-weight: inherit;
-  line-height: 1.25;
+  font-size: ${({ $compact }) => ($compact ? "11px" : "inherit")};
+  line-height: 1.2;
   text-align: left;
   white-space: normal;
   overflow: hidden;
@@ -310,7 +332,7 @@ export const Popover = styled.div`
   left: 0;
   z-index: 50;
   width: min(18rem, 70vw);
-  padding: 0.75rem 0.85rem;
+  padding: 0.85rem 1rem;
   border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.white};
@@ -327,25 +349,23 @@ export const MiniActions = styled.div`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  /* +50% vs prior 0.15rem between pencil and × */
-  gap: 0.225rem;
-  margin-left: auto;
+  gap: ${({ $compact }) => ($compact ? "0.12rem" : "0.25rem")};
+  margin-left: 0;
+  padding: 0.05rem;
 
   button,
   button:hover:not(:disabled),
   button:focus-visible {
-    /* 80% of the 2× schedule edit/delete glyphs */
-    width: 1.6rem;
-    height: 1.6rem;
-    min-width: 1.6rem;
-    padding: 0;
+    width: ${({ $compact }) => ($compact ? "1.15rem" : "1.6rem")};
+    height: ${({ $compact }) => ($compact ? "1.15rem" : "1.6rem")};
+    min-width: ${({ $compact }) => ($compact ? "1.15rem" : "1.6rem")};
+    padding: 0.1rem;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 1.36rem;
+    font-size: ${({ $compact }) => ($compact ? "1rem" : "1.36rem")};
     line-height: 1;
-    /* Pencil + × match event block text */
     color: inherit;
   }
 `;
