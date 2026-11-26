@@ -22,8 +22,9 @@ import {
   EntryMeta,
   EntryTime,
   EventDescription,
-  ExpandAdd,
-  ExpandAddLabel,
+  AddAction,
+  AddLabel,
+  AddToggleWrap,
   FieldLabel,
   TitleField,
   TitleRow,
@@ -518,7 +519,29 @@ const ScheduleList = ({
 
   return (
     <>
-    <Card title="Today's Schedule" subtitle="Let's Go!" overflowVisible>
+    <Card
+      title="Today's Schedule"
+      subtitle="Let's Go!"
+      overflowVisible
+      headerAction={
+        <AddAction>
+          <AddLabel $hidden={formOpen} aria-hidden={formOpen || undefined}>
+            Add Event
+          </AddLabel>
+          <AddToggleWrap $open={formOpen}>
+            <Button
+              type="button"
+              variant="icon"
+              aria-label={formOpen ? "Cancel add event" : "Add Event"}
+              aria-expanded={formOpen}
+              onClick={() => (formOpen ? closeEventForm() : setFormOpen(true))}
+            >
+              +
+            </Button>
+          </AddToggleWrap>
+        </AddAction>
+      }
+    >
       <Timeline>
         <Marker>
           <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
@@ -662,20 +685,7 @@ const ScheduleList = ({
             />
           </EventDescription>
         </AddEvent>
-      ) : (
-        <ExpandAdd>
-          <Button
-            type="button"
-            variant="icon"
-            aria-label="add event"
-            aria-expanded={false}
-            onClick={() => setFormOpen(true)}
-          >
-            +
-          </Button>
-          <ExpandAddLabel>add event</ExpandAddLabel>
-        </ExpandAdd>
-      )}
+      ) : null}
     </Card>
     {deleteDialog}
     </>

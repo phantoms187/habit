@@ -63,6 +63,9 @@ const EntryList = ({
         empty={items.length === 0 && !adding}
         headerAction={
           <AddAction>
+            <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
+              {addLabel}
+            </AddLabel>
             <AddToggleWrap $open={adding}>
               <Button
                 type="button"
@@ -74,9 +77,6 @@ const EntryList = ({
                 +
               </Button>
             </AddToggleWrap>
-            <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
-              {addLabel}
-            </AddLabel>
           </AddAction>
         }
       >

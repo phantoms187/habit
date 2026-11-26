@@ -102,7 +102,7 @@ const Dashboard = () => {
               title="I'm Excited about:"
               empty="No excitement yet."
               fieldLabel="Excitement today"
-              addLabel="add excitement"
+              addLabel="Add Excitement"
               placeholder="What's happening"
               items={day.excitements || []}
               onAdd={addFocus("excitement")}
@@ -116,7 +116,7 @@ const Dashboard = () => {
               subtitle="ripped yet?"
               empty="No exercise chosen yet."
               fieldLabel="Exercise for the day"
-              addLabel="add exercise"
+              addLabel="Add Exercise"
               placeholder="What's happening"
               items={day.exercises || []}
               onAdd={addFocus("exercise")}
@@ -130,7 +130,7 @@ const Dashboard = () => {
               subtitle="What are we getting done today?"
               empty="No priorities yet."
               fieldLabel="New priority"
-              addLabel="add priority"
+              addLabel="Add Priority"
               placeholder="What's happening"
               items={day.priorities || []}
               onAdd={addFocus("priority")}

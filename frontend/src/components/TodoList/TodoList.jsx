@@ -49,20 +49,20 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
       empty={todos.length === 0 && !adding}
       headerAction={
         <AddAction>
+          <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
+            Add Task
+          </AddLabel>
           <AddToggleWrap $open={adding}>
             <Button
               type="button"
               variant="icon"
-              aria-label={adding ? "Cancel add" : "add task"}
+              aria-label={adding ? "Cancel add" : "Add Task"}
               aria-expanded={adding}
               onClick={toggleAdd}
             >
               +
             </Button>
           </AddToggleWrap>
-          <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
-            add task
-          </AddLabel>
         </AddAction>
       }
     >

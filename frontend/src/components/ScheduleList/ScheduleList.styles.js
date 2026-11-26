@@ -62,21 +62,31 @@ export const AddEvent = styled.form`
   gap: 0.75rem;
 `;
 
-export const ExpandAdd = styled.div`
-  display: flex;
-  justify-content: center;
+export const AddAction = styled.span`
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 1.25rem;
+  gap: 0.35rem;
 `;
 
-export const ExpandAddLabel = styled.span`
+export const AddLabel = styled.span`
   color: ${({ theme }) => theme.colors.forest};
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
-  opacity: 0.85;
+  opacity: ${({ $hidden }) => ($hidden ? 0 : 0.85)};
+  max-width: ${({ $hidden }) => ($hidden ? "0" : "12rem")};
+  overflow: hidden;
+  transition:
+    opacity 0.18s ease,
+    max-width 0.18s ease;
+`;
+
+export const AddToggleWrap = styled.span`
+  display: inline-flex;
+  transition: transform 0.22s ease;
+  transform: rotate(${({ $open }) => ($open ? "45deg" : "0deg")});
+  transform-origin: center;
 `;
 
 export const TitleField = styled.div`
