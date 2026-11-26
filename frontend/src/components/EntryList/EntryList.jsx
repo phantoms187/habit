@@ -4,9 +4,29 @@ import Button from "../Button";
 import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { Input } from "../TextInput/TextInput.styles";
-import { AddToggleWrap, Control, Empty, FadeForm, Row, Title } from "./EntryList.styles";
+import {
+  AddAction,
+  AddLabel,
+  AddToggleWrap,
+  Control,
+  Empty,
+  FadeForm,
+  Row,
+  Title
+} from "./EntryList.styles";
 
-const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items, onAdd, onDelete }) => {
+const EntryList = ({
+  id,
+  title,
+  subtitle,
+  empty,
+  fieldLabel,
+  addLabel,
+  placeholder,
+  items,
+  onAdd,
+  onDelete
+}) => {
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState("");
   const inputRef = useRef(null);
@@ -42,17 +62,22 @@ const EntryList = ({ id, title, subtitle, empty, fieldLabel, placeholder, items,
         titleBump
         empty={items.length === 0 && !adding}
         headerAction={
-          <AddToggleWrap $open={adding}>
-            <Button
-              type="button"
-              variant="icon"
-              aria-label={adding ? `Cancel ${fieldLabel}` : `Add ${fieldLabel}`}
-              aria-expanded={adding}
-              onClick={toggleAdd}
-            >
-              +
-            </Button>
-          </AddToggleWrap>
+          <AddAction>
+            <AddToggleWrap $open={adding}>
+              <Button
+                type="button"
+                variant="icon"
+                aria-label={adding ? `Cancel ${fieldLabel}` : addLabel}
+                aria-expanded={adding}
+                onClick={toggleAdd}
+              >
+                +
+              </Button>
+            </AddToggleWrap>
+            <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
+              {addLabel}
+            </AddLabel>
+          </AddAction>
         }
       >
         {items.length === 0 ? <Empty>{empty}</Empty> : null}
@@ -101,6 +126,7 @@ EntryList.propTypes = {
   subtitle: PropTypes.string,
   empty: PropTypes.string.isRequired,
   fieldLabel: PropTypes.string.isRequired,
+  addLabel: PropTypes.string.isRequired,
   placeholder: PropTypes.string.isRequired,
   items: PropTypes.arrayOf(
     PropTypes.shape({

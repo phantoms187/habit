@@ -11,12 +11,12 @@ describe("TodoList", () => {
       <TodoList todos={[]} onAdd={onAdd} onToggle={jest.fn()} onDelete={jest.fn()} />
     );
 
-    await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.click(screen.getByRole("button", { name: "add task" }));
     expect(screen.getByRole("button", { name: "Cancel add" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("New todo"), "Walk after lunch");
     await user.click(screen.getByRole("button", { name: "Save todo" }));
 
     expect(onAdd).toHaveBeenCalledWith("Walk after lunch");
-    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "add task" })).toBeInTheDocument();
   });
 });

@@ -116,11 +116,11 @@ describe("ScheduleList", () => {
   it("prompts when wake or bed is unset", async () => {
     const user = userEvent.setup();
     renderWithTheme(<ScheduleList items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Add event" }));
+    await user.click(screen.getByRole("button", { name: "add event" }));
     expect(
       screen.getByText("Set wake-up and bedtime before adding events.")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add event" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "add event" })).toBeDisabled();
   });
 
   it("adds a schedule block", async () => {
@@ -130,7 +130,7 @@ describe("ScheduleList", () => {
       <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
     );
 
-    await user.click(screen.getByRole("button", { name: "Add event" }));
+    await user.click(screen.getByRole("button", { name: "add event" }));
     await user.type(screen.getByLabelText("Event title"), "Garden");
 
     await user.click(screen.getByRole("button", { name: "Choose Event start time" }));
@@ -147,7 +147,7 @@ describe("ScheduleList", () => {
     const endAm = within(endPicker).getByLabelText("AM (unchecked is PM)");
     if (!endAm.checked) await user.click(endAm);
 
-    await user.click(screen.getByRole("button", { name: "Add event" }));
+    await user.click(screen.getByRole("button", { name: "add event" }));
 
     expect(onAdd).toHaveBeenCalledWith({
       title: "Garden",
@@ -166,7 +166,7 @@ describe("ScheduleList", () => {
       <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
     );
 
-    await user.click(screen.getByRole("button", { name: "Add event" }));
+    await user.click(screen.getByRole("button", { name: "add event" }));
     await user.type(screen.getByLabelText("Event title"), "Studio");
     await user.click(screen.getByRole("button", { name: "music" }));
 
@@ -177,7 +177,7 @@ describe("ScheduleList", () => {
     const startAm = within(startPicker).getByLabelText("AM (unchecked is PM)");
     if (!startAm.checked) await user.click(startAm);
 
-    await user.click(screen.getByRole("button", { name: "Add event" }));
+    await user.click(screen.getByRole("button", { name: "add event" }));
 
     expect(onAdd).toHaveBeenCalledWith({
       title: "Studio",

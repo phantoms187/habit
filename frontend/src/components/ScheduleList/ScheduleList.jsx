@@ -23,6 +23,7 @@ import {
   EntryTime,
   EventDescription,
   ExpandAdd,
+  ExpandAddLabel,
   FieldLabel,
   TitleField,
   TitleRow,
@@ -666,12 +667,13 @@ const ScheduleList = ({
           <Button
             type="button"
             variant="icon"
-            aria-label="Add event"
+            aria-label="add event"
             aria-expanded={false}
             onClick={() => setFormOpen(true)}
           >
             +
           </Button>
+          <ExpandAddLabel>add event</ExpandAddLabel>
         </ExpandAdd>
       )}
     </Card>

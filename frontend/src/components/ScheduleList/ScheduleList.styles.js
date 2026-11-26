@@ -65,7 +65,18 @@ export const AddEvent = styled.form`
 export const ExpandAdd = styled.div`
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
   margin-top: 1.25rem;
+`;
+
+export const ExpandAddLabel = styled.span`
+  color: ${({ theme }) => theme.colors.forest};
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0.85;
 `;
 
 export const TitleField = styled.div`

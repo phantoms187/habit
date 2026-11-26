@@ -11,6 +11,26 @@ export const Empty = styled.p`
   font-style: italic;
 `;
 
+export const AddAction = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+`;
+
+export const AddLabel = styled.span`
+  color: ${({ theme }) => theme.colors.forest};
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: ${({ $hidden }) => ($hidden ? 0 : 0.85)};
+  max-width: ${({ $hidden }) => ($hidden ? "0" : "12rem")};
+  overflow: hidden;
+  transition:
+    opacity 0.18s ease,
+    max-width 0.18s ease;
+`;
+
 export const AddToggleWrap = styled.span`
   display: inline-flex;
   transition: transform 0.22s ease;
