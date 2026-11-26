@@ -241,9 +241,9 @@ export const Entry = styled.div`
   align-items: stretch;
   /* Title/time/edit/delete stay at the top — never centered on tall multi-hour spans */
   justify-content: flex-start;
-  gap: ${({ $compact }) => ($compact ? "0.12rem" : "0.28rem")};
+  gap: ${({ $compact }) => ($compact ? "0" : "0.28rem")};
   margin: 0;
-  padding: ${({ $compact }) => ($compact ? "0.28rem 0.4rem" : "0.4rem 0.55rem")};
+  padding: ${({ $compact }) => ($compact ? "0.2rem 0.35rem" : "0.4rem 0.55rem")};
   overflow: hidden;
   border: 1px solid
     ${({ $category, $color, theme }) =>
@@ -288,7 +288,7 @@ export const EntryMeta = styled.div`
 `;
 
 export const EntryTime = styled.button`
-  flex-shrink: 1;
+  flex-shrink: 0;
   min-width: 0;
   display: inline-flex;
   align-items: center;
@@ -320,9 +320,11 @@ export const TitleToggle = styled.button`
   font-size: ${({ $compact }) => ($compact ? "11px" : "inherit")};
   line-height: 1.2;
   text-align: left;
-  white-space: normal;
+  /* Short (compact) row: one line ellipsis; tall: wrap under title */
+  white-space: ${({ $compact }) => ($compact ? "nowrap" : "normal")};
   overflow: hidden;
-  overflow-wrap: anywhere;
+  text-overflow: ${({ $compact }) => ($compact ? "ellipsis" : "clip")};
+  overflow-wrap: ${({ $compact }) => ($compact ? "normal" : "anywhere")};
   cursor: pointer;
 `;
 

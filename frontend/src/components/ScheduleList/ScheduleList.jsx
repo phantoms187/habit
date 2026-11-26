@@ -42,8 +42,9 @@ import {
 
 /** Half-hour row height — keep in sync with DayGrid --slot-h. */
 const SLOT_REM = 2.35;
-const LANE_PAD_REM = 0.25;
-const COL_GAP_REM = 0.2;
+/* Tighter lane insets so side-by-side bubbles stay readable */
+const LANE_PAD_REM = 0.1;
+const COL_GAP_REM = 0.12;
 /** Hard cap — more than this overlapping at once needs a human call. */
 export const MAX_OVERLAP_COLS = 6;
 
@@ -463,47 +464,85 @@ const ScheduleList = ({
         $color={tint}
         ref={open ? openEntryRef : null}
       >
-        <EntryChrome $compact={compact}>
-          <TitleToggle
-            type="button"
-            $compact={compact}
-            aria-expanded={open}
-            onClick={() => setOpenId(open ? null : item.id)}
-          >
-            {item.title}
-          </TitleToggle>
-          <MiniActions $compact={compact}>
-            <Button
-              variant="icon"
-              aria-label={`Edit ${item.title}`}
-              onClick={() => startEdit(item)}
+        {compact ? (
+          /* Short bubble: title + time on one line so nothing clips below the span */
+          <EntryChrome $compact>
+            <TitleToggle
+              type="button"
+              $compact
+              aria-expanded={open}
+              onClick={() => setOpenId(open ? null : item.id)}
             >
-              ✎
-            </Button>
-            <Button
-              variant="remove"
-              aria-label={`Remove ${item.title}`}
-              onClick={() => requestDelete(item.title, () => onDelete(item))}
+              {item.title}
+            </TitleToggle>
+            <EntryTime
+              type="button"
+              $compact
+              aria-expanded={open}
+              onClick={() => setOpenId(open ? null : item.id)}
             >
-              ×
-            </Button>
-          </MiniActions>
-        </EntryChrome>
-        <EntryMeta>
-          <EntryTime
-            type="button"
-            $compact={compact}
-            aria-expanded={open}
-            onClick={() => setOpenId(open ? null : item.id)}
-          >
-            {timeLabel}
-          </EntryTime>
-          {!compact && item.category ? (
-            <CategoryTag $category={item.category} $color={tint || undefined}>
-              {item.category}
-            </CategoryTag>
-          ) : null}
-        </EntryMeta>
+              {timeLabel}
+            </EntryTime>
+            <MiniActions $compact>
+              <Button
+                variant="icon"
+                aria-label={`Edit ${item.title}`}
+                onClick={() => startEdit(item)}
+              >
+                ✎
+              </Button>
+              <Button
+                variant="remove"
+                aria-label={`Remove ${item.title}`}
+                onClick={() => requestDelete(item.title, () => onDelete(item))}
+              >
+                ×
+              </Button>
+            </MiniActions>
+          </EntryChrome>
+        ) : (
+          <>
+            <EntryChrome>
+              <TitleToggle
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenId(open ? null : item.id)}
+              >
+                {item.title}
+              </TitleToggle>
+              <MiniActions>
+                <Button
+                  variant="icon"
+                  aria-label={`Edit ${item.title}`}
+                  onClick={() => startEdit(item)}
+                >
+                  ✎
+                </Button>
+                <Button
+                  variant="remove"
+                  aria-label={`Remove ${item.title}`}
+                  onClick={() => requestDelete(item.title, () => onDelete(item))}
+                >
+                  ×
+                </Button>
+              </MiniActions>
+            </EntryChrome>
+            <EntryMeta>
+              <EntryTime
+                type="button"
+                aria-expanded={open}
+                onClick={() => setOpenId(open ? null : item.id)}
+              >
+                {timeLabel}
+              </EntryTime>
+              {item.category ? (
+                <CategoryTag $category={item.category} $color={tint || undefined}>
+                  {item.category}
+                </CategoryTag>
+              ) : null}
+            </EntryMeta>
+          </>
+        )}
         {open ? (
           <Popover role="dialog" aria-label={`${item.title} description`}>
             {item.description?.trim() || "No description yet."}
