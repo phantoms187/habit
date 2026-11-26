@@ -120,11 +120,11 @@ export const AddToggleWrap = styled.span`
   button,
   button:hover:not(:disabled),
   button:focus-visible {
-    width: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
-    height: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
-    min-width: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
+    width: 1.19rem;
+    height: 1.19rem;
+    min-width: 1.19rem;
     padding: 0;
-    font-size: ${({ $open }) => ($open ? "1.12rem" : "0.8rem")};
+    font-size: 1.12rem;
     line-height: 1;
   }
 `;

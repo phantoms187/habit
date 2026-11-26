@@ -67,15 +67,15 @@ export const AddToggleWrap = styled.span`
   transform: rotate(${({ $open }) => ($open ? "45deg" : "0deg")});
   transform-origin: center;
 
-  /* Plus matches Add label; X (~40% larger) when open */
+  /* + and X share the larger dismiss size (~40% up from prior +) */
   button,
   button:hover:not(:disabled),
   button:focus-visible {
-    width: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
-    height: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
-    min-width: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
+    width: 1.19rem;
+    height: 1.19rem;
+    min-width: 1.19rem;
     padding: 0;
-    font-size: ${({ $open }) => ($open ? "1.12rem" : "0.8rem")};
+    font-size: 1.12rem;
     line-height: 1;
   }
 `;
