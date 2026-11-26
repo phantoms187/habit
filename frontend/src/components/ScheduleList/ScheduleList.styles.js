@@ -160,9 +160,11 @@ const categoryDeepFill = (name, customColor) => {
 
 /** Classic day calendar: hour rail + half-hour grid lane. */
 export const DayGrid = styled.div`
-  --slot-h: 2.35rem;
+  /* Taller slots so stacked title→time fits in a half-hour bubble */
+  --slot-h: 2.75rem;
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
+  /* Narrower hour rail → wider event lane */
+  grid-template-columns: 2.5rem minmax(0, 1fr);
   margin: 0.65rem 0 0.75rem;
   position: relative;
 `;
@@ -198,7 +200,7 @@ export const SlotTime = styled.div`
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  padding: 0 0.45rem 0 0;
+  padding: 0 0.3rem 0 0;
   color: ${({ theme }) => theme.colors.bark};
   font-size: 12px;
   font-weight: 700;
@@ -241,9 +243,9 @@ export const Entry = styled.div`
   align-items: stretch;
   /* Title/time/edit/delete stay at the top — never centered on tall multi-hour spans */
   justify-content: flex-start;
-  gap: ${({ $compact }) => ($compact ? "0" : "0.28rem")};
+  gap: ${({ $compact }) => ($compact ? "0.1rem" : "0.28rem")};
   margin: 0;
-  padding: ${({ $compact }) => ($compact ? "0.2rem 0.35rem" : "0.4rem 0.55rem")};
+  padding: ${({ $compact }) => ($compact ? "0.18rem 0.3rem" : "0.4rem 0.55rem")};
   overflow: hidden;
   border: 1px solid
     ${({ $category, $color, theme }) =>
@@ -320,11 +322,9 @@ export const TitleToggle = styled.button`
   font-size: ${({ $compact }) => ($compact ? "11px" : "inherit")};
   line-height: 1.2;
   text-align: left;
-  /* Short (compact) row: one line ellipsis; tall: wrap under title */
-  white-space: ${({ $compact }) => ($compact ? "nowrap" : "normal")};
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ${({ $compact }) => ($compact ? "ellipsis" : "clip")};
-  overflow-wrap: ${({ $compact }) => ($compact ? "normal" : "anywhere")};
+  overflow-wrap: anywhere;
   cursor: pointer;
 `;
 

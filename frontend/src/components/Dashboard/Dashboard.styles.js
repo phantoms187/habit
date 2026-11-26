@@ -11,9 +11,10 @@ export const Board = styled.div`
   grid-template-columns: 1fr;
 
   @media (min-width: 960px) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    /* Side stack ~1/3, schedule ~2/3 — wider event bubbles */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     /* ~30% under prior 4.6rem middle gap */
-    column-gap: 3.22rem;
+    column-gap: 2.4rem;
     align-items: stretch;
   }
 `;
