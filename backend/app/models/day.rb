@@ -7,7 +7,8 @@ class Day < ApplicationRecord
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
   DAY_MINUTES = 24 * 60
   DEFAULT_WAKE_AT = "07:11"
-  DEFAULT_BED_AT = "12:11"
+  # 12:11am bedtime — overnight continuum past midnight
+  DEFAULT_BED_AT = "00:11"
 
   before_validation :apply_default_bounds, on: :create
 
@@ -20,12 +21,12 @@ class Day < ApplicationRecord
     wake_at.present? && bed_at.present?
   end
 
-  # Fill blank wake/bed; also undo TimePicker quarter-snap of defaults (07:15/12:15).
+  # Fill blank wake/bed; undo mistaken noon "12:11" / quarter-snap "07:15"/"12:15".
   def ensure_default_bounds!
     next_wake = wake_at.presence
     next_bed = bed_at.presence
     next_wake = DEFAULT_WAKE_AT if next_wake.blank? || next_wake == "07:15"
-    next_bed = DEFAULT_BED_AT if next_bed.blank? || next_bed == "12:15"
+    next_bed = DEFAULT_BED_AT if next_bed.blank? || next_bed == "12:15" || next_bed == "12:11"
     return if next_wake == wake_at && next_bed == bed_at
 
     update!(wake_at: next_wake, bed_at: next_bed)

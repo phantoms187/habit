@@ -267,6 +267,7 @@ const ScheduleList = ({
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [formError, setFormError] = useState("");
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
@@ -340,15 +341,28 @@ const ScheduleList = ({
   const closeEventForm = () => {
     setFormOpen(false);
     setEditingId(null);
+    setFormError("");
     setEventForm(emptyEvent);
     setFormBaseline(formSnapshot(emptyEvent));
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!wakeBedReady) return;
-    if (!eventForm.eventTitle.trim() || !eventForm.eventStart) return;
+    setFormError("");
+    if (!wakeBedReady) {
+      setFormError("Set wake-up and bedtime before adding events.");
+      return;
+    }
+    if (!eventForm.eventTitle.trim()) {
+      setFormError("Add an event title.");
+      return;
+    }
+    if (!eventForm.eventStart) {
+      setFormError("Pick or type a start time.");
+      return;
+    }
     if (!eventWithinBounds(eventForm.eventStart, eventForm.eventEnd || null, wakeAt, bedAt)) {
+      setFormError("Event must fall between wake-up and bedtime.");
       return;
     }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
@@ -370,6 +384,7 @@ const ScheduleList = ({
     }
     setEventForm(emptyEvent);
     setFormBaseline(formSnapshot(emptyEvent));
+    setFormError("");
     setFormOpen(false);
   };
 
@@ -601,6 +616,9 @@ const ScheduleList = ({
             <BoundsPrompt role="status">
               Set wake-up and bedtime before adding events.
             </BoundsPrompt>
+          ) : null}
+          {formError ? (
+            <BoundsPrompt role="alert">{formError}</BoundsPrompt>
           ) : null}
           <TitleField>
             <FieldLabel htmlFor="event-title">Event title</FieldLabel>

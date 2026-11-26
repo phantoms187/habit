@@ -42,7 +42,7 @@ const emptyDay = {
   exercises: [],
   priorities: [],
   wake_at: "07:11",
-  bed_at: "12:11"
+  bed_at: "00:11"
 };
 
 const Dashboard = () => {
