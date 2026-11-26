@@ -25,14 +25,14 @@ export const DateLabel = styled.p`
 `;
 
 /**
- * Prev | Date | Next — fixed 24px gaps (not space-between / far apart).
+ * Prev | Date | Next — fixed 42px gaps (not space-between / far apart).
  */
 export const Controls = styled.div`
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 24px;
+  gap: 42px;
   width: auto;
   max-width: 100%;
   min-width: 0;
@@ -46,7 +46,7 @@ export const Controls = styled.div`
   @media (max-width: 520px) {
     flex-wrap: wrap;
     row-gap: 0.45rem;
-    column-gap: 24px;
+    column-gap: 42px;
 
     > button:first-of-type {
       order: 1;
