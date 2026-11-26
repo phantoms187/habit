@@ -9,6 +9,7 @@ import {
   AddAction,
   AddLabel,
   AddToggleWrap,
+  CloseLabel,
   Empty,
   FadeForm,
   FieldLabel,
@@ -67,11 +68,20 @@ const NoteList = ({ notes, onAdd, onDelete }) => {
           >
             Add Note
           </AddLabel>
+          <CloseLabel
+            type="button"
+            $hidden={!adding}
+            tabIndex={adding ? 0 : -1}
+            aria-hidden={!adding || undefined}
+            onClick={toggleAdd}
+          >
+            close
+          </CloseLabel>
           <AddToggleWrap $open={adding}>
             <Button
               type="button"
               variant="icon"
-              aria-label={adding ? "Cancel add note" : "Add Note"}
+              aria-label={adding ? "close" : "Add Note"}
               aria-expanded={adding}
               onClick={toggleAdd}
             >

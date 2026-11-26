@@ -12,7 +12,7 @@ describe("TodoList", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Add Task" }));
-    expect(screen.getByRole("button", { name: "Cancel add" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "close" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("New todo"), "Walk after lunch");
     await user.click(screen.getByRole("button", { name: "Save todo" }));
 

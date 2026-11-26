@@ -8,6 +8,7 @@ import {
   AddAction,
   AddLabel,
   AddToggleWrap,
+  CloseLabel,
   Control,
   Empty,
   FadeForm,
@@ -58,11 +59,20 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
           >
             Add Task
           </AddLabel>
+          <CloseLabel
+            type="button"
+            $hidden={!adding}
+            tabIndex={adding ? 0 : -1}
+            aria-hidden={!adding || undefined}
+            onClick={toggleAdd}
+          >
+            close
+          </CloseLabel>
           <AddToggleWrap $open={adding}>
             <Button
               type="button"
               variant="icon"
-              aria-label={adding ? "Cancel add" : "Add Task"}
+              aria-label={adding ? "close" : "Add Task"}
               aria-expanded={adding}
               onClick={toggleAdd}
             >

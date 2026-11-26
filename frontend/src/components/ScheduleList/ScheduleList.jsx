@@ -25,6 +25,7 @@ import {
   AddAction,
   AddLabel,
   AddToggleWrap,
+  CloseLabel,
   FieldLabel,
   TitleField,
   TitleRow,
@@ -534,11 +535,20 @@ const ScheduleList = ({
           >
             Add Event
           </AddLabel>
+          <CloseLabel
+            type="button"
+            $hidden={!formOpen}
+            tabIndex={formOpen ? 0 : -1}
+            aria-hidden={!formOpen || undefined}
+            onClick={() => (formOpen ? closeEventForm() : setFormOpen(true))}
+          >
+            close
+          </CloseLabel>
           <AddToggleWrap $open={formOpen}>
             <Button
               type="button"
               variant="icon"
-              aria-label={formOpen ? "Cancel add event" : "Add Event"}
+              aria-label={formOpen ? "close" : "Add Event"}
               aria-expanded={formOpen}
               onClick={() => (formOpen ? closeEventForm() : setFormOpen(true))}
             >

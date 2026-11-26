@@ -89,6 +89,27 @@ export const AddLabel = styled.button`
     max-width 0.18s ease;
 `;
 
+export const CloseLabel = styled.button`
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: ${({ theme }) => theme.colors.forest};
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: ${({ $hidden }) => ($hidden ? 0 : 0.85)};
+  max-width: ${({ $hidden }) => ($hidden ? "0" : "12rem")};
+  overflow: hidden;
+  pointer-events: ${({ $hidden }) => ($hidden ? "none" : "auto")};
+  transition:
+    opacity 0.18s ease,
+    max-width 0.18s ease;
+`;
+
 export const AddToggleWrap = styled.span`
   display: inline-flex;
   align-items: center;
@@ -99,11 +120,11 @@ export const AddToggleWrap = styled.span`
   button,
   button:hover:not(:disabled),
   button:focus-visible {
-    width: 0.85rem;
-    height: 0.85rem;
-    min-width: 0.85rem;
+    width: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
+    height: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
+    min-width: ${({ $open }) => ($open ? "1.19rem" : "0.85rem")};
     padding: 0;
-    font-size: 0.8rem;
+    font-size: ${({ $open }) => ($open ? "1.12rem" : "0.8rem")};
     line-height: 1;
   }
 `;
