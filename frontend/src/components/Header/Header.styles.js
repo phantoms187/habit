@@ -3,10 +3,10 @@ import styled from "styled-components";
 export const Bar = styled.header`
   position: relative;
   display: grid;
-  /* Center column is half the header width for date nav */
-  grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr);
+  /* Brand | nav (flexible) | Today — nav keeps room so Prev/Date/Next stay apart */
+  grid-template-columns: minmax(0, auto) minmax(12rem, 1fr) minmax(0, auto);
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   padding: 1.25rem 1.75rem;
   background: linear-gradient(
     135deg,
@@ -15,6 +15,15 @@ export const Bar = styled.header`
   );
   color: ${({ theme }) => theme.colors.fern};
   overflow: hidden;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand action"
+      "nav nav";
+    gap: 0.65rem 0.75rem;
+    padding: 1rem 1.15rem;
+  }
 `;
 
 export const Brand = styled.div`
@@ -25,14 +34,26 @@ export const Brand = styled.div`
   justify-self: start;
   position: relative;
   z-index: 2;
+
+  @media (max-width: 900px) {
+    grid-area: brand;
+  }
 `;
 
 export const NavSlot = styled.div`
-  justify-self: stretch;
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   position: relative;
   z-index: 2;
+
+  @media (max-width: 900px) {
+    grid-area: nav;
+  }
 `;
 
 export const ActionSlot = styled.div`
@@ -40,8 +61,13 @@ export const ActionSlot = styled.div`
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-shrink: 0;
   position: relative;
   z-index: 2;
+
+  @media (max-width: 900px) {
+    grid-area: action;
+  }
 `;
 
 export const Mark = styled.span`
