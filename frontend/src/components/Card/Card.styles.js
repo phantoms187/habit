@@ -1,21 +1,61 @@
 import styled from "styled-components";
 
 export const Surface = styled.section`
+  position: relative;
+  display: flex;
+  flex-direction: column;
   background: ${({ theme }) => theme.colors.white};
   border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.lg};
   box-shadow: ${({ theme }) => theme.shadows.soft};
   padding: ${({ theme }) => theme.space.lg};
   min-height: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: ${({ $overflowVisible }) => ($overflowVisible ? "visible" : "hidden")};
+  /* Empty left cards: title (+ by label) sits vertically centered */
+  ${({ $empty }) =>
+    $empty
+      ? `
+    justify-content: center;
+  `
+      : ""}
+
+  input,
+  textarea,
+  select {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+`;
+
+export const HeaderRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 0 0
+    ${({ $hasSubtitle, $empty }) => ($empty ? "0" : $hasSubtitle ? "0.35rem" : "1.15rem")};
+  min-width: 0;
+  max-width: 100%;
 `;
 
 export const Title = styled.h2`
-  margin: 0 0 0.35rem;
+  margin: 0;
+  min-width: 0;
   color: ${({ theme }) => theme.colors.forest};
-  font-size: 1.55rem;
+  font-size: ${({ $bump }) => ($bump ? "calc(1.55rem + 3px)" : "1.55rem")};
+  line-height: 1.2;
+`;
+
+export const HeaderAction = styled.div`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
 `;
 
 export const Subtitle = styled.p`
-  margin: 0 0 1.15rem;
+  margin: ${({ $empty }) => ($empty ? "0.35rem 0 0" : "0 0 1.15rem")};
   color: ${({ theme }) => theme.colors.muted};
 `;

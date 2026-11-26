@@ -69,7 +69,7 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
       if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
     };
     document.addEventListener("mousedown", closeOnClickAway);
-    rootRef.current?.querySelector("[aria-selected='true']")?.scrollIntoView({ block: "nearest" });
+    rootRef.current?.querySelector("[aria-selected='true']")?.scrollIntoView?.({ block: "nearest" });
     return () => document.removeEventListener("mousedown", closeOnClickAway);
   }, [open]);
 

@@ -14,6 +14,8 @@ export const theme = {
     muted: "#5C6B63",
     white: "#FCFAF6",
     danger: "#9B4444",
+    /** Delete × glyphs — dark burgundy */
+    burgundy: "#6B1E2E",
     rose: "#E7A3A3",
     overlay: "rgba(8, 28, 21, 0.08)"
   },

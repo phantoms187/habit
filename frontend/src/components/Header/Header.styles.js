@@ -1,19 +1,73 @@
 import styled from "styled-components";
 
 export const Bar = styled.header`
-  display: flex;
+  position: relative;
+  display: grid;
+  /* Brand | nav (flexible) | Today — nav keeps room so Prev/Date/Next stay apart */
+  grid-template-columns: minmax(0, auto) minmax(12rem, 1fr) minmax(0, auto);
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   padding: 1.25rem 1.75rem;
-  background: linear-gradient(135deg, ${({ theme }) => theme.colors.forestDeep}, ${({ theme }) => theme.colors.forest});
+  background: linear-gradient(
+    135deg,
+    ${({ theme }) => theme.colors.forestDeep},
+    ${({ theme }) => theme.colors.forest}
+  );
   color: ${({ theme }) => theme.colors.fern};
+  overflow: hidden;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand action"
+      "nav nav";
+    gap: 0.65rem 0.75rem;
+    padding: 1rem 1.15rem;
+  }
 `;
 
 export const Brand = styled.div`
   display: flex;
   align-items: center;
   gap: 0.85rem;
+  min-width: 0;
+  justify-self: start;
+  position: relative;
+  z-index: 2;
+
+  @media (max-width: 900px) {
+    grid-area: brand;
+  }
+`;
+
+export const NavSlot = styled.div`
+  justify-self: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  position: relative;
+  z-index: 2;
+
+  @media (max-width: 900px) {
+    grid-area: nav;
+  }
+`;
+
+export const ActionSlot = styled.div`
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+
+  @media (max-width: 900px) {
+    grid-area: action;
+  }
 `;
 
 export const Mark = styled.span`
@@ -38,5 +92,40 @@ export const Titles = styled.div`
   p {
     margin: 0.15rem 0 0;
     color: ${({ theme }) => theme.colors.sage};
+  }
+`;
+
+/**
+ * Decorative tortoise silhouette — left of Prev, between title & subtitle
+ * height, roughly halfway from brand toward Previous.
+ */
+export const Tortoise = styled.span`
+  position: absolute;
+  left: 18%;
+  top: 52%;
+  z-index: 1;
+  display: block;
+  width: 3.1rem;
+  height: 1.85rem;
+  transform: translate(-10%, -58%);
+  pointer-events: none;
+  color: ${({ theme }) => theme.colors.forestDeep};
+  opacity: 0.72;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 900px) {
+    left: 28%;
+    width: 2.55rem;
+    height: 1.5rem;
+  }
+
+  @media (max-width: 640px) {
+    display: none;
   }
 `;

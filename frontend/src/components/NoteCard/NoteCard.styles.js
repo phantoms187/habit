@@ -14,6 +14,7 @@ export const Header = styled.div`
   justify-content: space-between;
   gap: 0.75rem;
   align-items: start;
+  color: ${({ theme }) => theme.colors.forest};
 `;
 
 export const Title = styled.h3`

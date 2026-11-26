@@ -7,6 +7,7 @@ export const Row = styled.li`
   align-items: center;
   padding: 0.55rem 0.15rem;
   border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
+  color: ${({ theme, $completed }) => ($completed ? theme.colors.muted : theme.colors.ink)};
 `;
 
 export const Checkbox = styled.input`

@@ -7,6 +7,7 @@ export const Row = styled.li`
   align-items: center;
   padding: 0.7rem 0;
   border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
+  color: ${({ theme }) => theme.colors.ink};
 
   > :first-child {
     grid-column: 1 / -1;

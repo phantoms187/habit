@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import Button from "../Button";
+import { useConfirmDelete } from "../ConfirmDialog";
 import { Category, Row, Time, Title } from "./ScheduleItem.styles";
 
 const formatClock = (value) => {
@@ -14,16 +15,27 @@ const formatClock = (value) => {
 const formatRange = (startsAt, endsAt) =>
   endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt);
 
-const ScheduleItem = ({ item, onDelete }) => (
-  <Row>
-    <Time>{formatRange(item.starts_at, item.ends_at)}</Time>
-    <Title>{item.title}</Title>
-    {item.category ? <Category $category={item.category}>{item.category}</Category> : null}
-    <Button variant="remove" aria-label="Remove" onClick={() => onDelete(item)}>
-      ×
-    </Button>
-  </Row>
-);
+const ScheduleItem = ({ item, onDelete }) => {
+  const { requestDelete, dialog } = useConfirmDelete();
+
+  return (
+    <>
+      <Row>
+        <Time>{formatRange(item.starts_at, item.ends_at)}</Time>
+        <Title>{item.title}</Title>
+        {item.category ? <Category $category={item.category}>{item.category}</Category> : null}
+        <Button
+          variant="remove"
+          aria-label="Remove"
+          onClick={() => requestDelete(item.title, () => onDelete(item))}
+        >
+          ×
+        </Button>
+      </Row>
+      {dialog}
+    </>
+  );
+};
 
 ScheduleItem.propTypes = {
   item: PropTypes.shape({

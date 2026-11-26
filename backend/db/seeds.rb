@@ -1,5 +1,6 @@
 today = Date.current
 day = Day.find_or_create_by!(date: today)
+day.update!(wake_at: "07:00", bed_at: "22:00") if day.wake_at.blank? || day.bed_at.blank?
 
 day.todos.find_or_create_by!(title: "Drink a glass of water") do |todo|
   todo.completed = true

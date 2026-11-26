@@ -6,27 +6,39 @@ export const List = styled.ul`
   padding: 0;
 `;
 
-export const Form = styled.form`
-  display: grid;
-  gap: 0.35rem;
-  margin-top: 1.5rem;
+export const AddToggleWrap = styled.span`
+  display: inline-flex;
+  transition: transform 0.22s ease;
+  transform: rotate(${({ $open }) => ($open ? "45deg" : "0deg")});
+  transform-origin: center;
 `;
 
-export const FieldLabel = styled.label`
-  color: ${({ theme }) => theme.colors.bark};
-  font-size: 0.85rem;
-  font-weight: 700;
+export const FadeForm = styled.form`
+  display: grid;
+  gap: 0.35rem;
+  overflow: hidden;
+  margin-top: ${({ $open }) => ($open ? "1.5rem" : "0")};
+  max-height: ${({ $open }) => ($open ? "5rem" : "0")};
+  opacity: ${({ $open }) => ($open ? 1 : 0)};
+  pointer-events: ${({ $open }) => ($open ? "auto" : "none")};
+  transition:
+    opacity 0.22s ease,
+    max-height 0.22s ease,
+    margin-top 0.22s ease;
 `;
 
 export const Control = styled.div`
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  max-width: 100%;
+  min-width: 0;
 
   input {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
-    width: auto;
+    width: 0;
+    max-width: 100%;
   }
 
   button {
@@ -35,6 +47,11 @@ export const Control = styled.div`
 `;
 
 export const Empty = styled.p`
+  margin: 0;
+  height: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  position: absolute;
   color: ${({ theme }) => theme.colors.muted};
   font-style: italic;
 `;

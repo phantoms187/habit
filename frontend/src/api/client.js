@@ -13,9 +13,27 @@ async function request(path, options = {}) {
     return null;
   }
 
-  const data = await response.json();
+  const text = await response.text();
+  if (!text?.trim()) {
+    if (!response.ok) {
+      throw new Error(`Request failed (${response.status})`);
+    }
+    return null;
+  }
+
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(
+      response.ok
+        ? "Server returned invalid JSON"
+        : `Request failed (${response.status})`
+    );
+  }
+
   if (!response.ok) {
-    const message = Array.isArray(data.error) ? data.error.join(", ") : data.error;
+    const message = Array.isArray(data?.error) ? data.error.join(", ") : data?.error;
     throw new Error(message || "Request failed");
   }
 

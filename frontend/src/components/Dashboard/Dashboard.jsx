@@ -27,6 +27,7 @@ import {
   NotesSlot,
   PrioritiesSlot,
   ScheduleSlot,
+  SideStack,
   Status,
   TodosSlot
 } from "./Dashboard.styles";
@@ -40,8 +41,8 @@ const emptyDay = {
   excitements: [],
   exercises: [],
   priorities: [],
-  wake_at: "07:00",
-  bed_at: "00:00"
+  wake_at: null,
+  bed_at: null
 };
 
 const Dashboard = () => {
@@ -84,59 +85,69 @@ const Dashboard = () => {
 
   return (
     <AppLayout
+      nav={<DayPicker date={date} today={today} onChange={setDate} variant="header" />}
       action={
         <Button variant="header" compact onClick={() => setDate(today)}>
           Today
         </Button>
       }
     >
-      <DayPicker date={date} today={today} onChange={setDate} />
       {status ? <Status>{status}</Status> : null}
       {error ? <Status $error>{error}</Status> : null}
       <Board>
-        <ExcitementSlot>
-          <EntryList
-            id="excitement"
-            title="I'm Excited about:"
-            empty="No excitement yet."
-            fieldLabel="Excitement today"
-            placeholder="What's happening"
-            items={day.excitements || []}
-            onAdd={addFocus("excitement")}
-            onDelete={removeFocus}
-          />
-        </ExcitementSlot>
-        <ExerciseSlot>
-          <EntryList
-            id="exercise"
-            title="Exercise"
-            subtitle="ripped yet?"
-            empty="No exercise chosen yet."
-            fieldLabel="Exercise for the day"
-            placeholder="What's happening"
-            items={day.exercises || []}
-            onAdd={addFocus("exercise")}
-            onDelete={removeFocus}
-          />
-        </ExerciseSlot>
-        <PrioritiesSlot>
-          <EntryList
-            id="priority"
-            title="Priorities"
-            subtitle="What are we getting done today?"
-            empty="No priorities yet."
-            fieldLabel="New priority"
-            placeholder="What's happening"
-            items={day.priorities || []}
-            onAdd={addFocus("priority")}
-            onDelete={removeFocus}
-          />
-        </PrioritiesSlot>
+        <SideStack>
+          <ExcitementSlot>
+            <EntryList
+              id="excitement"
+              title="I'm Excited about:"
+              empty="No excitement yet."
+              fieldLabel="Excitement today"
+              placeholder="What's happening"
+              items={day.excitements || []}
+              onAdd={addFocus("excitement")}
+              onDelete={removeFocus}
+            />
+          </ExcitementSlot>
+          <ExerciseSlot>
+            <EntryList
+              id="exercise"
+              title="Exercise"
+              subtitle="ripped yet?"
+              empty="No exercise chosen yet."
+              fieldLabel="Exercise for the day"
+              placeholder="What's happening"
+              items={day.exercises || []}
+              onAdd={addFocus("exercise")}
+              onDelete={removeFocus}
+            />
+          </ExerciseSlot>
+          <PrioritiesSlot>
+            <EntryList
+              id="priority"
+              title="Priorities"
+              subtitle="What are we getting done today?"
+              empty="No priorities yet."
+              fieldLabel="New priority"
+              placeholder="What's happening"
+              items={day.priorities || []}
+              onAdd={addFocus("priority")}
+              onDelete={removeFocus}
+            />
+          </PrioritiesSlot>
+          <TodosSlot>
+            <TodoList
+              todos={day.todos}
+              onAdd={(title) => run(() => createTodo(date, { title }))}
+              onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
+              onDelete={(todo) => run(() => deleteTodo(todo.id))}
+            />
+          </TodosSlot>
+        </SideStack>
         <ScheduleSlot>
           <ScheduleList
             items={day.schedule_items}
-            wakeAt={day.wake_at || "07:00"}
-            bedAt={day.bed_at || "00:00"}
+            wakeAt={day.wake_at || ""}
+            bedAt={day.bed_at || ""}
             onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
             onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
             onAdd={(item) => run(() => createScheduleItem(date, item))}
@@ -144,14 +155,6 @@ const Dashboard = () => {
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
         </ScheduleSlot>
-        <TodosSlot>
-          <TodoList
-            todos={day.todos}
-            onAdd={(title) => run(() => createTodo(date, { title }))}
-            onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
-            onDelete={(todo) => run(() => deleteTodo(todo.id))}
-          />
-        </TodosSlot>
         <NotesSlot>
           <NoteList
             notes={day.notes}

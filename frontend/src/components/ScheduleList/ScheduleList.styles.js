@@ -1,5 +1,7 @@
 import styled from "styled-components";
-import { entryTitleHighlight, forestOrVanilla } from "./chromeSets";
+import { forestOrVanilla } from "./chromeSets";
+
+const colorBorder = (hex) => `color-mix(in srgb, ${hex} 55%, transparent)`;
 
 export const Split = styled.div`
   display: grid;
@@ -14,6 +16,8 @@ export const Split = styled.div`
 export const Timeline = styled.div`
   display: flex;
   flex-direction: column;
+  /* All schedule colors (blocks, labels, grid, wake/bed) @ 69% opacity */
+  opacity: 0.69;
 `;
 
 export const Marker = styled.p`
@@ -58,6 +62,12 @@ export const AddEvent = styled.form`
   gap: 0.75rem;
 `;
 
+export const ExpandAdd = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 1.25rem;
+`;
+
 export const TitleField = styled.div`
   display: grid;
   gap: 0.35rem;
@@ -73,11 +83,14 @@ export const TitleRow = styled.div`
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  max-width: 100%;
+  min-width: 0;
 
   input {
-    flex: 1;
+    flex: 1 1 0;
     min-width: 0;
-    width: auto;
+    width: 0;
+    max-width: 100%;
   }
 
   button {
@@ -87,8 +100,10 @@ export const TitleRow = styled.div`
 
 export const TimeRow = styled.div`
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.65rem;
   align-items: end;
 `;
@@ -108,12 +123,12 @@ export const Empty = styled.p`
 
 /*
  * Locked permanent fills:
- * - dogs = 30% darker than prior auburn #9E5436 → #6E3B26 (white text)
- * - music = former "lightest" pumpkin shade #F0C080
+ * - dogs = 30% darker than prior auburn #9E5436 →#6be0db (white text)
+ * - music = former "lightest" pumpkin shade#00d8d8
  */
 const CATEGORY_FILLS = {
   work: "#EEC4D6",
-  dogs: "#6E3B26",
+  dogs: "#6be0db",
   music: "#F0C080",
   health: "#F0E4A8",
   growth: "#B8DCB0"
@@ -122,7 +137,7 @@ const CATEGORY_FILLS = {
 /* Deeper cousins of chip pastels — entry row tint only. */
 const CATEGORY_DEEP_FILLS = {
   work: "#D992B0",
-  dogs: "#552819",
+  dogs: "#6be0db",
   music: "#EBA85F",
   health: "#D4C86A",
   growth: "#8FC48A"
@@ -130,7 +145,6 @@ const CATEGORY_DEEP_FILLS = {
 
 /** Dogs always white; others forest|vanilla by contrast. */
 export const categoryInk = (name, fill, theme) => {
-  if (name === "dogs") return "#FFFFFF";
   return forestOrVanilla(fill, theme);
 };
 
@@ -144,90 +158,181 @@ const categoryDeepFill = (name, customColor) => {
   return CATEGORY_DEEP_FILLS[name] || "#C4B090";
 };
 
-export const Entries = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-  margin: 0.75rem 0 0.75rem 1rem;
+/** Classic day calendar: hour rail + half-hour grid lane. */
+export const DayGrid = styled.div`
+  --slot-h: 2.35rem;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  margin: 0.65rem 0 0.75rem;
+  position: relative;
 `;
 
-export const Entry = styled.div`
-  position: relative;
-  z-index: ${({ $open }) => ($open ? 20 : 1)};
+export const HourRail = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 0.45rem;
+  flex-direction: column;
+  position: relative;
+  z-index: 2;
+`;
+
+export const GridLane = styled.div`
+  position: relative;
   min-width: 0;
-  margin: 0 -0.35rem;
-  padding: 0.28rem 0.35rem;
-  border: 0;
-  border-radius: ${({ theme }) => theme.radii.sm};
-  /* Title/tag/actions ink; time is always forest (see EntryTime) */
+  overflow: visible;
+  border-left: 1px solid
+    ${({ theme }) => `color-mix(in srgb, ${theme.colors.bark} 28%, transparent)`};
+`;
+
+export const GridRow = styled.div`
+  box-sizing: border-box;
+  height: var(--slot-h);
+  border-top: 1px solid
+    ${({ $hourMark, theme }) =>
+      $hourMark
+        ? `color-mix(in srgb, ${theme.colors.bark} 32%, transparent)`
+        : `color-mix(in srgb, ${theme.colors.bark} 12%, transparent)`};
+`;
+
+export const SlotTime = styled.div`
+  box-sizing: border-box;
+  height: var(--slot-h);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 0 0.45rem 0 0;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  transform: translateY(-0.35em);
+`;
+
+export const OverflowFlag = styled.p`
+  margin: 0 0 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid ${({ theme }) => theme.colors.burgundy};
+  color: ${({ theme }) => theme.colors.bark};
+  background: color-mix(in srgb, ${({ theme }) => theme.colors.burgundy} 12%, transparent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+`;
+
+export const BoundsPrompt = styled.p`
+  margin: 0.35rem 0 0;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.9rem;
+  font-weight: 700;
+  font-style: italic;
+`;
+
+/** Day-calendar block; overlaps split into side-by-side columns that stretch full slot. */
+export const Entry = styled.div`
+  position: absolute;
+  left: ${({ $left }) => $left};
+  right: ${({ $right }) => $right};
+  width: auto;
+  top: ${({ $top }) => $top};
+  height: ${({ $height }) => $height};
+  min-height: ${({ $height }) => $height};
+  z-index: ${({ $open, $col }) => ($open ? 40 : 8 + ($col || 0))};
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* Chrome sits in the middle of the timed span */
+  justify-content: center;
+  gap: ${({ $compact }) => ($compact ? "0.12rem" : "0.28rem")};
+  margin: 0;
+  padding: ${({ $compact }) => ($compact ? "0.28rem 0.4rem" : "0.4rem 0.55rem")};
+  overflow: hidden;
+  border: 1px solid
+    ${({ $category, $color, theme }) =>
+      $category
+        ? colorBorder(categoryDeepFill($category, $color), theme)
+        : theme.colors.parchment};
+  border-radius: ${({ theme }) => theme.radii.md};
+  box-shadow: ${({ theme }) => theme.shadows.soft};
   color: ${({ $category, $color, theme }) =>
     $category
       ? categoryInk($category, categoryFill($category, $color), theme)
       : theme.colors.forest};
-  font-size: 14px;
+  font-size: ${({ $compact }) => ($compact ? "11px" : "13px")};
   font-weight: 700;
-  /* No full-row wash — highlight lives on the title only */
-  background: transparent;
+  background: ${({ $category, $color }) => {
+    if (!$category) {
+      return "linear-gradient(180deg, #E8DCC8 0%, #DECDB8 100%)";
+    }
+    const fill = categoryFill($category, $color);
+    const deep = categoryDeepFill($category, $color);
+    return `linear-gradient(180deg, ${fill} 0%, ${deep} 100%)`;
+  }};
+`;
+
+/** Title + icon actions stay on one row so edit/delete never fall off a narrow col. */
+export const EntryChrome = styled.div`
+  display: flex;
+  align-items: center;
+  gap: ${({ $compact }) => ($compact ? "0.25rem" : "0.45rem")};
+  min-width: 0;
+  width: 100%;
+  padding: 0.05rem 0;
+`;
+
+export const EntryMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.4rem;
+  min-width: 0;
+  padding: 0.05rem 0;
 `;
 
 export const EntryTime = styled.button`
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  align-self: center;
-  padding: 0;
+  padding: 0.1rem 0.15rem;
   border: 0;
   background: none;
-  /* Plain dark green — never rides the title highlight */
-  color: ${({ theme }) => theme.colors.forest};
+  color: inherit;
   font: inherit;
-  font-size: 14px;
-  font-weight: inherit;
-  line-height: inherit;
-  text-align: center;
+  font-size: ${({ $compact }) => ($compact ? "9px" : "11px")};
+  font-weight: 700;
+  line-height: 1.15;
   white-space: nowrap;
+  opacity: 0.9;
   cursor: pointer;
 `;
 
 export const TitleToggle = styled.button`
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
+  align-items: flex-start;
   margin: 0;
-  /* Highlight fades in from time|title midpoint, through title, fades out after */
-  padding: 0.2rem 0.55rem;
+  padding: 0.1rem 0.15rem;
   border: 0;
-  border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category, $color }) => {
-    if (!$category) return "transparent";
-    return entryTitleHighlight(categoryDeepFill($category, $color));
-  }};
+  background: transparent;
   color: inherit;
   font: inherit;
   font-weight: inherit;
-  line-height: 1.35;
-  text-align: center;
+  font-size: ${({ $compact }) => ($compact ? "11px" : "inherit")};
+  line-height: 1.2;
+  text-align: left;
   white-space: normal;
-  overflow: visible;
+  overflow: hidden;
   overflow-wrap: anywhere;
   cursor: pointer;
 `;
 
 export const Popover = styled.div`
   position: absolute;
-  top: calc(100% + 0.35rem);
+  top: calc(100% + 0.25rem);
   left: 0;
-  z-index: 30;
+  z-index: 50;
   width: min(18rem, 70vw);
-  padding: 0.75rem 0.85rem;
+  padding: 0.85rem 1rem;
   border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.white};
@@ -244,25 +349,23 @@ export const MiniActions = styled.div`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  /* +50% vs prior 0.15rem between pencil and × */
-  gap: 0.225rem;
-  margin-left: auto;
-  color: inherit;
+  gap: ${({ $compact }) => ($compact ? "0.12rem" : "0.25rem")};
+  margin-left: 0;
+  padding: 0.05rem;
 
   button,
   button:hover:not(:disabled),
   button:focus-visible {
-    width: 1rem;
-    height: 1rem;
-    min-width: 1rem;
-    padding: 0;
+    width: ${({ $compact }) => ($compact ? "1.15rem" : "1.6rem")};
+    height: ${({ $compact }) => ($compact ? "1.15rem" : "1.6rem")};
+    min-width: ${({ $compact }) => ($compact ? "1.15rem" : "1.6rem")};
+    padding: 0.1rem;
     border: 0;
     border-radius: 0;
     background: transparent;
     box-shadow: none;
-    font-size: 0.85rem;
+    font-size: ${({ $compact }) => ($compact ? "1rem" : "1.36rem")};
     line-height: 1;
-    /* Match set7 row text (forest|vanilla) — dark with dark, light with light */
     color: inherit;
   }
 `;

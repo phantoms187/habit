@@ -4,17 +4,19 @@ import { renderWithTheme } from "../../test-utils";
 import TodoList from "./TodoList";
 
 describe("TodoList", () => {
-  it("submits a new todo and clears the field", async () => {
+  it("expands from + and saves a new todo", async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();
     renderWithTheme(
       <TodoList todos={[]} onAdd={onAdd} onToggle={jest.fn()} onDelete={jest.fn()} />
     );
 
-    await user.type(screen.getByLabelText("New todo"), "Walk after lunch");
     await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByRole("button", { name: "Cancel add" })).toBeInTheDocument();
+    await user.type(screen.getByLabelText("New todo"), "Walk after lunch");
+    await user.click(screen.getByRole("button", { name: "Save todo" }));
 
     expect(onAdd).toHaveBeenCalledWith("Walk after lunch");
-    expect(screen.getByLabelText("New todo")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Add" })).toBeInTheDocument();
   });
 });

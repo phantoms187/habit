@@ -20,7 +20,7 @@ describe("Dashboard", () => {
     api.createTodo.mockResolvedValue({});
   });
 
-  it("loads the day and can add a todo", async () => {
+  it("loads the day and can add a todo via + rotate", async () => {
     const user = userEvent.setup();
     renderWithTheme(<Dashboard />);
 
@@ -28,8 +28,9 @@ describe("Dashboard", () => {
     expect(screen.getByText("Walk")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("New todo"), "Write");
     await user.click(screen.getByRole("button", { name: "Add" }));
+    await user.type(screen.getByLabelText("New todo"), "Write");
+    await user.click(screen.getByRole("button", { name: "Save todo" }));
 
     await waitFor(() => {
       expect(api.createTodo).toHaveBeenCalled();
