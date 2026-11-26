@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 /** Rails often runs in WSL while Vite runs on Windows — localhost:3000 is unreachable. */
 function railsProxyTarget() {
   if (process.env.VITE_API_PROXY) return process.env.VITE_API_PROXY;
+  /* Vercel/CI has no WSL — skip the hostname probe. */
+  if (process.env.VERCEL || process.env.CI) return "http://127.0.0.1:3000";
   try {
     const ip = execSync("wsl hostname -I", { encoding: "utf8" })
       .trim()
@@ -17,10 +19,13 @@ function railsProxyTarget() {
   return "http://127.0.0.1:3000";
 }
 
+const onVercel = Boolean(process.env.VERCEL);
+
 export default defineConfig({
   plugins: [react()],
   build: {
-    outDir: "../backend/public",
+    /* Local/Rails: emit into backend/public. Vercel: dist for STATIC_BUILD. */
+    outDir: onVercel ? "dist" : "../backend/public",
     emptyOutDir: true
   },
   server: {
