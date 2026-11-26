@@ -21,8 +21,8 @@ import {
 const VALID_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const HOURS = Array.from({ length: 12 }, (_, index) => index + 1);
-/* Quarters + :11 so wake 7:11 / bed 12:11 stay selectable (no auto-snap). */
-const PICKER_MINUTES = ["00", "11", "15", "30", "45"];
+/* Dropdown quarters only — typed minutes (e.g. :11) stay allowed. */
+const QUARTER_MINUTES = ["00", "15", "30", "45"];
 
 const padMinute = (minute) => {
   const n = Number(minute);
@@ -37,6 +37,32 @@ export const formatClock = (value) => {
   const suffix = hour24 >= 12 ? "pm" : "am";
   const hour = hour24 % 12 || 12;
   return `${hour}:${padMinute(match[2])}${suffix}`;
+};
+
+/** Parse typed clock text like 7:11am, 7:11, 19:30 into HH:MM or null. */
+export const parseClockInput = (raw) => {
+  const text = String(raw || "").trim().toLowerCase().replace(/\s+/g, "");
+  if (!text) return null;
+
+  const withSuffix = /^(\d{1,2}):(\d{1,2})(am|pm)$/.exec(text);
+  if (withSuffix) {
+    let hour = Number(withSuffix[1]);
+    const minute = Number(withSuffix[2]);
+    const suffix = withSuffix[3];
+    if (hour < 1 || hour > 12 || minute > 59) return null;
+    const hour24 = suffix === "pm" ? (hour % 12) + 12 : hour % 12;
+    return `${String(hour24).padStart(2, "0")}:${padMinute(minute)}`;
+  }
+
+  const twentyFour = /^(\d{1,2}):(\d{1,2})$/.exec(text);
+  if (twentyFour) {
+    const hour = Number(twentyFour[1]);
+    const minute = Number(twentyFour[2]);
+    if (hour > 23 || minute > 59) return null;
+    return `${String(hour).padStart(2, "0")}:${padMinute(minute)}`;
+  }
+
+  return null;
 };
 
 const toParts = (value) => {
@@ -56,13 +82,13 @@ const toValue = ({ hour, minute = "00", suffix }) => {
 
 const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix = "" }) => {
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState(false);
   const rootRef = useRef(null);
   const parts = value ? toParts(value) : { hour: 12, minute: "00", suffix: "am" };
   const display = value ? formatClock(value) : "";
   const inline = variant === "inline";
-  const minuteOptions = PICKER_MINUTES.includes(parts.minute)
-    ? PICKER_MINUTES
-    : [...PICKER_MINUTES, parts.minute].sort((a, b) => Number(a) - Number(b));
+  const shown = editing ? draft : display;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -74,12 +100,20 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
     return () => document.removeEventListener("mousedown", closeOnClickAway);
   }, [open]);
 
+  const commitDraft = (raw) => {
+    const parsed = parseClockInput(raw);
+    if (parsed) onChange(parsed);
+    setEditing(false);
+    setDraft("");
+  };
+
   const toggle = () => setOpen((current) => !current);
-  const openPicker = () => setOpen(true);
 
   const choose = (next) => {
     const merged = { ...parts, ...next };
     onChange(toValue(merged));
+    setEditing(false);
+    setDraft("");
   };
 
   const picker = open ? (
@@ -98,7 +132,7 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
         ))}
       </PickerColumn>
       <PickerColumn>
-        {minuteOptions.map((minute) => (
+        {QUARTER_MINUTES.map((minute) => (
           <PickerOption
             key={minute}
             type="button"
@@ -124,29 +158,58 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
   ) : null;
 
   const inputProps = {
-    value: display,
+    value: shown,
     placeholder: "8:45am",
     "aria-label": label,
-    readOnly: true,
-    inputMode: "none",
-    onFocus: openPicker,
-    onClick: openPicker,
-    onChange: () => {},
+    inputMode: "text",
+    autoComplete: "off",
+    spellCheck: false,
+    onFocus: (event) => {
+      setEditing(true);
+      setDraft(display || "");
+      event.target.select?.();
+    },
+    onClick: (event) => {
+      event.stopPropagation();
+    },
+    onChange: (event) => {
+      setEditing(true);
+      setDraft(event.target.value);
+      setOpen(false);
+    },
+    onBlur: () => {
+      if (editing) commitDraft(draft);
+    },
     onKeyDown: (event) => {
-      if (event.key === "Enter" || event.key === " ") {
+      if (event.key === "Enter") {
         event.preventDefault();
-        openPicker();
+        commitDraft(event.target.value);
+        event.target.blur();
       }
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setEditing(false);
+        setDraft("");
+        setOpen(false);
+      }
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setOpen(true);
+      }
     }
   };
 
   return (
     <Root $inline={inline} ref={rootRef}>
       {inline ? (
-        <InlineRow onClick={openPicker}>
+        <InlineRow
+          onClick={(event) => {
+            if (event.target.closest("input")) return;
+            setOpen(true);
+          }}
+        >
           <TimeFit>
-            <TimeGhost aria-hidden="true">{display || "8:45am"}</TimeGhost>
+            <TimeGhost aria-hidden="true">{shown || "8:45am"}</TimeGhost>
             <InlineInput {...inputProps} aria-expanded={open} />
           </TimeFit>
           {suffix ? <SuffixButton>{` - ${suffix}`}</SuffixButton> : null}
