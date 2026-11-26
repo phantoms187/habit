@@ -14,7 +14,7 @@ export const Empty = styled.p`
 export const AddAction = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.12rem;
 `;
 
 export const AddLabel = styled.span`
@@ -33,9 +33,22 @@ export const AddLabel = styled.span`
 
 export const AddToggleWrap = styled.span`
   display: inline-flex;
+  align-items: center;
   transition: transform 0.22s ease;
   transform: rotate(${({ $open }) => ($open ? "45deg" : "0deg")});
   transform-origin: center;
+
+  /* Plus matches Add label size; sits tight beside it */
+  button,
+  button:hover:not(:disabled),
+  button:focus-visible {
+    width: 0.85rem;
+    height: 0.85rem;
+    min-width: 0.85rem;
+    padding: 0;
+    font-size: 0.8rem;
+    line-height: 1;
+  }
 `;
 
 export const FadeForm = styled.form`
