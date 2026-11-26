@@ -21,13 +21,13 @@ import {
 const VALID_TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const HOURS = Array.from({ length: 12 }, (_, index) => index + 1);
-const QUARTER_MINUTES = ["00", "15", "30", "45"];
+/* Quarters + :11 so wake 7:11 / bed 12:11 stay selectable (no auto-snap). */
+const PICKER_MINUTES = ["00", "11", "15", "30", "45"];
 
-const snapQuarterMinute = (minute) => {
+const padMinute = (minute) => {
   const n = Number(minute);
   if (Number.isNaN(n)) return "00";
-  const snapped = ((Math.round(n / 15) * 15) % 60 + 60) % 60;
-  return String(snapped).padStart(2, "0");
+  return String(((n % 60) + 60) % 60).padStart(2, "0");
 };
 
 export const formatClock = (value) => {
@@ -36,8 +36,7 @@ export const formatClock = (value) => {
   const hour24 = Number(match[1]);
   const suffix = hour24 >= 12 ? "pm" : "am";
   const hour = hour24 % 12 || 12;
-  const minute = snapQuarterMinute(match[2]);
-  return `${hour}:${minute}${suffix}`;
+  return `${hour}:${padMinute(match[2])}${suffix}`;
 };
 
 const toParts = (value) => {
@@ -45,15 +44,14 @@ const toParts = (value) => {
   const hour24 = match ? Number(match[1]) : 0;
   return {
     hour: hour24 % 12 || 12,
-    minute: match ? snapQuarterMinute(match[2]) : "00",
+    minute: match ? padMinute(match[2]) : "00",
     suffix: hour24 >= 12 ? "pm" : "am"
   };
 };
 
 const toValue = ({ hour, minute = "00", suffix }) => {
   const hour24 = suffix === "pm" ? (hour % 12) + 12 : hour % 12;
-  const mins = snapQuarterMinute(minute);
-  return `${String(hour24).padStart(2, "0")}:${mins}`;
+  return `${String(hour24).padStart(2, "0")}:${padMinute(minute)}`;
 };
 
 const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix = "" }) => {
@@ -62,6 +60,9 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
   const parts = value ? toParts(value) : { hour: 12, minute: "00", suffix: "am" };
   const display = value ? formatClock(value) : "";
   const inline = variant === "inline";
+  const minuteOptions = PICKER_MINUTES.includes(parts.minute)
+    ? PICKER_MINUTES
+    : [...PICKER_MINUTES, parts.minute].sort((a, b) => Number(a) - Number(b));
 
   useEffect(() => {
     if (!open) return undefined;
@@ -72,13 +73,6 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
     rootRef.current?.querySelector("[aria-selected='true']")?.scrollIntoView?.({ block: "nearest" });
     return () => document.removeEventListener("mousedown", closeOnClickAway);
   }, [open]);
-
-  // Snap legacy non-quarter values once when shown.
-  useEffect(() => {
-    if (!value || !VALID_TIME.test(value)) return;
-    const snapped = toValue(toParts(value));
-    if (snapped !== value) onChange(snapped);
-  }, [value, onChange]);
 
   const toggle = () => setOpen((current) => !current);
   const openPicker = () => setOpen(true);
@@ -104,7 +98,7 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
         ))}
       </PickerColumn>
       <PickerColumn>
-        {QUARTER_MINUTES.map((minute) => (
+        {minuteOptions.map((minute) => (
           <PickerOption
             key={minute}
             type="button"

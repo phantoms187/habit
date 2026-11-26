@@ -20,14 +20,15 @@ class Day < ApplicationRecord
     wake_at.present? && bed_at.present?
   end
 
-  # Fill blank wake/bed with product defaults (new or legacy null rows).
+  # Fill blank wake/bed; also undo TimePicker quarter-snap of defaults (07:15/12:15).
   def ensure_default_bounds!
-    return if bounds_set?
+    next_wake = wake_at.presence
+    next_bed = bed_at.presence
+    next_wake = DEFAULT_WAKE_AT if next_wake.blank? || next_wake == "07:15"
+    next_bed = DEFAULT_BED_AT if next_bed.blank? || next_bed == "12:15"
+    return if next_wake == wake_at && next_bed == bed_at
 
-    update!(
-      wake_at: wake_at.presence || DEFAULT_WAKE_AT,
-      bed_at: bed_at.presence || DEFAULT_BED_AT
-    )
+    update!(wake_at: next_wake, bed_at: next_bed)
   end
 
   # Minutes on the wake→bed continuum (may exceed 1440 when overnight).
