@@ -525,7 +525,13 @@ const ScheduleList = ({
       overflowVisible
       headerAction={
         <AddAction>
-          <AddLabel $hidden={formOpen} aria-hidden={formOpen || undefined}>
+          <AddLabel
+            type="button"
+            $hidden={formOpen}
+            tabIndex={formOpen ? -1 : 0}
+            aria-hidden={formOpen || undefined}
+            onClick={() => (formOpen ? closeEventForm() : setFormOpen(true))}
+          >
             Add Event
           </AddLabel>
           <AddToggleWrap $open={formOpen}>

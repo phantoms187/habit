@@ -68,15 +68,22 @@ export const AddAction = styled.span`
   gap: 0.12rem;
 `;
 
-export const AddLabel = styled.span`
+export const AddLabel = styled.button`
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: ${({ theme }) => theme.colors.forest};
+  font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
+  cursor: pointer;
   opacity: ${({ $hidden }) => ($hidden ? 0 : 0.85)};
   max-width: ${({ $hidden }) => ($hidden ? "0" : "12rem")};
   overflow: hidden;
+  pointer-events: ${({ $hidden }) => ($hidden ? "none" : "auto")};
   transition:
     opacity 0.18s ease,
     max-width 0.18s ease;

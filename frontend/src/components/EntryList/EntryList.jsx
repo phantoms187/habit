@@ -63,7 +63,13 @@ const EntryList = ({
         empty={items.length === 0 && !adding}
         headerAction={
           <AddAction>
-            <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
+            <AddLabel
+              type="button"
+              $hidden={adding}
+              tabIndex={adding ? -1 : 0}
+              aria-hidden={adding || undefined}
+              onClick={toggleAdd}
+            >
               {addLabel}
             </AddLabel>
             <AddToggleWrap $open={adding}>
