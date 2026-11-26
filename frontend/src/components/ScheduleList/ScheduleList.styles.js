@@ -239,8 +239,8 @@ export const Entry = styled.div`
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  /* Chrome sits in the middle of the timed span */
-  justify-content: center;
+  /* Title/time/edit/delete stay at the top — never centered on tall multi-hour spans */
+  justify-content: flex-start;
   gap: ${({ $compact }) => ($compact ? "0.12rem" : "0.28rem")};
   margin: 0;
   padding: ${({ $compact }) => ($compact ? "0.28rem 0.4rem" : "0.4rem 0.55rem")};
