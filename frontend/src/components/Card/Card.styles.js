@@ -14,13 +14,8 @@ export const Surface = styled.section`
   min-width: 0;
   box-sizing: border-box;
   overflow: ${({ $overflowVisible }) => ($overflowVisible ? "visible" : "hidden")};
-  /* Empty left cards: title (+ by label) sits vertically centered */
-  ${({ $empty }) =>
-    $empty
-      ? `
-    justify-content: center;
-  `
-      : ""}
+  /* Always pin header/content to top (Tasks matches excitement/exercise/priority) */
+  justify-content: flex-start;
 
   input,
   textarea,

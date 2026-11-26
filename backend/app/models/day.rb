@@ -6,6 +6,10 @@ class Day < ApplicationRecord
 
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
   DAY_MINUTES = 24 * 60
+  DEFAULT_WAKE_AT = "07:11"
+  DEFAULT_BED_AT = "12:11"
+
+  before_validation :apply_default_bounds, on: :create
 
   validates :date, presence: true, uniqueness: true
   validates :wake_at, :bed_at,
@@ -14,6 +18,16 @@ class Day < ApplicationRecord
 
   def bounds_set?
     wake_at.present? && bed_at.present?
+  end
+
+  # Fill blank wake/bed with product defaults (new or legacy null rows).
+  def ensure_default_bounds!
+    return if bounds_set?
+
+    update!(
+      wake_at: wake_at.presence || DEFAULT_WAKE_AT,
+      bed_at: bed_at.presence || DEFAULT_BED_AT
+    )
   end
 
   # Minutes on the wake→bed continuum (may exceed 1440 when overnight).
@@ -53,5 +67,12 @@ class Day < ApplicationRecord
       exercises: focus_items.ordered.where(kind: "exercise").map(&:payload),
       priorities: focus_items.ordered.where(kind: "priority").map(&:payload)
     }
+  end
+
+  private
+
+  def apply_default_bounds
+    self.wake_at = DEFAULT_WAKE_AT if wake_at.blank?
+    self.bed_at = DEFAULT_BED_AT if bed_at.blank?
   end
 end
