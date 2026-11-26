@@ -9,6 +9,7 @@ describe("NoteList", () => {
     const onAdd = jest.fn();
     renderWithTheme(<NoteList notes={[]} onAdd={onAdd} onDelete={jest.fn()} />);
 
+    await user.click(screen.getByRole("button", { name: "Add Note" }));
     await user.type(screen.getByLabelText("Title"), "Garden");
     await user.type(screen.getByLabelText("Note"), "The rosemary took.");
     await user.click(screen.getByRole("button", { name: "Save note" }));
