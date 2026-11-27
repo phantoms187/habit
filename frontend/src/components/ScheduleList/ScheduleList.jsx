@@ -25,6 +25,7 @@ import {
   AddAction,
   AddLabel,
   AddToggleWrap,
+  CloseLabel,
   FieldLabel,
   TitleField,
   TitleRow,
@@ -266,6 +267,7 @@ const ScheduleList = ({
   const [editingId, setEditingId] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [formError, setFormError] = useState("");
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
@@ -339,15 +341,28 @@ const ScheduleList = ({
   const closeEventForm = () => {
     setFormOpen(false);
     setEditingId(null);
+    setFormError("");
     setEventForm(emptyEvent);
     setFormBaseline(formSnapshot(emptyEvent));
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!wakeBedReady) return;
-    if (!eventForm.eventTitle.trim() || !eventForm.eventStart) return;
+    setFormError("");
+    if (!wakeBedReady) {
+      setFormError("Set wake-up and bedtime before adding events.");
+      return;
+    }
+    if (!eventForm.eventTitle.trim()) {
+      setFormError("Add an event title.");
+      return;
+    }
+    if (!eventForm.eventStart) {
+      setFormError("Pick or type a start time.");
+      return;
+    }
     if (!eventWithinBounds(eventForm.eventStart, eventForm.eventEnd || null, wakeAt, bedAt)) {
+      setFormError("Event must fall between wake-up and bedtime.");
       return;
     }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
@@ -369,6 +384,7 @@ const ScheduleList = ({
     }
     setEventForm(emptyEvent);
     setFormBaseline(formSnapshot(emptyEvent));
+    setFormError("");
     setFormOpen(false);
   };
 
@@ -525,14 +541,29 @@ const ScheduleList = ({
       overflowVisible
       headerAction={
         <AddAction>
-          <AddLabel $hidden={formOpen} aria-hidden={formOpen || undefined}>
+          <AddLabel
+            type="button"
+            $hidden={formOpen}
+            tabIndex={formOpen ? -1 : 0}
+            aria-hidden={formOpen || undefined}
+            onClick={() => (formOpen ? closeEventForm() : setFormOpen(true))}
+          >
             Add Event
           </AddLabel>
+          <CloseLabel
+            type="button"
+            $hidden={!formOpen}
+            tabIndex={formOpen ? 0 : -1}
+            aria-hidden={!formOpen || undefined}
+            onClick={() => (formOpen ? closeEventForm() : setFormOpen(true))}
+          >
+            close
+          </CloseLabel>
           <AddToggleWrap $open={formOpen}>
             <Button
               type="button"
               variant="icon"
-              aria-label={formOpen ? "Cancel add event" : "Add Event"}
+              aria-label={formOpen ? "close" : "Add Event"}
               aria-expanded={formOpen}
               onClick={() => (formOpen ? closeEventForm() : setFormOpen(true))}
             >
@@ -585,6 +616,9 @@ const ScheduleList = ({
             <BoundsPrompt role="status">
               Set wake-up and bedtime before adding events.
             </BoundsPrompt>
+          ) : null}
+          {formError ? (
+            <BoundsPrompt role="alert">{formError}</BoundsPrompt>
           ) : null}
           <TitleField>
             <FieldLabel htmlFor="event-title">Event title</FieldLabel>

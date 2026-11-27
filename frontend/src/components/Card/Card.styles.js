@@ -14,13 +14,8 @@ export const Surface = styled.section`
   min-width: 0;
   box-sizing: border-box;
   overflow: ${({ $overflowVisible }) => ($overflowVisible ? "visible" : "hidden")};
-  /* Empty left cards: title (+ by label) sits vertically centered */
-  ${({ $empty }) =>
-    $empty
-      ? `
-    justify-content: center;
-  `
-      : ""}
+  /* Always pin header/content to top (Tasks matches excitement/exercise/priority) */
+  justify-content: flex-start;
 
   input,
   textarea,
@@ -32,7 +27,7 @@ export const Surface = styled.section`
 
 export const HeaderRow = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
   margin: 0 0
@@ -52,7 +47,9 @@ export const Title = styled.h2`
 export const HeaderAction = styled.div`
   flex-shrink: 0;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-end;
+  /* Raise Add label so its bottom sits even with the title’s top */
+  margin-top: -0.8rem;
 `;
 
 export const Subtitle = styled.p`

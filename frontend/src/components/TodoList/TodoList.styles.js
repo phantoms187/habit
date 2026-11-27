@@ -9,18 +9,46 @@ export const List = styled.ul`
 export const AddAction = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.12rem;
 `;
 
-export const AddLabel = styled.span`
+export const AddLabel = styled.button`
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: ${({ theme }) => theme.colors.forest};
+  font: inherit;
   font-size: 0.8rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
+  cursor: pointer;
   opacity: ${({ $hidden }) => ($hidden ? 0 : 0.85)};
   max-width: ${({ $hidden }) => ($hidden ? "0" : "12rem")};
   overflow: hidden;
+  pointer-events: ${({ $hidden }) => ($hidden ? "none" : "auto")};
+  transition:
+    opacity 0.18s ease,
+    max-width 0.18s ease;
+`;
+
+export const CloseLabel = styled.button`
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: ${({ theme }) => theme.colors.forest};
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: ${({ $hidden }) => ($hidden ? 0 : 0.85)};
+  max-width: ${({ $hidden }) => ($hidden ? "0" : "12rem")};
+  overflow: hidden;
+  pointer-events: ${({ $hidden }) => ($hidden ? "none" : "auto")};
   transition:
     opacity 0.18s ease,
     max-width 0.18s ease;
@@ -28,9 +56,21 @@ export const AddLabel = styled.span`
 
 export const AddToggleWrap = styled.span`
   display: inline-flex;
+  align-items: center;
   transition: transform 0.22s ease;
   transform: rotate(${({ $open }) => ($open ? "45deg" : "0deg")});
   transform-origin: center;
+
+  button,
+  button:hover:not(:disabled),
+  button:focus-visible {
+    width: 1.19rem;
+    height: 1.19rem;
+    min-width: 1.19rem;
+    padding: 0;
+    font-size: 1.12rem;
+    line-height: 1;
+  }
 `;
 
 export const FadeForm = styled.form`

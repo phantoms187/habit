@@ -6,6 +6,11 @@ class Day < ApplicationRecord
 
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
   DAY_MINUTES = 24 * 60
+  DEFAULT_WAKE_AT = "07:11"
+  # 12:11am bedtime — overnight continuum past midnight
+  DEFAULT_BED_AT = "00:11"
+
+  before_validation :apply_default_bounds, on: :create
 
   validates :date, presence: true, uniqueness: true
   validates :wake_at, :bed_at,
@@ -14,6 +19,17 @@ class Day < ApplicationRecord
 
   def bounds_set?
     wake_at.present? && bed_at.present?
+  end
+
+  # Fill blank wake/bed; undo mistaken noon "12:11" / quarter-snap "07:15"/"12:15".
+  def ensure_default_bounds!
+    next_wake = wake_at.presence
+    next_bed = bed_at.presence
+    next_wake = DEFAULT_WAKE_AT if next_wake.blank? || next_wake == "07:15"
+    next_bed = DEFAULT_BED_AT if next_bed.blank? || next_bed == "12:15" || next_bed == "12:11"
+    return if next_wake == wake_at && next_bed == bed_at
+
+    update!(wake_at: next_wake, bed_at: next_bed)
   end
 
   # Minutes on the wake→bed continuum (may exceed 1440 when overnight).
@@ -53,5 +69,12 @@ class Day < ApplicationRecord
       exercises: focus_items.ordered.where(kind: "exercise").map(&:payload),
       priorities: focus_items.ordered.where(kind: "priority").map(&:payload)
     }
+  end
+
+  private
+
+  def apply_default_bounds
+    self.wake_at = DEFAULT_WAKE_AT if wake_at.blank?
+    self.bed_at = DEFAULT_BED_AT if bed_at.blank?
   end
 end

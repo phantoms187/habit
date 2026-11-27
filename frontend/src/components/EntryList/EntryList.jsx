@@ -8,6 +8,7 @@ import {
   AddAction,
   AddLabel,
   AddToggleWrap,
+  CloseLabel,
   Control,
   Empty,
   FadeForm,
@@ -63,14 +64,29 @@ const EntryList = ({
         empty={items.length === 0 && !adding}
         headerAction={
           <AddAction>
-            <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
+            <AddLabel
+              type="button"
+              $hidden={adding}
+              tabIndex={adding ? -1 : 0}
+              aria-hidden={adding || undefined}
+              onClick={toggleAdd}
+            >
               {addLabel}
             </AddLabel>
+            <CloseLabel
+              type="button"
+              $hidden={!adding}
+              tabIndex={adding ? 0 : -1}
+              aria-hidden={!adding || undefined}
+              onClick={toggleAdd}
+            >
+              close
+            </CloseLabel>
             <AddToggleWrap $open={adding}>
               <Button
                 type="button"
                 variant="icon"
-                aria-label={adding ? `Cancel ${fieldLabel}` : addLabel}
+                aria-label={adding ? "close" : addLabel}
                 aria-expanded={adding}
                 onClick={toggleAdd}
               >
