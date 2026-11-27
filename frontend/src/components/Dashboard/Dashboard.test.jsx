@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
 import Dashboard from "./Dashboard";
 import * as api from "../../api/client";
@@ -22,7 +23,11 @@ describe("Dashboard", () => {
 
   it("loads the day and can add a todo via + rotate", async () => {
     const user = userEvent.setup();
-    renderWithTheme(<Dashboard />);
+    renderWithTheme(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    );
 
     expect(await screen.findByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Walk")).toBeInTheDocument();

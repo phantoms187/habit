@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import styled from "styled-components";
 
 export const Bar = styled.header`
@@ -26,7 +27,7 @@ export const Bar = styled.header`
   }
 `;
 
-export const Brand = styled.div`
+export const Brand = styled(Link)`
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -34,6 +35,9 @@ export const Brand = styled.div`
   justify-self: start;
   position: relative;
   z-index: 2;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
 
   @media (max-width: 900px) {
     grid-area: brand;
