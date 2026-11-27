@@ -7,7 +7,7 @@ import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
 import ScheduleList from "../ScheduleList";
 import TodoList from "../TodoList";
-import { HeaderActions } from "./Dashboard.styles";
+import { HeaderActions } from "../Header/Header.styles";
 import {
   createFocusItem,
   createNote,
