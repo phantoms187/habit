@@ -4,7 +4,15 @@ import Button from "../Button";
 import Card from "../Card";
 import { Input } from "../TextInput/TextInput.styles";
 import TodoItem from "../TodoItem";
-import { AddToggleWrap, Control, Empty, FadeForm, List } from "./TodoList.styles";
+import {
+  AddAction,
+  AddLabel,
+  AddToggleWrap,
+  Control,
+  Empty,
+  FadeForm,
+  List
+} from "./TodoList.styles";
 
 const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
   const [adding, setAdding] = useState(false);
@@ -40,17 +48,22 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
       titleBump
       empty={todos.length === 0 && !adding}
       headerAction={
-        <AddToggleWrap $open={adding}>
-          <Button
-            type="button"
-            variant="icon"
-            aria-label={adding ? "Cancel add" : "Add"}
-            aria-expanded={adding}
-            onClick={toggleAdd}
-          >
-            +
-          </Button>
-        </AddToggleWrap>
+        <AddAction>
+          <AddLabel $hidden={adding} aria-hidden={adding || undefined}>
+            Add Task
+          </AddLabel>
+          <AddToggleWrap $open={adding}>
+            <Button
+              type="button"
+              variant="icon"
+              aria-label={adding ? "Cancel add" : "Add Task"}
+              aria-expanded={adding}
+              onClick={toggleAdd}
+            >
+              +
+            </Button>
+          </AddToggleWrap>
+        </AddAction>
       }
     >
       {todos.length === 0 ? <Empty>No todos yet. Add one small thing.</Empty> : null}
