@@ -6,6 +6,9 @@ import Dashboard from "./Dashboard";
 import * as api from "../../api/client";
 
 jest.mock("../../api/client");
+jest.mock("@clerk/clerk-react", () => ({
+  UserButton: () => <div data-testid="clerk-user-button" />
+}));
 
 const payload = {
   id: 1,

@@ -1,12 +1,26 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import AuthTokenBridge from "./components/AuthTokenBridge/AuthTokenBridge";
 import Dashboard from "./components/Dashboard";
 import Landing from "./components/Landing";
+import RequireAuth from "./components/RequireAuth/RequireAuth";
+import SignInPage from "./components/SignInPage/SignInPage";
+import SignUpPage from "./components/SignUpPage/SignUpPage";
 
 const App = () => (
   <BrowserRouter>
+    <AuthTokenBridge />
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route path="/daily" element={<Dashboard />} />
+      <Route path="/sign-in/*" element={<SignInPage />} />
+      <Route path="/sign-up/*" element={<SignUpPage />} />
+      <Route
+        path="/daily"
+        element={
+          <RequireAuth>
+            <Dashboard />
+          </RequireAuth>
+        }
+      />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   </BrowserRouter>

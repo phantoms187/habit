@@ -91,3 +91,9 @@ export const Status = styled.p`
   margin: 0;
   color: ${({ theme, $error }) => ($error ? theme.colors.danger : theme.colors.muted)};
 `;
+
+export const HeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+`;

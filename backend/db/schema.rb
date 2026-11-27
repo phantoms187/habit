@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_27_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -20,7 +20,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
     t.datetime "updated_at", null: false
     t.string "wake_at"
     t.string "bed_at"
-    t.index ["date"], name: "index_days_on_date", unique: true
+    t.bigint "user_id"
+    t.index ["user_id", "date"], name: "index_days_on_user_id_and_date", unique: true
+    t.index ["user_id"], name: "index_days_on_user_id"
   end
 
   create_table "focus_items", force: :cascade do |t|
@@ -64,6 +66,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_120000) do
     t.index ["day_id"], name: "index_todos_on_day_id"
   end
 
+  create_table "users", force: :cascade do |t|
+    t.string "clerk_user_id", null: false
+    t.string "email"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["clerk_user_id"], name: "index_users_on_clerk_user_id", unique: true
+  end
+
+  add_foreign_key "days", "users"
   add_foreign_key "focus_items", "days"
   add_foreign_key "notes", "days"
   add_foreign_key "schedule_items", "days"

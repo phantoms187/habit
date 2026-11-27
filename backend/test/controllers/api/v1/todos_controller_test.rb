@@ -6,24 +6,34 @@ class Api::V1::TodosControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "creates a todo for a date" do
-    assert_difference -> { Todo.count }, 1 do
-      post "/api/v1/todos", params: { date: @date, todo: { title: "Make tea" } }, as: :json
-    end
+    stub_clerk_auth! do
+      assert_difference -> { Todo.count }, 1 do
+        post "/api/v1/todos",
+             params: { date: @date, todo: { title: "Make tea" } },
+             headers: auth_header,
+             as: :json
+      end
 
-    assert_response :created
-    assert_equal "Make tea", JSON.parse(response.body)["title"]
+      assert_response :created
+      assert_equal "Make tea", JSON.parse(response.body)["title"]
+    end
   end
 
   test "updates and deletes a todo" do
-    day = Day.create!(date: Date.current)
-    todo = day.todos.create!(title: "Open windows")
+    stub_clerk_auth! do
+      day = @clerk_user.days.create!(date: Date.current)
+      todo = day.todos.create!(title: "Open windows")
 
-    patch "/api/v1/todos/#{todo.id}", params: { todo: { completed: true } }, as: :json
-    assert_response :success
-    assert_equal true, JSON.parse(response.body)["completed"]
+      patch "/api/v1/todos/#{todo.id}",
+            params: { todo: { completed: true } },
+            headers: auth_header,
+            as: :json
+      assert_response :success
+      assert_equal true, JSON.parse(response.body)["completed"]
 
-    delete "/api/v1/todos/#{todo.id}"
-    assert_response :no_content
-    assert_not Todo.exists?(todo.id)
+      delete "/api/v1/todos/#{todo.id}", headers: auth_header
+      assert_response :no_content
+      assert_not Todo.exists?(todo.id)
+    end
   end
 end

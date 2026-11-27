@@ -7,7 +7,7 @@ module Api
       end
 
       def destroy
-        FocusItem.find(params[:id]).destroy!
+        find_owned!(FocusItem).destroy!
         head :no_content
       end
 

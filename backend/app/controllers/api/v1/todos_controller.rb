@@ -7,13 +7,13 @@ module Api
       end
 
       def update
-        todo = Todo.find(params[:id])
+        todo = find_owned!(Todo)
         todo.update!(todo_params)
         render json: todo.payload
       end
 
       def destroy
-        Todo.find(params[:id]).destroy!
+        find_owned!(Todo).destroy!
         head :no_content
       end
 

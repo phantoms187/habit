@@ -7,13 +7,13 @@ module Api
       end
 
       def update
-        item = ScheduleItem.find(params[:id])
+        item = find_owned!(ScheduleItem)
         item.update!(schedule_item_params)
         render json: item.payload
       end
 
       def destroy
-        ScheduleItem.find(params[:id]).destroy!
+        find_owned!(ScheduleItem).destroy!
         head :no_content
       end
 
