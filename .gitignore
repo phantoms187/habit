@@ -34,3 +34,9 @@ Thumbs.db
 # Local postgres / scripts
 tmp-*.sh
 *.log
+
+# Clerk claimable / local link metadata
+.clerk/
+
+tmp-clerk-accountless/
+
