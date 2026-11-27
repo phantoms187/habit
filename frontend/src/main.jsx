@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ClerkProvider } from "@clerk/clerk-react";
+import { ClerkProvider } from "@clerk/react";
 import { ThemeProvider } from "styled-components";
 import App from "./App";
 import ClerkConfigError from "./components/ClerkConfigError/ClerkConfigError";

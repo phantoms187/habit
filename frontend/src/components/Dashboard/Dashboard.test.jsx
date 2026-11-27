@@ -6,7 +6,7 @@ import Dashboard from "./Dashboard";
 import * as api from "../../api/client";
 
 jest.mock("../../api/client");
-jest.mock("@clerk/clerk-react", () => ({
+jest.mock("@clerk/react", () => ({
   UserButton: () => <div data-testid="clerk-user-button" />
 }));
 

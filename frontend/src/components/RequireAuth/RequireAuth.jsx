@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
 import { Navigate, useLocation } from "react-router-dom";
 import { Lead, Page, Welcome } from "../Landing/Landing.styles";
 

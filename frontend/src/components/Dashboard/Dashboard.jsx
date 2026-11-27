@@ -1,4 +1,4 @@
-import { UserButton } from "@clerk/clerk-react";
+import { UserButton } from "@clerk/react";
 import { useCallback, useEffect, useState } from "react";
 import AppLayout from "../AppLayout";
 import Button from "../Button";
@@ -93,7 +93,7 @@ const Dashboard = () => {
           <Button variant="header" compact onClick={() => setDate(today)}>
             Today
           </Button>
-          <UserButton afterSignOutUrl="/" />
+          <UserButton />
         </HeaderActions>
       }
     >

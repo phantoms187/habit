@@ -1,4 +1,5 @@
-import { useAuth } from "@clerk/clerk-react";
+import { useAuth } from "@clerk/react";
+import { ClerkOfflineError } from "@clerk/react/errors";
 import { useEffect } from "react";
 import { setAuthTokenGetter } from "../../api/client";
 
@@ -12,7 +13,16 @@ const AuthTokenBridge = () => {
       return undefined;
     }
 
-    setAuthTokenGetter(async () => getToken());
+    setAuthTokenGetter(async () => {
+      try {
+        return await getToken();
+      } catch (error) {
+        if (ClerkOfflineError.is?.(error) || error?.name === "ClerkOfflineError") {
+          return null;
+        }
+        throw error;
+      }
+    });
     return () => setAuthTokenGetter(async () => null);
   }, [getToken, isSignedIn]);
 

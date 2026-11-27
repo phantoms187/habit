@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom";
 
-jest.mock("@clerk/clerk-react", () => {
+jest.mock("@clerk/react", () => {
   const React = require("react");
   return {
     ClerkProvider: ({ children }) => children,
