@@ -1,4 +1,4 @@
-import { SignIn } from "@clerk/clerk-react";
+import { SignIn } from "@clerk/react";
 import { Page, Welcome } from "../Landing/Landing.styles";
 import { AuthPanel } from "./SignInPage.styles";
 
