@@ -21,6 +21,8 @@ class ScheduleItemTest < ActiveSupport::TestCase
 
   test "requires wake and bed before creating events" do
     bare = Day.create!(date: Date.current + 1)
+    # Defaults fill on create; clear them to exercise the guard.
+    bare.update_columns(wake_at: nil, bed_at: nil)
     item = bare.schedule_items.new(title: "Walk", starts_at: "08:00")
 
     assert_not item.valid?

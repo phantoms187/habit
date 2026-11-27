@@ -14,7 +14,7 @@ module Api
       private
 
       def find_day
-        day = Day.find_or_create_by!(date: Date.iso8601(params[:date]))
+        day = current_user.days.find_or_create_by!(date: Date.iso8601(params[:date]))
         day.ensure_default_bounds!
         day
       end

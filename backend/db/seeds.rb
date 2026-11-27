@@ -1,5 +1,9 @@
+demo_user = User.find_or_create_by!(clerk_user_id: "user_seed_local_demo") do |user|
+  user.email = "demo@example.com"
+end
+
 today = Date.current
-day = Day.find_or_create_by!(date: today)
+day = demo_user.days.find_or_create_by!(date: today)
 day.update!(wake_at: Day::DEFAULT_WAKE_AT, bed_at: Day::DEFAULT_BED_AT) if day.wake_at.blank? || day.bed_at.blank?
 
 day.todos.find_or_create_by!(title: "Drink a glass of water") do |todo|

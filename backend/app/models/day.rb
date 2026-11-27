@@ -1,4 +1,6 @@
 class Day < ApplicationRecord
+  belongs_to :user, optional: true
+
   has_many :todos, dependent: :destroy
   has_many :schedule_items, dependent: :destroy
   has_many :notes, dependent: :destroy
@@ -12,7 +14,7 @@ class Day < ApplicationRecord
 
   before_validation :apply_default_bounds, on: :create
 
-  validates :date, presence: true, uniqueness: true
+  validates :date, presence: true, uniqueness: { scope: :user_id }
   validates :wake_at, :bed_at,
             format: { with: TIME_FORMAT, message: "must be HH:MM" },
             allow_blank: true

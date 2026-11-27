@@ -49,6 +49,12 @@ API examples:
 - `POST /api/v1/schedule_items` with `{ "date": "...", "schedule_item": { "title": "Deep work", "starts_at": "09:00", "ends_at": "11:30" } }`
 - `POST /api/v1/notes` with `{ "date": "...", "note": { "title": "Intention", "body": "..." } }`
 
+## Auth (Clerk Hobby)
+
+Sign-in uses [Clerk](https://clerk.com). Copy placeholders from `frontend/.env.example` and `backend/.env.example`, then follow the durable setup checklist in the Project store doc `docs/habit-clerk-setup.md` (create the Clerk app, paste keys into Vercel / Render / local env).
+
+Without `VITE_CLERK_PUBLISHABLE_KEY`, the SPA shows a clear config error instead of crashing. Without `CLERK_ISSUER`, the API returns **503** with a config message.
+
 ## Frontend
 
 From WSL, install packages (this avoids Windows filesystem issues with native modules):
@@ -59,7 +65,7 @@ cd frontend
 npm run dev
 ```
 
-The Vite dev server runs at `http://127.0.0.1:5173` and proxies `/api` to Rails on port 3000.
+The Vite dev server runs at `http://127.0.0.1:5173` and proxies `/api` to Rails on port 3000. Protected routes (`/daily`) redirect to `/sign-in` when signed out.
 
 ```bash
 npm test

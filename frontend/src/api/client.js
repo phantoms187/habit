@@ -1,12 +1,22 @@
 const API_BASE = import.meta.env.VITE_API_BASE || "/api/v1";
 
+/** @type {() => Promise<string | null>} */
+let authTokenGetter = async () => null;
+
+/** Register Clerk (or other) session token provider for API Authorization headers. */
+export function setAuthTokenGetter(getter) {
+  authTokenGetter = typeof getter === "function" ? getter : async () => null;
+}
+
 async function request(path, options = {}) {
+  const token = await authTokenGetter();
   const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers: {
       "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {})
-    },
-    ...options
+    }
   });
 
   if (response.status === 204) {

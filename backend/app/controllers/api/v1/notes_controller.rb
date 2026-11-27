@@ -7,13 +7,13 @@ module Api
       end
 
       def update
-        note = Note.find(params[:id])
+        note = find_owned!(Note)
         note.update!(note_params)
         render json: note.payload
       end
 
       def destroy
-        Note.find(params[:id]).destroy!
+        find_owned!(Note).destroy!
         head :no_content
       end
 

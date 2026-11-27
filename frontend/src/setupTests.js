@@ -1,1 +1,18 @@
 import "@testing-library/jest-dom";
+
+jest.mock("@clerk/clerk-react", () => {
+  const React = require("react");
+  return {
+    ClerkProvider: ({ children }) => children,
+    SignedIn: ({ children }) => children,
+    SignedOut: () => null,
+    UserButton: () => React.createElement("div", { "data-testid": "clerk-user-button" }),
+    SignIn: () => React.createElement("div", { "data-testid": "clerk-sign-in" }),
+    SignUp: () => React.createElement("div", { "data-testid": "clerk-sign-up" }),
+    useAuth: () => ({
+      isLoaded: true,
+      isSignedIn: true,
+      getToken: async () => "test-token"
+    })
+  };
+});

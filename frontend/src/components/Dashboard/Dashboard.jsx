@@ -1,3 +1,4 @@
+import { UserButton } from "@clerk/clerk-react";
 import { useCallback, useEffect, useState } from "react";
 import AppLayout from "../AppLayout";
 import Button from "../Button";
@@ -6,6 +7,7 @@ import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
 import ScheduleList from "../ScheduleList";
 import TodoList from "../TodoList";
+import { HeaderActions } from "./Dashboard.styles";
 import {
   createFocusItem,
   createNote,
@@ -87,9 +89,12 @@ const Dashboard = () => {
     <AppLayout
       nav={<DayPicker date={date} today={today} onChange={setDate} variant="header" />}
       action={
-        <Button variant="header" compact onClick={() => setDate(today)}>
-          Today
-        </Button>
+        <HeaderActions>
+          <Button variant="header" compact onClick={() => setDate(today)}>
+            Today
+          </Button>
+          <UserButton afterSignOutUrl="/" />
+        </HeaderActions>
       }
     >
       {status ? <Status>{status}</Status> : null}
