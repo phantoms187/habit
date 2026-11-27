@@ -26,7 +26,7 @@ class Day < ApplicationRecord
     next_wake = wake_at.presence
     next_bed = bed_at.presence
     next_wake = DEFAULT_WAKE_AT if next_wake.blank? || next_wake == "07:15"
-    next_bed = DEFAULT_BED_AT if next_bed.blank? || next_bed == "12:15" || next_bed == "12:11"
+    next_bed = DEFAULT_BED_AT if next_bed.blank? || %w[12:15 12:11 00:15].include?(next_bed)
     return if next_wake == wake_at && next_bed == bed_at
 
     update!(wake_at: next_wake, bed_at: next_bed)
