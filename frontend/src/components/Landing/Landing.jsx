@@ -1,18 +1,48 @@
-import { Link } from "react-router-dom";
-import { BrandMark, Chooser, Lead, NavLink, Page, Welcome } from "./Landing.styles";
+import { useAuth, useClerk } from "@clerk/react";
+import { useNavigate } from "react-router-dom";
+import AppLayout from "../AppLayout";
+import Button from "../Button";
+import { HeaderActions } from "../Header/Header.styles";
+import { Content, Welcome } from "./Landing.styles";
 
-const Landing = () => (
-  <Page>
-    <BrandMark aria-hidden="true">H</BrandMark>
-    <Welcome>Welcome to Habit</Welcome>
-    <Lead>Pick a view to get going.</Lead>
-    <Chooser>
-      View
-      <NavLink as={Link} to="/daily">
-        daily
-      </NavLink>
-    </Chooser>
-  </Page>
-);
+const Landing = () => {
+  const { isLoaded, isSignedIn } = useAuth();
+  const { signOut } = useClerk();
+  const navigate = useNavigate();
+
+  let action = null;
+  if (isLoaded) {
+    action = isSignedIn ? (
+      <HeaderActions>
+        <Button variant="header" compact onClick={() => navigate("/daily")}>
+          daily
+        </Button>
+        <Button
+          variant="header"
+          compact
+          onClick={() => {
+            void signOut({ redirectUrl: "/" });
+          }}
+        >
+          Log Out
+        </Button>
+      </HeaderActions>
+    ) : (
+      <HeaderActions>
+        <Button variant="header" compact onClick={() => navigate("/sign-in")}>
+          Log In
+        </Button>
+      </HeaderActions>
+    );
+  }
+
+  return (
+    <AppLayout action={action}>
+      <Content>
+        <Welcome>Welcome to Habit</Welcome>
+      </Content>
+    </AppLayout>
+  );
+};
 
 export default Landing;

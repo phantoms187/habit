@@ -74,6 +74,12 @@ export const ActionSlot = styled.div`
   }
 `;
 
+export const HeaderActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+`;
+
 export const Mark = styled.span`
   width: 2.4rem;
   height: 2.4rem;
