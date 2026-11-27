@@ -160,9 +160,11 @@ const categoryDeepFill = (name, customColor) => {
 
 /** Classic day calendar: hour rail + half-hour grid lane. */
 export const DayGrid = styled.div`
-  --slot-h: 2.35rem;
+  /* Taller slots so stacked title→time fits in a half-hour bubble */
+  --slot-h: 2.75rem;
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
+  /* Narrower hour rail → wider event lane */
+  grid-template-columns: 2.5rem minmax(0, 1fr);
   margin: 0.65rem 0 0.75rem;
   position: relative;
 `;
@@ -198,7 +200,7 @@ export const SlotTime = styled.div`
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  padding: 0 0.45rem 0 0;
+  padding: 0 0.3rem 0 0;
   color: ${({ theme }) => theme.colors.bark};
   font-size: 12px;
   font-weight: 700;
@@ -239,11 +241,11 @@ export const Entry = styled.div`
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  /* Chrome sits in the middle of the timed span */
-  justify-content: center;
-  gap: ${({ $compact }) => ($compact ? "0.12rem" : "0.28rem")};
+  /* Title/time/edit/delete stay at the top — never centered on tall multi-hour spans */
+  justify-content: flex-start;
+  gap: ${({ $compact }) => ($compact ? "0.1rem" : "0.28rem")};
   margin: 0;
-  padding: ${({ $compact }) => ($compact ? "0.28rem 0.4rem" : "0.4rem 0.55rem")};
+  padding: ${({ $compact }) => ($compact ? "0.18rem 0.3rem" : "0.4rem 0.55rem")};
   overflow: hidden;
   border: 1px solid
     ${({ $category, $color, theme }) =>
@@ -288,7 +290,7 @@ export const EntryMeta = styled.div`
 `;
 
 export const EntryTime = styled.button`
-  flex-shrink: 1;
+  flex-shrink: 0;
   min-width: 0;
   display: inline-flex;
   align-items: center;

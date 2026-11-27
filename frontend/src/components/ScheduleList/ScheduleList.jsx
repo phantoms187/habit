@@ -41,9 +41,10 @@ import {
 } from "./ScheduleList.styles";
 
 /** Half-hour row height — keep in sync with DayGrid --slot-h. */
-const SLOT_REM = 2.35;
-const LANE_PAD_REM = 0.25;
-const COL_GAP_REM = 0.2;
+const SLOT_REM = 2.75;
+/* Minimal lane insets so side-by-side bubbles stay as wide as possible */
+const LANE_PAD_REM = 0;
+const COL_GAP_REM = 0.08;
 /** Hard cap — more than this overlapping at once needs a human call. */
 export const MAX_OVERLAP_COLS = 6;
 
@@ -463,6 +464,7 @@ const ScheduleList = ({
         $color={tint}
         ref={open ? openEntryRef : null}
       >
+        {/* All bubbles: title above time (never same-line). Compact only shrinks chrome. */}
         <EntryChrome $compact={compact}>
           <TitleToggle
             type="button"
