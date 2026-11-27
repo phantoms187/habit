@@ -69,17 +69,13 @@ export const Chooser = styled.div`
   font-weight: 700;
 `;
 
-export const MenuRoot = styled.div`
-  position: relative;
-  width: 100%;
-`;
-
-export const Trigger = styled.button`
+export const NavLink = styled.a`
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.sand};
   background: ${({ theme }) => theme.colors.white};
   color: ${({ theme }) => theme.colors.ink};
@@ -88,60 +84,13 @@ export const Trigger = styled.button`
   font-family: ${({ theme }) => theme.fonts.body};
   font-size: 1rem;
   font-weight: 600;
-  cursor: pointer;
+  text-decoration: none;
   box-shadow: ${({ theme }) => theme.shadows.soft};
   text-align: left;
+  cursor: pointer;
 
   &:focus {
     outline: 2px solid ${({ theme }) => theme.colors.sage};
     outline-offset: 1px;
-  }
-
-  &::after {
-    content: "";
-    width: 0.55rem;
-    height: 0.55rem;
-    border-right: 2px solid ${({ theme }) => theme.colors.forest};
-    border-bottom: 2px solid ${({ theme }) => theme.colors.forest};
-    transform: rotate(${({ $open }) => ($open ? "225deg" : "45deg")});
-    transition: transform 0.15s ease;
-    flex-shrink: 0;
-  }
-`;
-
-export const Menu = styled.ul`
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  right: 0;
-  margin: 0;
-  padding: 0.35rem;
-  list-style: none;
-  background: ${({ theme }) => theme.colors.white};
-  border: 1px solid ${({ theme }) => theme.colors.sand};
-  border-radius: ${({ theme }) => theme.radii.md};
-  box-shadow: ${({ theme }) => theme.shadows.soft};
-`;
-
-export const Option = styled.li`
-  margin: 0;
-`;
-
-export const OptionButton = styled.button`
-  width: 100%;
-  border: 0;
-  background: ${({ $active, theme }) => ($active ? theme.colors.parchment : "transparent")};
-  color: ${({ theme }) => theme.colors.ink};
-  border-radius: ${({ theme }) => theme.radii.sm};
-  padding: 0.65rem 0.75rem;
-  font-family: ${({ theme }) => theme.fonts.body};
-  font-size: 1rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.parchment};
   }
 `;

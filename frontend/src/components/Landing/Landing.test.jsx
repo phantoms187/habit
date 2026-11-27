@@ -5,7 +5,7 @@ import { renderWithTheme } from "../../test-utils";
 import Landing from "./Landing";
 
 describe("Landing", () => {
-  it("shows welcome copy and defaults the menu to daily", async () => {
+  it("shows welcome copy and links to daily", async () => {
     const user = userEvent.setup();
 
     renderWithTheme(
@@ -18,10 +18,10 @@ describe("Landing", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Welcome to Habit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    const dailyLink = screen.getByRole("link", { name: "daily" });
+    expect(dailyLink).toHaveAttribute("href", "/daily");
 
-    await user.click(screen.getByRole("button", { name: "daily" }));
-    await user.click(screen.getByRole("option", { name: "daily" }));
+    await user.click(dailyLink);
 
     expect(screen.getByText("Daily board")).toBeInTheDocument();
   });
