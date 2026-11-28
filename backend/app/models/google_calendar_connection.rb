@@ -1,6 +1,7 @@
 # Per-user Google Calendar OAuth + sync state (sketch).
 #
-# Refresh tokens must be encrypted before production use.
+# Created by Google signup/sign-in auto-connect only (not a Connect button).
+# Email/password users typically have no row. Encrypt refresh tokens before prod.
 class GoogleCalendarConnection < ApplicationRecord
   belongs_to :user
 

@@ -1,6 +1,6 @@
 # Google Calendar env placement (Trip)
 
-Where each Calendar-related value goes. Manual setup flow: [`GOOGLE-OAUTH-SETUP.md`](GOOGLE-OAUTH-SETUP.md). Analysis context: Project store `internal/pr41-gcal-local-vercel-analysis.md`.
+Where each Calendar-related value goes. Manual setup flow: [`GOOGLE-OAUTH-SETUP.md`](GOOGLE-OAUTH-SETUP.md). Design: [`google-calendar-sync.md`](google-calendar-sync.md) (Google sign-in **auto-connect**; **no Connect button** for email users). Analysis context: Project store `internal/pr41-gcal-local-vercel-analysis.md`.
 
 **Hosts:** local Rails (`backend/.env`) · Render API (`habit-00to.onrender.com`) · Vercel SPA (`habit-three-delta.vercel.app`) — **no Google secrets on Vercel**.
 
@@ -101,7 +101,7 @@ Where each Calendar-related value goes. Manual setup flow: [`GOOGLE-OAUTH-SETUP.
 | **What it is** | App credentials (id, secret, redirect) | Per-user grant to call Calendar API offline |
 | **How many** | One set per deploy env (local vs Render redirect URI differs) | One per Habit user connection (v1: one row / user) |
 | **Where it lives** | `backend/.env` + Render Dashboard | DB column `google_calendar_connections.refresh_token` (encrypt before prod) |
-| **Set via** | You paste from Cloud Console | OAuth code exchange (Playground / curl / future Connect) — see `GOOGLE-OAUTH-SETUP.md` §2 |
+| **Set via** | You paste from Cloud Console | Google sign-in auto-connect (or Playground / curl while stubs 501) — see `GOOGLE-OAUTH-SETUP.md` §2; never a Connect button |
 | **On Vercel?** | No | No |
 | **In `render.yaml`?** | Prefer Dashboard / `sync: false` only | Never — database only |
 | **Poll job** | Needed so `OauthClient.configured?` is true | Needed so schedule poll finds “connected” users; without it → `no_connected_users` noop |
@@ -117,4 +117,4 @@ Where each Calendar-related value goes. Manual setup flow: [`GOOGLE-OAUTH-SETUP.
 2. Local: fill `GOOGLE_OAUTH_*` (+ optional poll/TZ) in `backend/.env`.  
 3. Render: same keys in **Dashboard → Environment**; redirect URI = prod HTTPS callback.  
 4. Leave `render.yaml` free of secret literals; do not add Google vars to Vercel.  
-5. Obtain refresh token per `GOOGLE-OAUTH-SETUP.md`; store on `google_calendar_connections` for your user — not in env files.
+5. Obtain refresh token for a **Google** Habit user per `GOOGLE-OAUTH-SETUP.md`; store on `google_calendar_connections` — not in env files. Email users stay without a row (no Connect path).

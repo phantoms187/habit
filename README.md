@@ -61,7 +61,7 @@ Design and setup notes live as plain markdown at the repository root. Index: [`R
 
 ## Google Calendar sync (sketch)
 
-Design notes and thin Rails stubs for optional two-way Calendar sync (OAuth refresh token, push on schedule-item changes, pull via poll every **5 minutes** / watch, Google-wins conflicts): [`google-calendar-sync.md`](google-calendar-sync.md). Not production sync yet — endpoints return 501. Local poll: `cd backend && bundle exec rake google_calendar:poll DRY_RUN=1`.
+Design notes and thin Rails stubs for two-way Calendar sync: **Google Clerk signup/sign-in auto-connects** that user’s Calendar (per-user OAuth); **no Connect button** for email users. Push on schedule-item changes, pull every **5 minutes** / watch, Google-wins conflicts: [`google-calendar-sync.md`](google-calendar-sync.md). Not production sync yet — endpoints return 501. Local poll: `cd backend && bundle exec rake google_calendar:poll DRY_RUN=1`.
 
 ## Frontend
 

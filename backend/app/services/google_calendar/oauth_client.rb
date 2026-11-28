@@ -1,9 +1,10 @@
 module GoogleCalendar
-  # OAuth helpers for Calendar connect (sketch — not wired to Google yet).
+  # OAuth helpers for Calendar tokens (sketch — not wired to Google yet).
   #
-  # Flow: connect URL → user consent → callback exchanges code for
-  # refresh_token (access_type=offline, prompt=consent). See
-  # google-calendar-sync.md (repo root).
+  # Product: tokens come from Google Clerk signup/sign-in auto-connect
+  # (AutoConnectFromGoogleSignIn), not a Connect button. Optional silent
+  # authorize→callback bootstrap still uses access_type=offline + prompt=consent.
+  # Email users never enter this flow. See google-calendar-sync.md (repo root).
   class OauthClient
     class Error < StandardError; end
     class NotImplemented < Error; end

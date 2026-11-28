@@ -10,13 +10,14 @@ Conflict rule (product): **Google always wins** when the same linked event was e
 
 ## Goals
 
-1. User connects one Google Calendar (default: `primary`) via OAuth.
-2. Habit create/update/destroy of a schedule item **pushes** to Google.
-3. Habit **pulls** Google changes (polling first; optional push notifications later).
-4. Linked events stay 1:1 via `schedule_items.google_event_id`.
-5. On conflict, overwrite habit from Google (never overwrite Google from a stale habit edit).
+1. **Google signup / sign-in auto-connects Calendar** for that user (per-user OAuth on `primary`). No separate “Connect Google Calendar” control.
+2. **Email / password (non-Google) users do not get Calendar sync** and must not see a Connect button or manual OAuth path.
+3. Habit create/update/destroy of a schedule item **pushes** to Google when the user has an auto-connected Calendar.
+4. Habit **pulls** Google changes (polling first; optional push notifications later).
+5. Linked events stay 1:1 via `schedule_items.google_event_id`.
+6. On conflict, overwrite habit from Google (never overwrite Google from a stale habit edit).
 
-Non-goals for this sketch: full gem wiring, token encryption at rest, UI connect button, background queue in production, multi-calendar, recurring Google events → habit expansion.
+Non-goals for this sketch: full gem wiring, token encryption at rest, Connect UI, Calendar linking for email-only accounts, background queue in production, multi-calendar, recurring Google events → habit expansion.
 
 ---
 
@@ -59,30 +60,54 @@ See `backend/.env.example`:
 
 ---
 
-## Refresh-token acquisition
+## Who gets Calendar sync
 
-Habit already authenticates users with **Clerk**. Google OAuth is a **separate** connection stored on `google_calendar_connections` for `current_user`.
+| Sign-in method | Calendar |
+| --- | --- |
+| **Google** (Clerk social signup / sign-in) | Auto-connect that user’s Calendar (per-user OAuth). No Connect button. |
+| **Email / password** (or other non-Google) | **No** Calendar sync. **No** Connect button. Push/pull no-op until they use Google sign-in. |
 
-### Auth code + offline access
+Clerk remains the Habit identity provider. Calendar tokens are stored per Habit `User` on `google_calendar_connections` (one row per user).
 
-1. `GET /api/v1/google_calendar/connect` (Clerk JWT required) redirects to Google’s authorize URL with:
-   - `client_id`
-   - `redirect_uri` = `GOOGLE_OAUTH_REDIRECT_URI`
-   - `response_type=code`
-   - `scope=https://www.googleapis.com/auth/calendar.events`
-   - `access_type=offline` — **required** for refresh token
-   - `prompt=consent` — forces refresh token on re-connect (Google may omit it on silent re-auth)
-   - `state` — signed CSRF + `user_id` (or session nonce)
-2. User consents; Google redirects to  
-   `GET /api/v1/google_calendar/callback?code=...&state=...`
-3. Rails exchanges `code` for tokens at `https://oauth2.googleapis.com/token`.
-4. Persist on `GoogleCalendarConnection`:
-   - `refresh_token` (long-lived; treat as secret)
-   - short-lived `access_token` + `expires_at`
-   - `calendar_id` (default `primary`)
-5. Access token refresh: before Calendar API calls, if expired, POST refresh_token → new access_token. On `invalid_grant`, mark connection disconnected and require reconnect.
+---
 
-Stub: `GoogleCalendar::OauthClient` (`backend/app/services/google_calendar/oauth_client.rb`).
+## Refresh-token acquisition (auto on Google sign-in)
+
+**Removed from product:** `GET /google_calendar/connect`, settings “Connect Calendar”, and any manual OAuth entry for email users.
+
+### Preferred path — Clerk Google + Calendar scopes
+
+1. Clerk Dashboard: enable **Google** social connection.
+2. Request additional Google scope on that connection:  
+   `https://www.googleapis.com/auth/calendar.events`  
+   (and offline/refresh access per Clerk’s Google provider options / custom credentials).
+3. User chooses **Continue with Google** on Habit sign-in / sign-up → Google consent includes Calendar events.
+4. After Clerk session is established, Habit backend runs **`GoogleCalendar::AutoConnectFromGoogleSignIn`** (stub) for that `User`:
+   - Detect Google external account on the Clerk user (skip if email-only).
+   - Obtain Google refresh (or long-lived) credentials via Clerk Backend API / OAuth token endpoint for that user.
+   - Upsert `GoogleCalendarConnection` (`refresh_token`, access token + expiry, `calendar_id: "primary"`).
+5. Idempotent: later Google sign-ins refresh tokens if needed; do not show a Connect UI.
+
+### Fallback — silent OAuth bootstrap (still not a Connect button)
+
+If Clerk cannot supply a Calendar **refresh_token**, after a successful **Google** Clerk sign-in the SPA may **automatically** open one authorize redirect (same params as below) once, with signed `state` bound to `user_id`. This is part of Google auth completion, not a control offered to email users.
+
+Authorize params (when Habit hosts the Google client):
+
+- `client_id` / `redirect_uri` = `GOOGLE_OAUTH_REDIRECT_URI`
+- `response_type=code`
+- `scope=https://www.googleapis.com/auth/calendar.events`
+- `access_type=offline` — **required** for refresh token
+- `prompt=consent` — first link / re-grant so Google returns refresh_token
+- `state` — signed CSRF + `user_id`
+
+Callback: `GET /api/v1/google_calendar/callback?code=...&state=...` → exchange code → persist connection. Email-only sessions must never trigger this redirect.
+
+### Token refresh
+
+Before Calendar API calls, if access token expired: POST refresh_token → new access_token. On `invalid_grant`, clear connection and require the user to **sign in with Google again** (not a Connect button).
+
+Stubs: `GoogleCalendar::OauthClient`, `GoogleCalendar::AutoConnectFromGoogleSignIn`.
 
 ---
 
@@ -229,18 +254,19 @@ Stub: `GoogleCalendar::ConflictResolver` (always returns `:accept_google`).
 
 ## API surface (stubs)
 
+**No Connect endpoint.** Auto-connect runs from Google sign-in, not from a user-initiated connect route.
+
 | Method | Path | Role |
 |---|---|---|
-| GET | `/api/v1/google_calendar/connect` | Start OAuth |
-| GET | `/api/v1/google_calendar/callback` | Exchange code (may skip Clerk if using `state`; verify state tightly) |
-| GET | `/api/v1/google_calendar/status` | Connected? last_pulled_at? |
-| DELETE | `/api/v1/google_calendar/connection` | Disconnect + revoke token |
-| POST | `/api/v1/google_calendar/sync` | Enqueue poll now |
+| GET | `/api/v1/google_calendar/callback` | Optional silent bootstrap OAuth code exchange (Google sign-in users only; signed `state`) |
+| GET | `/api/v1/google_calendar/status` | Synced? last_pulled_at? (email users → not connected) |
+| DELETE | `/api/v1/google_calendar/connection` | Revoke / clear Calendar tokens (optional; re-link by signing in with Google again) |
+| POST | `/api/v1/google_calendar/sync` | Enqueue poll now (no-op if no connection) |
 | POST | `/api/v1/google_calendar/notifications` | Google webhook (no Clerk; token header) |
 
-Controller stub: `Api::V1::GoogleCalendarController` — returns `501` / structured “not implemented” until production work.
+Controller stub: `Api::V1::GoogleCalendarController` — returns `501` until production work. Former `GET …/connect` **removed**.
 
-Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Validate `state`, then set `current_user` from signed state payload. Webhook: verify `X-Goog-Channel-Token` only.
+Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Validate `state` (must be a Google-linked user). Webhook: verify `X-Goog-Channel-Token` only.
 
 ---
 
@@ -248,20 +274,21 @@ Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Val
 
 - Store refresh tokens encrypted; redact in logs (`filter_parameter_logging`).
 - Never log full OAuth codes or tokens.
-- Rate-limit connect/callback; single connection row per user.
+- Rate-limit callback / auto-connect; single connection row per user.
+- Never offer Calendar OAuth to email-only sessions.
 - Render must expose HTTPS webhook URL if using watch.
-- Clerk remains source of habit identity; Google identity is only for Calendar API.
+- Clerk = Habit identity; Google social = gate for Calendar; Calendar API uses per-user tokens on `google_calendar_connections`.
 
 ---
 
 ## Implementation order (when leaving sketch)
 
 1. Apply migration; encrypt tokens.
-2. Finish `OauthClient` + connect/callback/status/disconnect.
-3. Wire `PushHabitEvent` + enqueue from `ScheduleItemsController`.
-4. Ship polling pull + Sync now.
-5. Add watch notifications if polling latency is insufficient.
-6. Minimal UI: Connect / Disconnect / Last synced on settings or sidebar.
+2. Clerk: Google social + Calendar scopes; implement `AutoConnectFromGoogleSignIn` (+ OauthClient / callback fallback).
+3. Wire auto-connect after Google sign-in (SPA or API); **do not** add a Connect button.
+4. Wire `PushHabitEvent` + enqueue from `ScheduleItemsController` (skip if no connection).
+5. Ship polling pull + optional Sync now / status (“Calendar linked via Google sign-in”).
+6. Add watch notifications if polling latency is insufficient.
 
 ---
 
@@ -270,17 +297,18 @@ Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Val
 | Path | Role |
 |---|---|
 | `google-calendar-sync.md` (repo root) | This design |
+| `GOOGLE-OAUTH-SETUP.md` / `GCAL-ENV-PLACEMENT.md` | Manual Cloud/env notes (aligned with auto-connect) |
 | `REFERENCE-DOCS.md` (repo root) | Index of all root reference docs |
-| `backend/app/services/google_calendar/*.rb` | OAuth, mapper, push, pull, conflict |
+| `backend/app/services/google_calendar/*.rb` | OAuth, auto-connect, mapper, push, pull, conflict |
 | `backend/app/jobs/google_calendar_push_job.rb` | Outbound job stub |
 | `backend/app/jobs/google_calendar_poll_job.rb` | Per-user inbound poll stub |
 | `backend/app/jobs/google_calendar_schedule_poll_job.rb` | Recurring every-5-min fan-out stub |
 | `backend/config/recurring.yml` | Solid Queue / cron schedule sketch |
 | `backend/lib/tasks/google_calendar.rake` | `rake google_calendar:poll` |
 | `backend/app/models/google_calendar_connection.rb` | AR model stub |
-| `backend/app/controllers/api/v1/google_calendar_controller.rb` | Route stubs → 501 |
+| `backend/app/controllers/api/v1/google_calendar_controller.rb` | Route stubs → 501 (no connect) |
 | `backend/db/migrate/20261128010000_create_google_calendar_sync_sketch.rb` | Schema sketch |
 | `backend/.env.example` | Google env placeholders |
-| `backend/config/routes.rb` | Google Calendar routes |
+| `backend/config/routes.rb` | Google Calendar routes (no connect) |
 
 Stubs intentionally raise / return not-implemented (or `:noop` / `:dry_run`) rather than calling Google.

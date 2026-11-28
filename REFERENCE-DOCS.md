@@ -8,8 +8,8 @@ Plain markdown design / setup / UI notes lived in Project store `docs/`, `intern
 
 | Topic | Found in | New root file |
 | --- | --- | --- |
-| Google Calendar two-way sync sketch | PR #41 `docs/design/google-calendar-sync.md` | [`google-calendar-sync.md`](google-calendar-sync.md) *(moved)* |
-| Google OAuth manual setup (Cloud + refresh token + env names) | PR #41 | [`GOOGLE-OAUTH-SETUP.md`](GOOGLE-OAUTH-SETUP.md) |
+| Google Calendar two-way sync sketch (Google sign-in auto-connect; no Connect button) | PR #41 | [`google-calendar-sync.md`](google-calendar-sync.md) *(moved)* |
+| Google OAuth manual setup (Cloud + refresh token + env names; auto-connect) | PR #41 | [`GOOGLE-OAUTH-SETUP.md`](GOOGLE-OAUTH-SETUP.md) |
 | Google Calendar env placement (local vs Render vs Vercel; refresh token ≠ env) | PR #41 | [`GCAL-ENV-PLACEMENT.md`](GCAL-ENV-PLACEMENT.md) |
 | Schedule category chip styling | `notes/category-button-styling.md` (PR #12) | [`schedule-category-button-styling.md`](schedule-category-button-styling.md) *(moved)* |
 | Clerk Hobby setup | Project `docs/habit-clerk-setup.md` | [`habit-clerk-setup.md`](habit-clerk-setup.md) |

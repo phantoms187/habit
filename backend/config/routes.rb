@@ -11,10 +11,10 @@ Rails.application.routes.draw do
       resources :notes, only: %i[create update destroy]
       resources :focus_items, only: %i[create destroy]
 
-      # Google Calendar sync sketch — endpoints return 501 until implemented.
+      # Google Calendar sync sketch — 501 until implemented.
+      # Auto-connect on Google Clerk sign-in only; no Connect route/button.
       # Design: google-calendar-sync.md (repo root)
       scope :google_calendar, controller: :google_calendar do
-        get :connect
         get :callback
         get :status
         delete :connection, action: :destroy

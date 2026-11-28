@@ -2,7 +2,8 @@ module GoogleCalendar
   # Push a habit ScheduleItem create/update/destroy to Google Calendar (sketch).
   #
   # Called from GoogleCalendarPushJob after ScheduleItemsController mutations.
-  # Skips when the user has no connection or suppress_google_push is set (pull echo guard).
+  # Skips when the user has no auto-connected Calendar (email users) or
+  # suppress_google_push is set (pull echo guard). No Connect button path.
   class PushHabitEvent
     class Error < StandardError; end
     class NotImplemented < Error; end

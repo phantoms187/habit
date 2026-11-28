@@ -1,6 +1,6 @@
 # Google OAuth setup (manual — Trip)
 
-Concise checklist for Calendar sync. App connect/callback are still stubs (501); use this to register the Cloud project, grab a refresh token, and set env names. Design: [`google-calendar-sync.md`](google-calendar-sync.md).
+Concise checklist for Calendar sync. **Product:** Google Clerk signup/sign-in **auto-connects** that user’s Calendar (per-user OAuth). **No Connect button**; email/password users do not link Calendar. Auto-connect / callback stubs are still 501 — use this to register the Cloud project, grab a refresh token for Google users, and set env names. Design: [`google-calendar-sync.md`](google-calendar-sync.md).
 
 **Do not commit secrets. Do not put Google client secret on Vercel** (SPA only) — local `backend/.env` and **Render** only.
 
@@ -31,9 +31,11 @@ Concise checklist for Calendar sync. App connect/callback are still stubs (501);
 
 ## 2. Refresh token — practical sequence
 
-Goal: a long-lived **refresh_token** for your Google account so Habit can mint short-lived access tokens later. You need **`access_type=offline`** and **`prompt=consent`** or Google often omits the refresh token.
+Goal: a long-lived **refresh_token** for the **Google** account you sign into Habit with, so Habit can mint short-lived access tokens later. Production will obtain this during **Google signup/sign-in** (Clerk + Calendar scopes / silent bootstrap) — **not** via a Connect button.
 
-Until Habit connect/callback leave **501**, do this by hand (browser + curl) or via [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) (§2.7).
+You need **`access_type=offline`** and **`prompt=consent`** or Google often omits the refresh token.
+
+Until auto-connect / callback leave **501**, do this by hand (browser + curl) or via [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) (§2.7) for a Google-linked Habit user only.
 
 ### 2.1 Consent screen (before any authorize URL)
 
@@ -135,15 +137,17 @@ Env vars you **do** set (local `backend/.env` + Render): section 3. Refresh toke
 - **Wrong Google account** in the browser — wrong calendar later; use the test user you intend.  
 - **Publishing to Production** (External) — triggers verification for sensitive scopes; stay on Testing for personal use.  
 - **Vercel** — never host client secret or refresh token there; callback is Rails (local/Render).  
-- **Habit connect still 501** — expected on PR #41 stubs; manual curl/Playground is the path until OauthClient is implemented.  
+- **Auto-connect / callback still 501** — expected on PR #41 stubs; manual curl/Playground is the path until `AutoConnectFromGoogleSignIn` / OauthClient land.  
+- **No Connect UI** — do not add a Connect Calendar button for email users; they stay unsynced.  
 - **Access token expiry** — normal; production uses refresh_token → `POST .../token` with `grant_type=refresh_token` (also still stubbed).
 
-### 2.9 Later: app local Connect flow (when stubs land)
+### 2.9 Later: Google sign-in auto-connect (when stubs land)
 
-1. Set section 3 env with local redirect URI.  
-2. Clerk sign-in → `GET /api/v1/google_calendar/connect`.  
-3. Consent → callback exchanges code → writes `google_calendar_connections.refresh_token` for `current_user`.  
-Until then, use §2.2–2.6 or §2.7.
+1. Clerk: enable Google social + Calendar `calendar.events` scopes (offline if available).  
+2. Set section 3 env (redirect URI for silent bootstrap fallback).  
+3. User **Continues with Google** → Habit runs `GoogleCalendar::AutoConnectFromGoogleSignIn` → upserts `google_calendar_connections` for that user.  
+4. Optional fallback only: one automatic authorize→`/google_calendar/callback` after Google sign-in (signed `state`) — still not a Connect button.  
+Until then, use §2.2–2.6 or §2.7 for a Google user’s token.
 
 ---
 

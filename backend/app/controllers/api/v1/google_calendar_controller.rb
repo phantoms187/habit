@@ -1,30 +1,30 @@
 module Api
   module V1
-    # Google Calendar OAuth + sync endpoints (sketch → 501 until implemented).
+    # Google Calendar sync endpoints (sketch → 501 until implemented).
     #
-    # Callback and notifications intentionally skip Clerk Bearer auth; see
-    # skip_before_action and google-calendar-sync.md (repo root).
+    # Product: Calendar auto-connects on Google Clerk signup/sign-in only.
+    # There is NO Connect button / GET …/connect for email users.
+    # Callback is optional silent OAuth bootstrap after Google sign-in.
+    # See google-calendar-sync.md (repo root).
     class GoogleCalendarController < ApplicationController
       skip_before_action :authenticate_clerk_user!, only: %i[callback notifications]
 
-      def connect
-        not_implemented!("Start Google OAuth (access_type=offline, prompt=consent)")
-      end
-
+      # Optional silent bootstrap after Google sign-in (signed state → user).
+      # Not a user-facing "Connect" entry point.
       def callback
-        not_implemented!("Exchange OAuth code for refresh_token and persist connection")
+        not_implemented!("Exchange OAuth code after Google sign-in; persist per-user connection")
       end
 
       def status
-        not_implemented!("Return connection payload for current_user")
+        not_implemented!("Return Calendar link status (Google users only; email → not connected)")
       end
 
       def destroy
-        not_implemented!("Disconnect + revoke Google refresh token")
+        not_implemented!("Revoke Calendar tokens; re-link only via Google sign-in again")
       end
 
       def sync
-        not_implemented!("Enqueue GoogleCalendarPollJob for current_user")
+        not_implemented!("Enqueue GoogleCalendarPollJob for current_user if auto-connected")
       end
 
       # Google Calendar push notification receiver (headers only).
