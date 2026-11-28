@@ -1,5 +1,6 @@
-# Enqueues inbound Google → habit sync for one user (sketch).
-# Used by polling schedules, "Sync now", and Calendar push-notification hooks.
+# Inbound Google → habit sync for one user.
+# Used by polling schedules, rake google_calendar:pull, and Calendar push hooks.
+# Prefer perform_now locally (Active Job :async is not durable across rake exit).
 class GoogleCalendarPollJob < ApplicationJob
   queue_as :default
 
