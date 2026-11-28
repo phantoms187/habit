@@ -18,12 +18,13 @@ export const Bar = styled.header`
   overflow: hidden;
 
   @media (max-width: 900px) {
+    /* Brand + Today on top; hamburger sits beside the date row under the logo. */
     grid-template-columns: ${({ $hasLeading }) =>
       $hasLeading ? "auto minmax(0, 1fr) auto" : "minmax(0, 1fr) auto"};
     grid-template-areas: ${({ $hasLeading }) =>
       $hasLeading
-        ? `"leading brand action"
-      "nav nav nav"`
+        ? `"brand brand action"
+      "leading nav nav"`
         : `"brand action"
       "nav nav"`};
     gap: 0.65rem 0.75rem;
