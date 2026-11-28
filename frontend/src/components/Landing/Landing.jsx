@@ -12,10 +12,13 @@ const Landing = () => {
 
   let action = null;
   if (isLoaded) {
-    action = isSignedIn ? (
+      action = isSignedIn ? (
       <HeaderActions>
         <Button variant="header" compact onClick={() => navigate("/daily")}>
           daily
+        </Button>
+        <Button variant="header" compact onClick={() => navigate("/dashboard")}>
+          dashboard
         </Button>
         <Button
           variant="header"
