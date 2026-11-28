@@ -1,4 +1,14 @@
-import { formatLocalIsoDate, localIsoDate, parseLocalIsoDate, shiftLocalIsoDate } from "./localDate";
+import {
+  endOfWeekSaturday,
+  formatLocalIsoDate,
+  formatWeekRangeLabel,
+  isoWeekNumber,
+  localIsoDate,
+  parseLocalIsoDate,
+  shiftLocalIsoDate,
+  shiftWeekSunday,
+  startOfWeekSunday
+} from "./localDate";
 
 describe("localDate", () => {
   it("uses local calendar components (not UTC) for late local evening", () => {
@@ -39,5 +49,14 @@ describe("localDate", () => {
     });
     expect(label).toMatch(/November/);
     expect(label).toMatch(/2026/);
+  });
+
+  it("anchors Sun–Sat weeks and labels Week N — Mon D - Mon D", () => {
+    expect(startOfWeekSunday("2026-11-25")).toBe("2026-11-22");
+    expect(endOfWeekSaturday("2026-11-25")).toBe("2026-11-28");
+    expect(shiftWeekSunday("2026-11-22", 1)).toBe("2026-11-29");
+    expect(shiftWeekSunday("2026-11-22", -1)).toBe("2026-11-15");
+    expect(isoWeekNumber("2026-11-23")).toBe(48);
+    expect(formatWeekRangeLabel("2026-11-25")).toBe("Week 48 — Nov 22 - Nov 28");
   });
 });

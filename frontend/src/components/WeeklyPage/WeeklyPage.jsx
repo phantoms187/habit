@@ -1,40 +1,31 @@
-import { useAuth, useClerk } from "@clerk/react";
-import { useNavigate } from "react-router-dom";
+import { UserButton } from "@clerk/react";
+import { useState } from "react";
 import Button from "../Button";
 import { HeaderActions } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
+import WeekPicker from "../WeekPicker";
+import { localIsoDate, startOfWeekSunday } from "../../utils/localDate";
 import { Title } from "./WeeklyPage.styles";
 
 const WeeklyPage = () => {
-  const { isLoaded, isSignedIn } = useAuth();
-  const { signOut } = useClerk();
-  const navigate = useNavigate();
-
-  let action = null;
-  if (isLoaded) {
-    action = isSignedIn ? (
-      <HeaderActions>
-        <Button
-          variant="header"
-          compact
-          onClick={() => {
-            void signOut({ redirectUrl: "/" });
-          }}
-        >
-          Log Out
-        </Button>
-      </HeaderActions>
-    ) : (
-      <HeaderActions>
-        <Button variant="header" compact onClick={() => navigate("/sign-in")}>
-          Log In
-        </Button>
-      </HeaderActions>
-    );
-  }
+  const [weekStart, setWeekStart] = useState(() => startOfWeekSunday(localIsoDate()));
 
   return (
-    <SidebarLayout action={action}>
+    <SidebarLayout
+      nav={<WeekPicker weekStart={weekStart} onChange={setWeekStart} variant="header" />}
+      action={
+        <HeaderActions>
+          <Button
+            variant="header"
+            compact
+            onClick={() => setWeekStart(startOfWeekSunday(localIsoDate()))}
+          >
+            Today
+          </Button>
+          <UserButton />
+        </HeaderActions>
+      }
+    >
       <Title>Weekly</Title>
     </SidebarLayout>
   );

@@ -2,25 +2,23 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
+import { formatWeekRangeLabel, localIsoDate, startOfWeekSunday } from "../../utils/localDate";
 import WeeklyPage from "./WeeklyPage";
-
-const mockUseAuth = jest.fn();
 
 jest.mock("@clerk/react", () => {
   const React = require("react");
   return {
     ClerkProvider: ({ children }) => children,
-    useAuth: () => mockUseAuth(),
+    UserButton: () => <button type="button">Account</button>,
+    useAuth: () => ({ isLoaded: true, isSignedIn: true }),
     useClerk: () => ({ signOut: jest.fn() })
   };
 });
 
 describe("WeeklyPage", () => {
-  beforeEach(() => {
-    mockUseAuth.mockReturnValue({ isLoaded: true, isSignedIn: true });
-  });
+  it("shows Weekly heading, week-flip nav, and sidebar links", () => {
+    const thisWeek = startOfWeekSunday(localIsoDate());
 
-  it("shows the Weekly heading with sidebar nav buttons", () => {
     renderWithTheme(
       <MemoryRouter initialEntries={["/weekly"]}>
         <Routes>
@@ -30,6 +28,10 @@ describe("WeeklyPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Weekly" })).toBeInTheDocument();
+    expect(screen.getByText(formatWeekRangeLabel(thisWeek))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "monthly" })).toBeInTheDocument();
