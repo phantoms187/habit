@@ -5,7 +5,7 @@ import { renderWithTheme } from "../../test-utils";
 import SidebarLayout from "./SidebarLayout";
 
 describe("SidebarLayout", () => {
-  it("keeps the daily sidebar button across route swaps", async () => {
+  it("keeps daily and schedule sidebar buttons across route swaps", async () => {
     const user = userEvent.setup();
 
     renderWithTheme(
@@ -27,16 +27,28 @@ describe("SidebarLayout", () => {
               </SidebarLayout>
             }
           />
+          <Route
+            path="/schedule"
+            element={
+              <SidebarLayout>
+                <p>Schedule content</p>
+              </SidebarLayout>
+            }
+          />
         </Routes>
       </MemoryRouter>
     );
 
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "daily" }));
-
     expect(screen.getByText("Daily content")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "schedule" }));
+    expect(screen.getByText("Schedule content")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
   });

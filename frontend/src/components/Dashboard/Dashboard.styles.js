@@ -1,41 +1,13 @@
 import styled from "styled-components";
 
-/**
- * Mobile: single column — schedule first, then side cards, then notes (≥24px gaps).
- * Desktop: side stack | schedule; notes full width below.
- */
+/** Side cards then notes — single column (≥24px gaps). */
 export const Board = styled.div`
   display: grid;
   grid-template-columns: 1fr;
   gap: 24px;
-
-  @media (min-width: 960px) {
-    /* Side stack ~1/3, schedule ~2/3 — wider event bubbles */
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    column-gap: 2.4rem;
-    row-gap: 24px;
-    align-items: stretch;
-  }
 `;
 
-export const ScheduleSlot = styled.div`
-  /* Mobile: schedule first in the single column */
-  order: -1;
-  min-width: 0;
-  max-width: 100%;
-
-  @media (min-width: 960px) {
-    order: 0;
-  }
-
-  > * {
-    height: 100%;
-    max-width: 100%;
-    min-width: 0;
-  }
-`;
-
-/** Excitement / exercise / priorities / tasks — stacked under schedule on mobile. */
+/** Excitement / exercise / priorities / tasks. */
 export const SideStack = styled.div`
   display: flex;
   flex-direction: column;
@@ -43,11 +15,6 @@ export const SideStack = styled.div`
   min-width: 0;
   max-width: 100%;
   min-height: 0;
-  order: 0;
-
-  @media (min-width: 960px) {
-    height: 100%;
-  }
 
   > * {
     flex: 1 1 auto;
@@ -79,12 +46,6 @@ export const ExcitementSlot = styled.div``;
 export const NotesSlot = styled.div`
   min-width: 0;
   max-width: 100%;
-  order: 1;
-
-  @media (min-width: 960px) {
-    order: 0;
-    grid-column: 1 / -1;
-  }
 `;
 
 export const Status = styled.p`
