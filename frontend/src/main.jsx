@@ -8,6 +8,8 @@ import { GlobalStyle } from "./GlobalStyle";
 import { theme } from "./theme";
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
+/* Path C: relative proxy so clerk-js uses https on this origin's /__clerk */
+const proxyUrl = import.meta.env.VITE_CLERK_PROXY_URL?.trim() || undefined;
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
@@ -16,6 +18,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       {publishableKey ? (
         <ClerkProvider
           publishableKey={publishableKey}
+          proxyUrl={proxyUrl}
           afterSignOutUrl="/"
           signInUrl="/sign-in"
           signUpUrl="/sign-up"
