@@ -10,6 +10,17 @@ Rails.application.routes.draw do
       resources :schedule_items, only: %i[create update destroy]
       resources :notes, only: %i[create update destroy]
       resources :focus_items, only: %i[create destroy]
+
+      # Google Calendar sync sketch — endpoints return 501 until implemented.
+      # Design: docs/design/google-calendar-sync.md
+      scope :google_calendar, controller: :google_calendar do
+        get :connect
+        get :callback
+        get :status
+        delete :connection, action: :destroy
+        post :sync
+        post :notifications
+      end
     end
   end
 

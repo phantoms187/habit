@@ -55,6 +55,10 @@ Sign-in uses [Clerk](https://clerk.com). Copy placeholders from `frontend/.env.e
 
 Without `VITE_CLERK_PUBLISHABLE_KEY`, the SPA shows a clear config error instead of crashing. Without `CLERK_ISSUER`, the API returns **503** with a config message.
 
+## Google Calendar sync (sketch)
+
+Design notes and thin Rails stubs for optional two-way Calendar sync (OAuth refresh token, push on schedule-item changes, pull via poll/watch, Google-wins conflicts): [`docs/design/google-calendar-sync.md`](docs/design/google-calendar-sync.md). Not production sync yet — endpoints return 501.
+
 ## Frontend
 
 From WSL, install packages (this avoids Windows filesystem issues with native modules):

@@ -1,0 +1,260 @@
+# Google Calendar two-way sync (design sketch)
+
+Status: **sketch only** — design notes + thin Rails stubs. Not production sync.
+
+Sync target today: habit **schedule items** ↔ Google Calendar **events**. Todos / notes / focus items are out of scope for v1.
+
+Conflict rule (product): **Google always wins** when the same linked event was edited on both sides since the last successful sync.
+
+---
+
+## Goals
+
+1. User connects one Google Calendar (default: `primary`) via OAuth.
+2. Habit create/update/destroy of a schedule item **pushes** to Google.
+3. Habit **pulls** Google changes (polling first; optional push notifications later).
+4. Linked events stay 1:1 via `schedule_items.google_event_id`.
+5. On conflict, overwrite habit from Google (never overwrite Google from a stale habit edit).
+
+Non-goals for this sketch: full gem wiring, token encryption at rest, UI connect button, background queue in production, multi-calendar, recurring Google events → habit expansion.
+
+---
+
+## OAuth app registration
+
+Register a Google Cloud project OAuth client for habit.
+
+### Console steps
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → create/select project (e.g. `habit-calendar`).
+2. **APIs & Services → Library** → enable **Google Calendar API**.
+3. **APIs & Services → OAuth consent screen**
+   - User type: **External** (or Internal if Workspace-only).
+   - App name: Habit
+   - Support / developer email: Trip’s contact email
+   - Scopes (restricted):  
+     - `https://www.googleapis.com/auth/calendar.events`  
+     Prefer events-only over full `calendar` unless calendar list is required.
+   - Test users: add Trip’s Google account while the app is in Testing.
+4. **Credentials → Create credentials → OAuth client ID**
+   - Application type: **Web application**
+   - Authorized JavaScript origins (SPA, if used later):  
+     `http://127.0.0.1:5173`, production Vercel origin
+   - Authorized redirect URIs (Rails callback):  
+     - Local: `http://127.0.0.1:3000/api/v1/google_calendar/callback`  
+     - Prod: `https://<render-host>/api/v1/google_calendar/callback`
+5. Copy **Client ID** and **Client Secret** into host env (never commit).
+
+### Env placeholders
+
+See `backend/.env.example`:
+
+| Variable | Purpose |
+|---|---|
+| `GOOGLE_OAUTH_CLIENT_ID` | OAuth client ID |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | OAuth client secret |
+| `GOOGLE_OAUTH_REDIRECT_URI` | Must match console redirect exactly |
+| `GOOGLE_CALENDAR_WEBHOOK_URL` | Optional; public HTTPS URL for Calendar push notifications |
+| `GOOGLE_CALENDAR_WEBHOOK_TOKEN` | Shared secret verified on webhook `X-Goog-Channel-Token` |
+
+---
+
+## Refresh-token acquisition
+
+Habit already authenticates users with **Clerk**. Google OAuth is a **separate** connection stored on `google_calendar_connections` for `current_user`.
+
+### Auth code + offline access
+
+1. `GET /api/v1/google_calendar/connect` (Clerk JWT required) redirects to Google’s authorize URL with:
+   - `client_id`
+   - `redirect_uri` = `GOOGLE_OAUTH_REDIRECT_URI`
+   - `response_type=code`
+   - `scope=https://www.googleapis.com/auth/calendar.events`
+   - `access_type=offline` — **required** for refresh token
+   - `prompt=consent` — forces refresh token on re-connect (Google may omit it on silent re-auth)
+   - `state` — signed CSRF + `user_id` (or session nonce)
+2. User consents; Google redirects to  
+   `GET /api/v1/google_calendar/callback?code=...&state=...`
+3. Rails exchanges `code` for tokens at `https://oauth2.googleapis.com/token`.
+4. Persist on `GoogleCalendarConnection`:
+   - `refresh_token` (long-lived; treat as secret)
+   - short-lived `access_token` + `expires_at`
+   - `calendar_id` (default `primary`)
+5. Access token refresh: before Calendar API calls, if expired, POST refresh_token → new access_token. On `invalid_grant`, mark connection disconnected and require reconnect.
+
+Stub: `GoogleCalendar::OauthClient` (`backend/app/services/google_calendar/oauth_client.rb`).
+
+---
+
+## Data model (proposed)
+
+### `google_calendar_connections`
+
+| Column | Notes |
+|---|---|
+| `user_id` | Unique; one connection per user for v1 |
+| `refresh_token` | Secret; encrypt before production (`encrypts` / KMS) |
+| `access_token` | Short-lived; optional to persist |
+| `access_token_expires_at` | |
+| `calendar_id` | Default `primary` |
+| `sync_token` | Calendar `events.list` incremental sync token |
+| `channel_id` / `resource_id` / `channel_expires_at` | Push notification watch channel |
+| `last_pulled_at` | Last successful pull |
+
+### `schedule_items` additions
+
+| Column | Notes |
+|---|---|
+| `google_event_id` | Google event id; unique per user when present |
+| `google_etag` | Last known etag from Google |
+| `google_synced_at` | Last successful push or pull apply |
+| `sync_origin` | `habit` \| `google` — who last wrote the linked pair |
+| `suppress_google_push` | In-memory/callback flag pattern: skip push when applying a Google pull (avoid echo) |
+
+Migration stub: `backend/db/migrate/20261128010000_create_google_calendar_sync_sketch.rb`  
+(Apply when implementing for real; sketch ships the file so schema intent is in-repo.)
+
+---
+
+## Field mapping
+
+| Habit `ScheduleItem` | Google Calendar event |
+|---|---|
+| `title` | `summary` |
+| `day.date` + `starts_at` / `ends_at` | `start.dateTime` / `end.dateTime` (user TZ) or timed event in America/Los_Angeles until per-user TZ exists |
+| blank `ends_at` | start + default duration (e.g. 30m) **or** timed start with end = start (decide in implementation) |
+| `category` / `category_color` | optional `extendedProperties.private.habit_category` (not colorId unless mapped) |
+| habit id | `extendedProperties.private.habit_schedule_item_id` |
+| — | `description` may include “Synced from Habit” for humans |
+
+Stub: `GoogleCalendar::EventMapper`.
+
+Timezone note: schedule items store wall-clock `HH:MM` on a `Day#date` without a user timezone column today. v1 should pick an explicit TZ (env `HABIT_DEFAULT_TIME_ZONE` or user preference later). Documented risk: overnight wake→bed continuum may not map 1:1 to Google all-day semantics — sync **timed** events only in v1.
+
+---
+
+## Push: habit → Google
+
+Trigger after successful schedule item create/update/destroy (controller or model callback → job).
+
+```
+ScheduleItemsController#create/update/destroy
+  → GoogleCalendarPushJob.perform_later(user_id, schedule_item_id, action)
+    → GoogleCalendar::PushHabitEvent.call(...)
+```
+
+Behavior:
+
+| Action | Google API |
+|---|---|
+| create (no `google_event_id`) | `events.insert` → store returned id/etag |
+| update (has id) | `events.patch` / `events.update` |
+| destroy (has id) | `events.delete` → clear local google fields if soft-delete ever exists; hard delete today |
+| update without connection | no-op |
+| `suppress_google_push` | no-op (pull path) |
+
+Echo guard: pulls that write habit must set `suppress_google_push` (or compare etag) so the outbound job does not bounce the same change back.
+
+Stubs: `GoogleCalendar::PushHabitEvent`, `GoogleCalendarPushJob`.
+
+---
+
+## Pull: Google → habit
+
+### Option A — Polling (v1 recommended)
+
+Periodic job per connected user (or on app open / “Sync now”):
+
+1. `events.list` with `syncToken` when present; on `410 Gone`, full sync with `timeMin` window then store new `syncToken`.
+2. For each changed event:
+   - Match `extendedProperties.private.habit_schedule_item_id` **or** `google_event_id` on habit.
+   - If habit-linked and Google changed → **apply Google fields to habit** (Google wins).
+   - If Google event deleted → destroy or unlink local item (product choice: destroy linked habit item in v1).
+   - If new Google event with no habit link → **optional v1**: create habit schedule item on that date (or ignore until user opts in). Default sketch: **import unknown events** into the day for `start` date so the day view stays complete.
+3. Update `last_pulled_at`, `sync_token`.
+
+Stub: `GoogleCalendar::PullChanges`, `GoogleCalendarPollJob`.
+
+### Option B — Push notifications (follow-on)
+
+1. `events.watch` with `GOOGLE_CALENDAR_WEBHOOK_URL` + channel token.
+2. Google POSTs to `POST /api/v1/google_calendar/notifications` (headers only; body empty).
+3. Handler verifies channel token → enqueues `GoogleCalendarPollJob` for that user (watch is a hint, not a payload).
+4. Renew channel before `channel_expires_at` (~1–7 days).
+
+Webhook does **not** replace incremental list; it only triggers a pull sooner.
+
+---
+
+## Conflict resolution: Google always wins
+
+Definition of conflict: linked pair where habit `updated_at` (or content hash) changed **and** Google `etag` / `updated` changed since `google_synced_at`.
+
+Resolution:
+
+1. Prefer Google event body as source of truth.
+2. Apply mapped fields onto the habit `ScheduleItem`.
+3. Set `sync_origin = "google"`, refresh `google_etag` / `google_synced_at`.
+4. Do **not** push habit’s divergent edit afterward.
+5. If a habit edit is in-flight locally when pull runs, still overwrite habit (product rule). Optional later: toast “Updated from Google Calendar”.
+
+Unlinked habit-only edits: push normally.  
+Unlinked Google-only events: import or ignore per policy above — not a conflict.
+
+Stub: `GoogleCalendar::ConflictResolver` (always returns `:accept_google`).
+
+---
+
+## API surface (stubs)
+
+| Method | Path | Role |
+|---|---|---|
+| GET | `/api/v1/google_calendar/connect` | Start OAuth |
+| GET | `/api/v1/google_calendar/callback` | Exchange code (may skip Clerk if using `state`; verify state tightly) |
+| GET | `/api/v1/google_calendar/status` | Connected? last_pulled_at? |
+| DELETE | `/api/v1/google_calendar/connection` | Disconnect + revoke token |
+| POST | `/api/v1/google_calendar/sync` | Enqueue poll now |
+| POST | `/api/v1/google_calendar/notifications` | Google webhook (no Clerk; token header) |
+
+Controller stub: `Api::V1::GoogleCalendarController` — returns `501` / structured “not implemented” until production work.
+
+Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Validate `state`, then set `current_user` from signed state payload. Webhook: verify `X-Goog-Channel-Token` only.
+
+---
+
+## Security & ops
+
+- Store refresh tokens encrypted; redact in logs (`filter_parameter_logging`).
+- Never log full OAuth codes or tokens.
+- Rate-limit connect/callback; single connection row per user.
+- Render must expose HTTPS webhook URL if using watch.
+- Clerk remains source of habit identity; Google identity is only for Calendar API.
+
+---
+
+## Implementation order (when leaving sketch)
+
+1. Apply migration; encrypt tokens.
+2. Finish `OauthClient` + connect/callback/status/disconnect.
+3. Wire `PushHabitEvent` + enqueue from `ScheduleItemsController`.
+4. Ship polling pull + Sync now.
+5. Add watch notifications if polling latency is insufficient.
+6. Minimal UI: Connect / Disconnect / Last synced on settings or sidebar.
+
+---
+
+## Stub map (in-repo)
+
+| Path | Role |
+|---|---|
+| `docs/design/google-calendar-sync.md` | This design |
+| `backend/app/services/google_calendar/*.rb` | OAuth, mapper, push, pull, conflict |
+| `backend/app/jobs/google_calendar_push_job.rb` | Outbound job stub |
+| `backend/app/jobs/google_calendar_poll_job.rb` | Inbound poll stub |
+| `backend/app/models/google_calendar_connection.rb` | AR model stub |
+| `backend/app/controllers/api/v1/google_calendar_controller.rb` | Route stubs → 501 |
+| `backend/db/migrate/20261128010000_create_google_calendar_sync_sketch.rb` | Schema sketch |
+| `backend/.env.example` | Google env placeholders |
+| `backend/config/routes.rb` | Google Calendar routes |
+
+Stubs intentionally raise / return not-implemented rather than calling Google.
