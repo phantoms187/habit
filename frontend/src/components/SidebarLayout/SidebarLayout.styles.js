@@ -1,9 +1,54 @@
 import styled from "styled-components";
 
+const MOBILE_NAV_MAX = "900px";
+
 export const PageBody = styled.div`
   display: flex;
   align-items: stretch;
   min-height: calc(100vh - 5.5rem);
+`;
+
+export const MenuButton = styled.button`
+  /* Visible by default so tests / narrow viewports can reach it; hide on desktop. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid ${({ theme }) => theme.colors.sage};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.white};
+  cursor: pointer;
+  transition: 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.moss};
+  }
+
+  @media (min-width: 901px) {
+    display: none;
+  }
+
+  svg {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+`;
+
+export const NavBackdrop = styled.div`
+  display: none;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    display: ${({ $open }) => ($open ? "block" : "none")};
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: color-mix(in srgb, ${({ theme }) => theme.colors.forestDeep} 55%, transparent);
+  }
 `;
 
 export const Sidebar = styled.aside`
@@ -21,9 +66,20 @@ export const Sidebar = styled.aside`
   );
   color: ${({ theme }) => theme.colors.fern};
 
-  @media (max-width: 640px) {
-    width: 8.5rem;
-    padding: 0.85rem 0.55rem;
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 50;
+    width: min(16rem, 85vw);
+    padding: 1.15rem 0.9rem;
+    transform: translateX(${({ $open }) => ($open ? "0" : "-105%")});
+    visibility: ${({ $open }) => ($open ? "visible" : "hidden")};
+    pointer-events: ${({ $open }) => ($open ? "auto" : "none")};
+    transition: transform 0.2s ease, visibility 0.2s ease;
+    box-shadow: ${({ $open, theme }) => ($open ? theme.shadows.soft : "none")};
+    overflow-y: auto;
   }
 `;
 
