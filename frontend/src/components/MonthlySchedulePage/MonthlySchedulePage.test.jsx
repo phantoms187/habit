@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
@@ -41,12 +41,44 @@ describe("MonthlySchedulePage", () => {
     expect(screen.getByRole("navigation", { name: "Monthly section" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Daily section" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Weekly section" })).toBeInTheDocument();
-    expect(screen.getByRole("grid", { name: "Monthly schedule" })).toBeInTheDocument();
 
     expect(await screen.findByText("Month kickoff")).toBeInTheDocument();
+    expect(screen.getByRole("grid", { name: "Monthly schedule" })).toBeInTheDocument();
 
     await waitFor(() => {
       expect(api.fetchDay.mock.calls.length).toBeGreaterThanOrEqual(28);
+    });
+  });
+
+  it("shows a blank spinner until every in-month day is loaded, then reveals the grid", async () => {
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    api.fetchDay.mockImplementation(async (date) => {
+      await gate;
+      return { date, schedule_items: [], notes: [] };
+    });
+
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/monthly-schedule"]}>
+        <Routes>
+          <Route path="/monthly-schedule" element={<MonthlySchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.queryByRole("grid", { name: "Monthly schedule" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing scheduled.")).not.toBeInTheDocument();
+
+    await act(async () => {
+      release();
+    });
+
+    expect(await screen.findByRole("grid", { name: "Monthly schedule" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("status", { name: "Loading" })).not.toBeInTheDocument();
     });
   });
 

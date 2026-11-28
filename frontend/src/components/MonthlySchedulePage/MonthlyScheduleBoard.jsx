@@ -32,7 +32,6 @@ const emptyDay = {
   schedule_items: []
 };
 
-const SPINNER_DELAY_MS = 3000;
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const sortByStart = (items) =>
@@ -41,11 +40,9 @@ const sortByStart = (items) =>
 const MonthlyScheduleBoard = ({ monthStart }) => {
   const today = localIsoDate();
   const gridDates = useMemo(() => daysOfMonthGrid(monthStart), [monthStart]);
-  const inMonthDates = useMemo(() => daysOfMonth(monthStart), [monthStart]);
 
   const [daysByDate, setDaysByDate] = useState(() => ({}));
   const [loading, setLoading] = useState(true);
-  const [showSpinner, setShowSpinner] = useState(false);
   const [error, setError] = useState("");
 
   const loadMonth = useCallback(async (anchor) => {
@@ -72,22 +69,11 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
   }, []);
 
   useEffect(() => {
-    const next = {};
-    inMonthDates.forEach((date) => {
-      next[date] = { date, ...emptyDay };
-    });
-    setDaysByDate(next);
+    // Clear prior month so we never paint an empty/"Nothing scheduled" grid
+    // before every in-month day has finished loading.
+    setDaysByDate({});
     loadMonth(monthStart);
-  }, [monthStart, inMonthDates, loadMonth]);
-
-  useEffect(() => {
-    if (!loading) {
-      setShowSpinner(false);
-      return undefined;
-    }
-    const timer = setTimeout(() => setShowSpinner(true), SPINNER_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [loading]);
+  }, [monthStart, loadMonth]);
 
   const run = async (action) => {
     setError("");
@@ -99,56 +85,62 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
     }
   };
 
+  // Blank until the first full month payload is in place (initial load / month change).
+  // Soft refresh after delete keeps the previous grid under the spinner.
+  const blankLoading = loading && Object.keys(daysByDate).length === 0;
+
   return (
     <>
-      {showSpinner ? (
+      {loading ? (
         <LoadingOverlay role="status" aria-live="polite" aria-label="Loading">
           <LoadingSpinner aria-hidden="true" />
         </LoadingOverlay>
       ) : null}
       {error ? <Status $error>{error}</Status> : null}
-      <CalendarShell>
-        <WeekdayRow aria-hidden="true">
-          {WEEKDAYS.map((label) => (
-            <WeekdayLabel key={label}>{label}</WeekdayLabel>
-          ))}
-        </WeekdayRow>
-        <MonthGrid role="grid" aria-label="Monthly schedule">
-          {gridDates.map((date) => {
-            const inMonth = isSameMonth(date, monthStart);
-            const day = inMonth ? daysByDate[date] || { date, ...emptyDay } : null;
-            const items = sortByStart(day?.schedule_items || []);
-            const dayNum = parseLocalIsoDate(date).getDate();
-            const isToday = date === today;
+      {blankLoading ? null : (
+        <CalendarShell>
+          <WeekdayRow aria-hidden="true">
+            {WEEKDAYS.map((label) => (
+              <WeekdayLabel key={label}>{label}</WeekdayLabel>
+            ))}
+          </WeekdayRow>
+          <MonthGrid role="grid" aria-label="Monthly schedule">
+            {gridDates.map((date) => {
+              const inMonth = isSameMonth(date, monthStart);
+              const day = inMonth ? daysByDate[date] || { date, ...emptyDay } : null;
+              const items = sortByStart(day?.schedule_items || []);
+              const dayNum = parseLocalIsoDate(date).getDate();
+              const isToday = date === today;
 
-            return (
-              <DayCell
-                key={date}
-                role="gridcell"
-                aria-label={date}
-                $outside={!inMonth}
-              >
-                <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
-                {inMonth ? (
-                  items.length === 0 ? (
-                    <EmptyCell>Nothing scheduled.</EmptyCell>
-                  ) : (
-                    <EntryStack>
-                      {items.map((item) => (
-                        <DayAgendaEntry
-                          key={item.id}
-                          item={item}
-                          onDelete={(entry) => run(() => deleteScheduleItem(entry.id))}
-                        />
-                      ))}
-                    </EntryStack>
-                  )
-                ) : null}
-              </DayCell>
-            );
-          })}
-        </MonthGrid>
-      </CalendarShell>
+              return (
+                <DayCell
+                  key={date}
+                  role="gridcell"
+                  aria-label={date}
+                  $outside={!inMonth}
+                >
+                  <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
+                  {inMonth ? (
+                    items.length === 0 ? (
+                      <EmptyCell>Nothing scheduled.</EmptyCell>
+                    ) : (
+                      <EntryStack>
+                        {items.map((item) => (
+                          <DayAgendaEntry
+                            key={item.id}
+                            item={item}
+                            onDelete={(entry) => run(() => deleteScheduleItem(entry.id))}
+                          />
+                        ))}
+                      </EntryStack>
+                    )
+                  ) : null}
+                </DayCell>
+              );
+            })}
+          </MonthGrid>
+        </CalendarShell>
+      )}
     </>
   );
 };
