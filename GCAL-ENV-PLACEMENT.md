@@ -48,7 +48,19 @@ Where each Calendar-related value goes. Manual setup flow: [`GOOGLE-OAUTH-SETUP.
 | **Render** | Dashboard Environment |
 | **Local value** | `http://127.0.0.1:3000/api/v1/google_calendar/callback` |
 | **Prod value** | `https://habit-00to.onrender.com/api/v1/google_calendar/callback` (or current Render host) |
-| **Note** | `127.0.0.1` ≠ `localhost`. Not a Vercel `*.vercel.app` URL |
+| **Note** | `127.0.0.1` ≠ `localhost`. This is the **Habit Calendar / Rails** callback only — **not** Clerk Google sign-in |
+
+### Clerk Google sign-in redirect (Cloud console — not a Rails env var)
+
+| | |
+| --- | --- |
+| **Purpose** | Google → Clerk after “Continue with Google”; wrong URI → `redirect_uri_mismatch` |
+| **Where** | Google Cloud **Authorized redirect URIs** on the **same Web client** Clerk’s Google connection uses (verify Client ID in Clerk) |
+| **Vercel Path C (production)** | `https://habit-three-delta.vercel.app/__clerk/v1/oauth_callback` |
+| **Clerk FAPI (no proxy)** | `https://YOUR_INSTANCE.clerk.accounts.dev/v1/oauth_callback` |
+| **Local Path C** (if proxy enabled) | `http://127.0.0.1:5173/__clerk/v1/oauth_callback` |
+| **Not an env var** | Do not put `__clerk` URIs in `GOOGLE_OAUTH_REDIRECT_URI` |
+| **Clean slate** | See [`GOOGLE-OAUTH-SETUP.md`](GOOGLE-OAUTH-SETUP.md) §4 |
 
 ### `GOOGLE_CALENDAR_POLL_INTERVAL_MINUTES`
 
@@ -113,8 +125,9 @@ Where each Calendar-related value goes. Manual setup flow: [`GOOGLE-OAUTH-SETUP.
 
 ## Quick checklist
 
-1. Cloud: enable Calendar API; Web client; both redirect URIs listed.  
-2. Local: fill `GOOGLE_OAUTH_*` (+ optional poll/TZ) in `backend/.env`.  
-3. Render: same keys in **Dashboard → Environment**; redirect URI = prod HTTPS callback.  
-4. Leave `render.yaml` free of secret literals; do not add Google vars to Vercel.  
-5. Obtain refresh token for a **Google** Habit user per `GOOGLE-OAUTH-SETUP.md`; store on `google_calendar_connections` — not in env files. Email users stay without a row (no Connect path).
+1. Cloud: enable Calendar API; Web client; list **Clerk `__clerk` sign-in** redirects **and** Habit Rails Calendar redirects (see above / `GOOGLE-OAUTH-SETUP.md` §4).  
+2. Local: fill `GOOGLE_OAUTH_*` (+ optional poll/TZ) in `backend/.env` (Rails Calendar URI only).  
+3. Render: same keys in **Dashboard → Environment**; redirect URI = prod HTTPS **Calendar** callback.  
+4. Leave `render.yaml` free of secret literals; do not add Google **secrets** to Vercel.  
+5. On `redirect_uri_mismatch` for Google **sign-in**: verify Clerk Client ID ↔ Cloud client, re-add Google provider, exact `…/__clerk/v1/oauth_callback` (optional fresh Web client).  
+6. Obtain refresh token for a **Google** Habit user per `GOOGLE-OAUTH-SETUP.md`; store on `google_calendar_connections` — not in env files. Email users stay without a row (no Connect path).

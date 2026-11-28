@@ -131,12 +131,13 @@ Env vars you **do** set (local `backend/.env` + Render): section 3. Refresh toke
 ### 2.8 Gotchas
 
 - **No refresh_token in JSON** — missing `access_type=offline` or `prompt=consent`, or prior grant without offline; revoke and retry.  
-- **`redirect_uri_mismatch`** — authorize URL, token POST, and Cloud console URI must match exactly (`127.0.0.1` ≠ `localhost`).  
+- **`redirect_uri_mismatch` (Habit Calendar client)** — authorize URL, token POST, and Cloud console URI must match exactly (`127.0.0.1` ≠ `localhost`).  
+- **`redirect_uri_mismatch` (Clerk Google sign-in)** — different URI than Habit’s Rails callback; see **§4** clean-slate.  
 - **External + Testing + not a test user** — consent fails; add the account.  
 - **Code reuse / delay** — `invalid_grant`; get a fresh code.  
 - **Wrong Google account** in the browser — wrong calendar later; use the test user you intend.  
 - **Publishing to Production** (External) — triggers verification for sensitive scopes; stay on Testing for personal use.  
-- **Vercel** — never host client secret or refresh token there; callback is Rails (local/Render).  
+- **Vercel** — never host Google **client secret** or refresh token there; Calendar API secrets stay on Rails. Clerk Google **sign-in** still needs the correct **`/__clerk/...`** redirect on the Cloud client (§4).  
 - **Auto-connect / callback still 501** — expected on PR #41 stubs; manual curl/Playground is the path until `AutoConnectFromGoogleSignIn` / OauthClient land.  
 - **No Connect UI** — do not add a Connect Calendar button for email users; they stay unsynced.  
 - **Access token expiry** — normal; production uses refresh_token → `POST .../token` with `grant_type=refresh_token` (also still stubbed).
@@ -148,6 +149,47 @@ Env vars you **do** set (local `backend/.env` + Render): section 3. Refresh toke
 3. User **Continues with Google** → Habit runs `GoogleCalendar::AutoConnectFromGoogleSignIn` → upserts `google_calendar_connections` for that user.  
 4. Optional fallback only: one automatic authorize→`/google_calendar/callback` after Google sign-in (signed `state`) — still not a Connect button.  
 Until then, use §2.2–2.6 or §2.7 for a Google user’s token.
+
+---
+
+## 4. Clean-slate: Clerk + Google `redirect_uri_mismatch`
+
+Two different Google redirect URIs show up in this stack. Mixing them causes **`redirect_uri_mismatch`**.
+
+| Flow | Who owns the OAuth client | Redirect Google must allow (exact) |
+| --- | --- | --- |
+| **Clerk “Continue with Google”** (sign-in) | Client ID shown in **Clerk → Google** (often custom credentials) | **Path C (Vercel):** `https://habit-three-delta.vercel.app/__clerk/v1/oauth_callback` |
+| | | **Clerk FAPI (no proxy):** `https://YOUR_INSTANCE.clerk.accounts.dev/v1/oauth_callback` |
+| | | **Local Path C** (if `VITE_CLERK_PROXY_URL=/__clerk`): `http://127.0.0.1:5173/__clerk/v1/oauth_callback` |
+| **Habit Calendar bootstrap / curl** (later auto-connect fallback) | `GOOGLE_OAUTH_*` in `backend/.env` | `http://127.0.0.1:3000/api/v1/google_calendar/callback` (local) · Render host `/api/v1/google_calendar/callback` (prod) |
+
+Habit’s SPA on Vercel uses Path C (`frontend/middleware.js` → `/__clerk`). For production Google **sign-in**, the Cloud client Clerk uses must list the **`…/__clerk/v1/oauth_callback`** URI — **not** only the Rails Calendar callback.
+
+### Reset checklist (do in order)
+
+1. **Verify Clerk’s Google client ID**  
+   Clerk Dashboard → **User & authentication → Social connections → Google** → open settings / custom credentials. Copy the **Client ID**. In [Google Cloud → Credentials](https://console.cloud.google.com/apis/credentials), open the matching **Web client** (IDs must match character-for-character).
+2. **Note which redirect Google is complaining about**  
+   From the error URL / Google error page, copy the `redirect_uri=` value. That exact string must appear under **Authorized redirect URIs** on **that** Web client.
+3. **Re-add Google provider in Clerk (clean slate)**  
+   - Disable/remove **Google** on the Clerk social connections list (confirm).  
+   - Re-enable **Google**.  
+   - Prefer **custom credentials**: paste the same Client ID + Secret from the Cloud Web client you just verified.  
+   - Save; wait a minute for Clerk to pick up changes.
+4. **Set exact Vercel `__clerk` callback on that Cloud client**  
+   Under **Authorized redirect URIs**, add (no trailing slash, https, correct host):  
+   `https://habit-three-delta.vercel.app/__clerk/v1/oauth_callback`  
+   Also add FAPI and/or local proxy URIs you actually use (table above). Keep Habit Calendar Rails URIs on the same or a separate client as needed — do not replace `__clerk` with `/api/v1/google_calendar/callback` for Clerk sign-in.
+5. **Optional: fresh OAuth Web client**  
+   If IDs are tangled (old Clerk-managed client vs Habit client): create a **new** Web application client → add all needed redirects (`__clerk` + Rails Calendar if sharing) → paste **new** ID/secret into Clerk Google custom credentials **and** into local `GOOGLE_OAUTH_*` only if this client is also used for Calendar bootstrap → delete or stop using the old client for Habit.
+6. **Retry**  
+   Hard-refresh Habit → **Continue with Google**. If still mismatch, compare the error’s `redirect_uri` to Cloud again (typo, `www`, http/https, trailing slash, wrong Vercel preview host).
+
+### Quick “do not mix”
+
+- Clerk sign-in ≠ `…/api/v1/google_calendar/callback`  
+- Calendar env `GOOGLE_OAUTH_REDIRECT_URI` ≠ `…/__clerk/v1/oauth_callback`  
+- Preview deployments (`*.vercel.app` other than production) need their own `__clerk` URI listed if you sign in there
 
 ---
 
