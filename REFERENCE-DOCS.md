@@ -9,6 +9,7 @@ Plain markdown design / setup / UI notes lived in Project store `docs/`, `intern
 | Topic | Found in | New root file |
 | --- | --- | --- |
 | Google Calendar two-way sync sketch | PR #41 `docs/design/google-calendar-sync.md` | [`google-calendar-sync.md`](google-calendar-sync.md) *(moved)* |
+| Google OAuth manual setup (Cloud + refresh token + env names) | PR #41 | [`GOOGLE-OAUTH-SETUP.md`](GOOGLE-OAUTH-SETUP.md) |
 | Schedule category chip styling | `notes/category-button-styling.md` (PR #12) | [`schedule-category-button-styling.md`](schedule-category-button-styling.md) *(moved)* |
 | Clerk Hobby setup | Project `docs/habit-clerk-setup.md` | [`habit-clerk-setup.md`](habit-clerk-setup.md) |
 | Free-tier auth options | Project `docs/habit-auth-options.md` | [`habit-auth-options.md`](habit-auth-options.md) |
