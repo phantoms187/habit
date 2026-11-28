@@ -10,7 +10,7 @@
  *   CRON_SECRET     — required; Vercel Cron sends Authorization: Bearer <CRON_SECRET>
  *   RAILS_API_BASE  — e.g. https://habit-00to.onrender.com (no trailing path)
  *
- * Schedule: see frontend/vercel.json crons (hourly). Hobby may limit frequency.
+ * Schedule: see frontend/vercel.json crons (daily on Hobby: 0 16 * * * = 08:00 PT).
  */
 
 const RAILS_DEFAULT = "https://habit-00to.onrender.com";
