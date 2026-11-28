@@ -35,7 +35,7 @@ Goal: a long-lived **refresh_token** for the **Google** account you sign into Ha
 
 You need **`access_type=offline`** and **`prompt=consent`** or Google often omits the refresh token.
 
-Until auto-connect / callback leave **501**, do this by hand (browser + curl) or via [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) (§2.7) for a Google-linked Habit user only.
+`GoogleCalendar::OauthClient` is implemented (authorize URL, code exchange, refresh, revoke, persist on `google_calendar_connections`). Preferred local path: rails console → `OauthClient.authorization_url_for(user:)` → browser consent → `GET …/callback` stores tokens. Until **auto-connect** ships, you can still use hand curl / [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) (§2.7) for a Google-linked Habit user only.
 
 ### 2.1 Consent screen (before any authorize URL)
 
@@ -138,9 +138,9 @@ Env vars you **do** set (local `backend/.env` + Render): section 3. Refresh toke
 - **Wrong Google account** in the browser — wrong calendar later; use the test user you intend.  
 - **Publishing to Production** (External) — triggers verification for sensitive scopes; stay on Testing for personal use.  
 - **Vercel** — never host Google **client secret** or refresh token there; Calendar API secrets stay on Rails. Clerk Google **sign-in** still needs the correct **`/__clerk/...`** redirect on the Cloud client (§4).  
-- **Auto-connect / callback still 501** — expected on PR #41 stubs; manual curl/Playground is the path until `AutoConnectFromGoogleSignIn` / OauthClient land.  
+- **Auto-connect still stubbed** — `AutoConnectFromGoogleSignIn` remains NotImplemented; use OauthClient console + callback (§E0 in Dave checklist) or curl/Playground until Clerk auto-connect lands.  
 - **No Connect UI** — do not add a Connect Calendar button for email users; they stay unsynced.  
-- **Access token expiry** — normal; production uses refresh_token → `POST .../token` with `grant_type=refresh_token` (also still stubbed).
+- **Access token expiry** — normal; `OauthClient.refresh_and_store!` / `connection.refresh_access_token!` POSTs `grant_type=refresh_token` and updates the row.
 
 ### 2.9 Later: Google sign-in auto-connect (when stubs land)
 

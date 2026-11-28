@@ -107,7 +107,8 @@ Callback: `GET /api/v1/google_calendar/callback?code=...&state=...` → exchange
 
 Before Calendar API calls, if access token expired: POST refresh_token → new access_token. On `invalid_grant`, clear connection and require the user to **sign in with Google again** (not a Connect button).
 
-Stubs: `GoogleCalendar::OauthClient`, `GoogleCalendar::AutoConnectFromGoogleSignIn`.
+Implemented: `GoogleCalendar::OauthClient` (authorize, exchange, refresh, revoke, store on `google_calendar_connections`).  
+Stub: `GoogleCalendar::AutoConnectFromGoogleSignIn`.
 
 ---
 
@@ -258,13 +259,13 @@ Stub: `GoogleCalendar::ConflictResolver` (always returns `:accept_google`).
 
 | Method | Path | Role |
 |---|---|---|
-| GET | `/api/v1/google_calendar/callback` | Optional silent bootstrap OAuth code exchange (Google sign-in users only; signed `state`) |
+| GET | `/api/v1/google_calendar/callback` | Silent bootstrap OAuth code exchange → persist connection (signed `state`; Google users) |
 | GET | `/api/v1/google_calendar/status` | Synced? last_pulled_at? (email users → not connected) |
 | DELETE | `/api/v1/google_calendar/connection` | Revoke / clear Calendar tokens (optional; re-link by signing in with Google again) |
 | POST | `/api/v1/google_calendar/sync` | Enqueue poll now (no-op if no connection) |
 | POST | `/api/v1/google_calendar/notifications` | Google webhook (no Clerk; token header) |
 
-Controller stub: `Api::V1::GoogleCalendarController` — returns `501` until production work. Former `GET …/connect` **removed**.
+Controller: `callback` implemented via OauthClient; `status` / `destroy` / `sync` / `notifications` still `501`. Former `GET …/connect` **removed**.
 
 Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Validate `state` (must be a Google-linked user). Webhook: verify `X-Goog-Channel-Token` only.
 
@@ -299,14 +300,14 @@ Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Val
 | `google-calendar-sync.md` (repo root) | This design |
 | `GOOGLE-OAUTH-SETUP.md` / `GCAL-ENV-PLACEMENT.md` | Manual Cloud/env notes (aligned with auto-connect) |
 | `REFERENCE-DOCS.md` (repo root) | Index of all root reference docs |
-| `backend/app/services/google_calendar/*.rb` | OAuth, auto-connect, mapper, push, pull, conflict |
+| `backend/app/services/google_calendar/oauth_client.rb` | Real OAuth (exchange/refresh/store); other `*.rb` still stubs |
 | `backend/app/jobs/google_calendar_push_job.rb` | Outbound job stub |
 | `backend/app/jobs/google_calendar_poll_job.rb` | Per-user inbound poll stub |
 | `backend/app/jobs/google_calendar_schedule_poll_job.rb` | Recurring every-5-min fan-out stub |
 | `backend/config/recurring.yml` | Solid Queue / cron schedule sketch |
 | `backend/lib/tasks/google_calendar.rake` | `rake google_calendar:poll` |
 | `backend/app/models/google_calendar_connection.rb` | AR model stub |
-| `backend/app/controllers/api/v1/google_calendar_controller.rb` | Route stubs → 501 (no connect) |
+| `backend/app/controllers/api/v1/google_calendar_controller.rb` | Callback live; other actions → 501 (no connect) |
 | `backend/db/migrate/20261128010000_create_google_calendar_sync_sketch.rb` | Schema sketch |
 | `backend/.env.example` | Google env placeholders |
 | `backend/config/routes.rb` | Google Calendar routes (no connect) |

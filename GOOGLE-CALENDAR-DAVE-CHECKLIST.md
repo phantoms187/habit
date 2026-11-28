@@ -75,7 +75,31 @@ Full narrative: [`GOOGLE-OAUTH-SETUP.md`](GOOGLE-OAUTH-SETUP.md) §4.
 
 ---
 
-## E. Local verify (after Agent implements)
+## E0. OauthClient only (after P0 lands — before auto-connect / push-pull)
+
+Prereq: §A + §B done; `backend/.env` sourced in the shell that runs Rails.
+
+```bash
+cd backend
+set -a && source .env && set +a
+bundle exec rails db:migrate
+bundle exec rails console
+```
+
+In console (replace clerk id with yours):
+
+```ruby
+user = User.find_by!(clerk_user_id: "user_…")  # or User.first
+puts GoogleCalendar::OauthClient.authorization_url_for(user: user)
+```
+
+- [ ] Open that URL in a browser → Allow Calendar → land on `/api/v1/google_calendar/callback`
+- [ ] Callback JSON shows `connected: true` (not 501)
+- [ ] Console: `user.reload.google_calendar_connection` has `refresh_token`, `access_token`, `access_token_expires_at`
+- [ ] Optional refresh check: `user.google_calendar_connection.refresh_access_token!` updates `access_token` / expiry
+- [ ] Confirm `GoogleCalendar::OauthClient.configured?` → `true` in a shell that sourced `.env`
+
+## E. Local verify (after auto-connect + push/pull)
 
 - [ ] `cd backend && bundle exec rails db:migrate`
 - [ ] Sign in with **Google** locally (`http://127.0.0.1:5173`)
