@@ -52,37 +52,49 @@ export const isoWeekNumber = (isoDate) => {
   return Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
 };
 
-const dayOrdinal = (day) => {
+/** Ordinal suffix only: st | nd | rd | th */
+export const dayOrdinalSuffix = (day) => {
   const mod100 = day % 100;
   if (mod100 >= 11 && mod100 <= 13) {
-    return `${day}th`;
+    return "th";
   }
   switch (day % 10) {
     case 1:
-      return `${day}st`;
+      return "st";
     case 2:
-      return `${day}nd`;
+      return "nd";
     case 3:
-      return `${day}rd`;
+      return "rd";
     default:
-      return `${day}th`;
+      return "th";
   }
 };
 
-/** e.g. "Sun, Nov 29th" */
-const formatWeekBoundary = (isoDate) => {
+const weekBoundaryParts = (isoDate) => {
   const date = parseLocalIsoDate(isoDate);
-  const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
-  const month = date.toLocaleDateString("en-US", { month: "short" });
-  return `${weekday}, ${month} ${dayOrdinal(date.getDate())}`;
+  return {
+    weekday: date.toLocaleDateString("en-US", { weekday: "short" }),
+    month: date.toLocaleDateString("en-US", { month: "short" }),
+    day: date.getDate(),
+    suffix: dayOrdinalSuffix(date.getDate())
+  };
 };
 
-/** e.g. "Week 49: Sun, Nov 29th - Sat, Dec 5th, 2026" */
+/** Structured parts for rendering superscript ordinals. */
+export const weekRangeLabelParts = (isoDate) => {
+  const startIso = startOfWeekSunday(isoDate);
+  const endIso = endOfWeekSaturday(isoDate);
+  const monday = shiftLocalIsoDate(startIso, 1);
+  return {
+    week: isoWeekNumber(monday),
+    year: parseLocalIsoDate(endIso).getFullYear(),
+    start: weekBoundaryParts(startIso),
+    end: weekBoundaryParts(endIso)
+  };
+};
+
+/** e.g. "Week 49: Sun, Nov 29th - Sat, Dec 5th, 2026" (plain-text ordinals). */
 export const formatWeekRangeLabel = (isoDate) => {
-  const start = startOfWeekSunday(isoDate);
-  const end = endOfWeekSaturday(isoDate);
-  const monday = shiftLocalIsoDate(start, 1);
-  const week = isoWeekNumber(monday);
-  const year = parseLocalIsoDate(end).getFullYear();
-  return `Week ${week}: ${formatWeekBoundary(start)} - ${formatWeekBoundary(end)}, ${year}`;
+  const { week, year, start, end } = weekRangeLabelParts(isoDate);
+  return `Week ${week}: ${start.weekday}, ${start.month} ${start.day}${start.suffix} - ${end.weekday}, ${end.month} ${end.day}${end.suffix}, ${year}`;
 };

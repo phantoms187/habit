@@ -1,10 +1,25 @@
 import PropTypes from "prop-types";
-import { formatWeekRangeLabel, shiftWeekSunday } from "../../utils/localDate";
+import { shiftWeekSunday, weekRangeLabelParts } from "../../utils/localDate";
 import Button from "../Button";
 import { Controls, DateLabel, HeaderNavButton } from "../DayPicker/DayPicker.styles";
 
+const OrdinalDate = ({ weekday, month, day, suffix }) => (
+  <>
+    {`${weekday}, ${month} ${day}`}
+    <sup>{suffix}</sup>
+  </>
+);
+
+OrdinalDate.propTypes = {
+  weekday: PropTypes.string.isRequired,
+  month: PropTypes.string.isRequired,
+  day: PropTypes.number.isRequired,
+  suffix: PropTypes.string.isRequired
+};
+
 const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
   const onHeader = variant === "header";
+  const { week, year, start, end } = weekRangeLabelParts(weekStart);
 
   const prev = onHeader ? (
     <HeaderNavButton type="button" onClick={() => onChange(shiftWeekSunday(weekStart, -1))}>
@@ -30,7 +45,11 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
     <Controls>
       {prev}
       <DateLabel $onHeader={onHeader} $allowWrap>
-        {formatWeekRangeLabel(weekStart)}
+        {`Week ${week}: `}
+        <OrdinalDate {...start} />
+        {" - "}
+        <OrdinalDate {...end} />
+        {`, ${year}`}
       </DateLabel>
       {next}
     </Controls>

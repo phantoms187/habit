@@ -28,7 +28,10 @@ describe("WeeklyPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Weekly" })).toBeInTheDocument();
-    expect(screen.getByText(formatWeekRangeLabel(thisWeek))).toBeInTheDocument();
+    const expected = formatWeekRangeLabel(thisWeek);
+    expect(
+      screen.getByText((_, node) => node?.tagName === "P" && node.textContent === expected)
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();

@@ -16,6 +16,12 @@ export const DateLabel = styled.p`
   text-overflow: ${({ $allowWrap }) => ($allowWrap ? "clip" : "ellipsis")};
   line-height: ${({ $allowWrap }) => ($allowWrap ? 1.25 : "inherit")};
 
+  > sup {
+    font-size: 0.55em;
+    line-height: 0;
+    vertical-align: super;
+  }
+
   @media (max-width: 1100px) {
     font-size: ${({ $onHeader }) => ($onHeader ? "1.35rem" : "1.2rem")};
   }
