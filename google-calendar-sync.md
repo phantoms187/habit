@@ -264,6 +264,7 @@ Stub: `GoogleCalendar::ConflictResolver` (always returns `:accept_google`).
 | DELETE | `/api/v1/google_calendar/connection` | Revoke / clear Calendar tokens (optional; re-link by signing in with Google again) |
 | POST | `/api/v1/google_calendar/sync` | Enqueue poll now (no-op if no connection) |
 | POST | `/api/v1/google_calendar/notifications` | Google webhook (no Clerk; token header) |
+| POST/GET | `/api/v1/google_calendar/cron_pull` | Scheduler pull/poll (`CRON_SECRET` Bearer or `X-Cron-Secret`; no Clerk). Optional `user_id` = rake pull; omit = all connected (sync). Vercel Cron hits SPA `/api/cron/…` which forwards here; Render Cron can curl this or run rake. |
 
 Controller: `callback` implemented via OauthClient; `status` / `destroy` / `sync` / `notifications` still `501`. Former `GET …/connect` **removed**.
 

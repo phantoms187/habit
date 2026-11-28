@@ -20,6 +20,10 @@ Rails.application.routes.draw do
         delete :connection, action: :destroy
         post :sync
         post :notifications
+        # Scheduler: Vercel Cron → serverless forwarder, or Render Cron curl/rake.
+        # Auth: CRON_SECRET (Bearer or X-Cron-Secret). No Clerk.
+        post :cron_pull
+        get :cron_pull # Vercel Cron invokes GET by default
       end
     end
   end

@@ -68,6 +68,74 @@ module Api
           assert_response :not_implemented
         end
       end
+
+      test "cron_pull requires CRON_SECRET configured" do
+        previous = ENV["CRON_SECRET"]
+        ENV.delete("CRON_SECRET")
+
+        post "/api/v1/google_calendar/cron_pull"
+
+        assert_response :service_unavailable
+        assert_match(/CRON_SECRET/, JSON.parse(response.body)["error"])
+      ensure
+        ENV["CRON_SECRET"] = previous
+      end
+
+      test "cron_pull rejects missing or wrong secret" do
+        previous = ENV["CRON_SECRET"]
+        ENV["CRON_SECRET"] = "expected-cron-secret"
+
+        post "/api/v1/google_calendar/cron_pull"
+        assert_response :unauthorized
+
+        post "/api/v1/google_calendar/cron_pull",
+             headers: { "Authorization" => "Bearer wrong-secret" }
+        assert_response :unauthorized
+      ensure
+        ENV["CRON_SECRET"] = previous
+      end
+
+      test "cron_pull polls all connected users with valid bearer secret" do
+        previous = ENV["CRON_SECRET"]
+        ENV["CRON_SECRET"] = "expected-cron-secret"
+        @user.google_calendar_connection&.destroy
+        GoogleCalendarConnection.create!(
+          user: @user,
+          calendar_id: "primary",
+          refresh_token: "1//cron-refresh"
+        )
+
+        post "/api/v1/google_calendar/cron_pull",
+             params: { dry_run: true },
+             headers: { "Authorization" => "Bearer expected-cron-secret" }
+
+        assert_response :success
+        body = JSON.parse(response.body)
+        assert_equal true, body["ok"]
+        assert_equal "poll", body["mode"]
+        assert_equal "dry_run", body.dig("result", "reason")
+        assert_includes body.dig("result", "connected_user_ids"), @user.id
+      ensure
+        ENV["CRON_SECRET"] = previous
+      end
+
+      test "cron_pull pulls one user when user_id given" do
+        previous = ENV["CRON_SECRET"]
+        ENV["CRON_SECRET"] = "expected-cron-secret"
+
+        get "/api/v1/google_calendar/cron_pull",
+            params: { user_id: @user.id, dry_run: true },
+            headers: { "X-Cron-Secret" => "expected-cron-secret" }
+
+        assert_response :success
+        body = JSON.parse(response.body)
+        assert_equal true, body["ok"]
+        assert_equal "pull", body["mode"]
+        assert_equal @user.id, body["user_id"]
+        assert_equal true, body["dry_run"]
+      ensure
+        ENV["CRON_SECRET"] = previous
+      end
     end
   end
 end
