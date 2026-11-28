@@ -37,7 +37,7 @@ export const SidebarButton = styled.button`
   padding: 0.35rem 0.8rem;
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: ${({ theme }) => theme.radii.pill};
-  background: ${({ $active, theme }) => ($active ? theme.colors.moss : "transparent")};
+  background: transparent;
   color: ${({ theme }) => theme.colors.white};
   font-family: ${({ theme }) => theme.fonts.body};
   font-weight: 700;
