@@ -4,6 +4,9 @@ class ScheduleItem < ApplicationRecord
 
   belongs_to :day
 
+  # Set while applying a Google pull so PushHabitEvent does not echo back.
+  attr_accessor :suppress_google_push
+
   validates :title, presence: true
   validates :starts_at, presence: true, format: { with: TIME_FORMAT, message: "must be HH:MM" }
   validates :ends_at, format: { with: TIME_FORMAT, message: "must be HH:MM" }, allow_blank: true
@@ -11,6 +14,7 @@ class ScheduleItem < ApplicationRecord
 
   validates :category, length: { maximum: 40 }, allow_blank: true
   validates :category_color, format: { with: HEX_COLOR, message: "must be #RRGGBB" }, allow_blank: true
+  validates :sync_origin, inclusion: { in: %w[habit google] }, allow_blank: true
   validate :day_bounds_required
   validate :ends_at_after_starts_at
   validate :within_wake_and_bed
@@ -26,7 +30,9 @@ class ScheduleItem < ApplicationRecord
       starts_at: starts_at,
       ends_at: ends_at,
       category: category,
-      category_color: category_color
+      category_color: category_color,
+      google_event_id: google_event_id,
+      sync_origin: sync_origin
     }
   end
 

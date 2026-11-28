@@ -9,3 +9,4 @@
 /config/credentials/*.key
 .byebug_history
 /coverage
+/vendor/bundle
