@@ -41,6 +41,7 @@ describe("SidebarLayout", () => {
 
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Daily section" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "daily" }));
@@ -50,6 +51,7 @@ describe("SidebarLayout", () => {
     await user.click(screen.getByRole("button", { name: "schedule" }));
     expect(screen.getByText("Schedule content")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Daily section" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
   });
 });
