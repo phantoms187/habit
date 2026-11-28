@@ -69,19 +69,20 @@ const dayOrdinal = (day) => {
   }
 };
 
-/** e.g. "Sunday, November 29th" */
+/** e.g. "Sun, Nov 29th" */
 const formatWeekBoundary = (isoDate) => {
   const date = parseLocalIsoDate(isoDate);
-  const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
-  const month = date.toLocaleDateString("en-US", { month: "long" });
+  const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
+  const month = date.toLocaleDateString("en-US", { month: "short" });
   return `${weekday}, ${month} ${dayOrdinal(date.getDate())}`;
 };
 
-/** e.g. "Week 49: Sunday, November 29th to Saturday, December 5th" */
+/** e.g. "Week 49: Sun, Nov 29th to Sat, Dec 5th, 2026" */
 export const formatWeekRangeLabel = (isoDate) => {
   const start = startOfWeekSunday(isoDate);
   const end = endOfWeekSaturday(isoDate);
   const monday = shiftLocalIsoDate(start, 1);
   const week = isoWeekNumber(monday);
-  return `Week ${week}: ${formatWeekBoundary(start)} to ${formatWeekBoundary(end)}`;
+  const year = parseLocalIsoDate(end).getFullYear();
+  return `Week ${week}: ${formatWeekBoundary(start)} to ${formatWeekBoundary(end)}, ${year}`;
 };
