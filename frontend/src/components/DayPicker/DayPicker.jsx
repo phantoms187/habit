@@ -1,40 +1,35 @@
 import PropTypes from "prop-types";
+import { formatLocalIsoDate, shiftLocalIsoDate } from "../../utils/localDate";
 import Button from "../Button";
 import { Controls, DateLabel, HeaderNavButton } from "./DayPicker.styles";
 
 const formatDate = (isoDate) =>
-  new Date(`${isoDate}T00:00:00`).toLocaleDateString(undefined, {
+  formatLocalIsoDate(isoDate, {
     weekday: "long",
     month: "long",
     day: "numeric",
     year: "numeric"
   });
 
-const shiftDate = (isoDate, amount) => {
-  const next = new Date(`${isoDate}T00:00:00`);
-  next.setDate(next.getDate() + amount);
-  return next.toISOString().slice(0, 10);
-};
-
 const DayPicker = ({ date, onChange, variant = "page" }) => {
   const onHeader = variant === "header";
 
   const prev = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftDate(date, -1))}>
+    <HeaderNavButton type="button" onClick={() => onChange(shiftLocalIsoDate(date, -1))}>
       Previous
     </HeaderNavButton>
   ) : (
-    <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, -1))}>
+    <Button variant="ghost" compact onClick={() => onChange(shiftLocalIsoDate(date, -1))}>
       Previous
     </Button>
   );
 
   const next = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftDate(date, 1))}>
+    <HeaderNavButton type="button" onClick={() => onChange(shiftLocalIsoDate(date, 1))}>
       Next
     </HeaderNavButton>
   ) : (
-    <Button variant="ghost" compact onClick={() => onChange(shiftDate(date, 1))}>
+    <Button variant="ghost" compact onClick={() => onChange(shiftLocalIsoDate(date, 1))}>
       Next
     </Button>
   );

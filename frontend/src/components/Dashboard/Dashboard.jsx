@@ -22,6 +22,7 @@ import {
   updateScheduleItem,
   updateTodo
 } from "../../api/client";
+import { localIsoDate } from "../../utils/localDate";
 import {
   Board,
   ExcitementSlot,
@@ -33,8 +34,6 @@ import {
   Status,
   TodosSlot
 } from "./Dashboard.styles";
-
-const todayIso = () => new Date().toISOString().slice(0, 10);
 
 const emptyDay = {
   todos: [],
@@ -48,7 +47,7 @@ const emptyDay = {
 };
 
 const Dashboard = () => {
-  const today = todayIso();
+  const today = localIsoDate();
   const [date, setDate] = useState(today);
   const [day, setDay] = useState(emptyDay);
   const [status, setStatus] = useState("Loading your day...");
