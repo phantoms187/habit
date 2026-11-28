@@ -1,0 +1,43 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { renderWithTheme } from "../../test-utils";
+import SidebarLayout from "./SidebarLayout";
+
+describe("SidebarLayout", () => {
+  it("keeps the daily sidebar button across route swaps", async () => {
+    const user = userEvent.setup();
+
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/dashboard"]}>
+        <Routes>
+          <Route
+            path="/dashboard"
+            element={
+              <SidebarLayout>
+                <h1>Dashboard</h1>
+              </SidebarLayout>
+            }
+          />
+          <Route
+            path="/daily"
+            element={
+              <SidebarLayout>
+                <p>Daily content</p>
+              </SidebarLayout>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "daily" }));
+
+    expect(screen.getByText("Daily content")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
+  });
+});

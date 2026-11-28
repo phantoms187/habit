@@ -1,9 +1,9 @@
 import { UserButton } from "@clerk/react";
 import { useState } from "react";
-import AppLayout from "../AppLayout";
 import Button from "../Button";
 import DayPicker from "../DayPicker";
 import { HeaderActions } from "../Header/Header.styles";
+import SidebarLayout from "../SidebarLayout";
 import { localIsoDate } from "../../utils/localDate";
 import DailyBoard from "./DailyBoard";
 
@@ -12,7 +12,7 @@ const Dashboard = () => {
   const [date, setDate] = useState(today);
 
   return (
-    <AppLayout
+    <SidebarLayout
       nav={<DayPicker date={date} today={today} onChange={setDate} variant="header" />}
       action={
         <HeaderActions>
@@ -24,7 +24,7 @@ const Dashboard = () => {
       }
     >
       <DailyBoard date={date} />
-    </AppLayout>
+    </SidebarLayout>
   );
 };
 
