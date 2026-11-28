@@ -301,24 +301,24 @@ export const scheduleEntrySurfaceCss = css`
   padding: ${({ $compact }) => ($compact ? "0.18rem 0.3rem" : "0.4rem 0.55rem")};
   border: 1px solid
     ${({ $category, $color, theme }) =>
-      $category
+      $category || $color
         ? colorBorder(categoryDeepFill($category, $color), theme)
         : theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.md};
   box-shadow: ${({ theme }) => theme.shadows.soft};
   color: ${({ $category, $color, theme }) =>
-    $category
+    $category || $color
       ? categoryInk($category, categoryFill($category, $color), theme)
       : theme.colors.forest};
   font-size: ${({ $compact }) => ($compact ? "11px" : "13px")};
   font-weight: 700;
   background: ${({ $category, $color }) => {
-    if (!$category) {
-      return "linear-gradient(180deg, #E8DCC8 0%, #DECDB8 100%)";
+    if ($category || $color) {
+      const fill = categoryFill($category, $color);
+      const deep = categoryDeepFill($category, $color);
+      return `linear-gradient(180deg, ${fill} 0%, ${deep} 100%)`;
     }
-    const fill = categoryFill($category, $color);
-    const deep = categoryDeepFill($category, $color);
-    return `linear-gradient(180deg, ${fill} 0%, ${deep} 100%)`;
+    return "linear-gradient(180deg, #E8DCC8 0%, #DECDB8 100%)";
   }};
 `;
 

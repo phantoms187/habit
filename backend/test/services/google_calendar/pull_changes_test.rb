@@ -11,6 +11,12 @@ module GoogleCalendar
       ENV["GOOGLE_OAUTH_CLIENT_SECRET"] = "test-client-secret"
       ENV["GOOGLE_OAUTH_REDIRECT_URI"] = "http://127.0.0.1:3000/api/v1/google_calendar/callback"
       ENV["HABIT_DEFAULT_TIME_ZONE"] = "America/Los_Angeles"
+      Colors.clear_cache!
+      Rails.cache.write(
+        Colors::CACHE_KEY,
+        { event: Colors::CLASSIC_EVENT, calendar: Colors::CLASSIC_CALENDAR },
+        expires_in: Colors::CACHE_TTL
+      )
 
       @user = User.create!(clerk_user_id: "user_pull_#{SecureRandom.hex(4)}")
       @connection = GoogleCalendarConnection.create!(
@@ -27,6 +33,7 @@ module GoogleCalendar
       ENV["GOOGLE_OAUTH_CLIENT_SECRET"] = @prev_secret
       ENV["GOOGLE_OAUTH_REDIRECT_URI"] = @prev_redirect
       ENV["HABIT_DEFAULT_TIME_ZONE"] = @prev_tz
+      Colors.clear_cache!
     end
 
     test "returns skipped when no connection" do
@@ -44,12 +51,17 @@ module GoogleCalendar
         etag: "\"e1\"",
         summary: "Dentist",
         start_at: "2026-11-28T15:00:00-08:00",
-        end_at: "2026-11-28T16:00:00-08:00"
+        end_at: "2026-11-28T16:00:00-08:00",
+        color_id: "4"
       )
 
       captured = {}
       result = nil
-      with_fake_events_list({ "items" => [ event ], "nextSyncToken" => "sync_abc" }, captured) do
+      with_fake_events_list(
+        { "items" => [ event ], "nextSyncToken" => "sync_abc" },
+        captured,
+        calendar_list: { "backgroundColor" => "#16a765", "colorId" => "8" }
+      ) do
         result = PullChanges.call(user: @user)
       end
 
@@ -62,6 +74,7 @@ module GoogleCalendar
       @connection.reload
       assert_equal "sync_abc", @connection.sync_token
       assert_not_nil @connection.last_pulled_at
+      assert_equal "#16A765", @connection.calendar_background_color
 
       day = @user.days.find_by!(date: Date.new(2026, 11, 28))
       item = day.schedule_items.find_by!(google_event_id: "evt_import_1")
@@ -70,6 +83,28 @@ module GoogleCalendar
       assert_equal "16:00", item.ends_at
       assert_equal "google", item.sync_origin
       assert_equal "\"e1\"", item.google_etag
+      assert_equal "#FF887C", item.category_color
+    end
+
+    test "imports calendar backgroundColor when event has no colorId" do
+      event = timed_event(
+        id: "evt_cal_color",
+        etag: "\"c1\"",
+        summary: "No event color",
+        start_at: "2026-11-28T12:00:00-08:00",
+        end_at: "2026-11-28T12:30:00-08:00"
+      )
+
+      with_fake_events_list(
+        { "items" => [ event ], "nextSyncToken" => "sync_cal" },
+        {},
+        calendar_list: { "backgroundColor" => "#9fc6e8", "colorId" => "15" }
+      ) do
+        PullChanges.call(user: @user)
+      end
+
+      item = ScheduleItem.joins(:day).find_by!(days: { user_id: @user.id }, google_event_id: "evt_cal_color")
+      assert_equal "#9FC6E8", item.category_color
     end
 
     test "paginates until nextPageToken is exhausted" do
@@ -225,8 +260,8 @@ module GoogleCalendar
 
     private
 
-    def timed_event(id:, etag:, summary:, start_at:, end_at:)
-      {
+    def timed_event(id:, etag:, summary:, start_at:, end_at:, color_id: nil)
+      event = {
         "id" => id,
         "etag" => etag,
         "status" => "confirmed",
@@ -234,15 +269,18 @@ module GoogleCalendar
         "start" => { "dateTime" => start_at },
         "end" => { "dateTime" => end_at }
       }
+      event["colorId"] = color_id if color_id
+      event
     end
 
-    def with_fake_events_list(pages, captured = {})
+    def with_fake_events_list(pages, captured = {}, calendar_list: { "backgroundColor" => "#16a765" })
       pages = pages.is_a?(Array) ? pages : [ pages ]
       index = 0
       captured[:calls] ||= []
 
       PullChanges.class_eval do
         alias_method :__original_request_events_page, :request_events_page
+        alias_method :__original_fetch_calendar_list_entry, :fetch_calendar_list_entry
         define_method(:request_events_page) do |calendar_id:, access_token:, sync_token:, page_token:|
           captured[:calendar_id] = calendar_id
           captured[:access_token] = access_token
@@ -255,6 +293,10 @@ module GoogleCalendar
 
           page
         end
+        define_method(:fetch_calendar_list_entry) do |calendar_id:, access_token:|
+          captured[:calendar_list_id] = calendar_id
+          calendar_list
+        end
       end
 
       yield
@@ -264,6 +306,11 @@ module GoogleCalendar
            private_method_defined?(:__original_request_events_page)
           alias_method :request_events_page, :__original_request_events_page
           remove_method :__original_request_events_page
+        end
+        if method_defined?(:__original_fetch_calendar_list_entry) ||
+           private_method_defined?(:__original_fetch_calendar_list_entry)
+          alias_method :fetch_calendar_list_entry, :__original_fetch_calendar_list_entry
+          remove_method :__original_fetch_calendar_list_entry
         end
       end
     end

@@ -31,6 +31,7 @@ class GoogleCalendarConnection < ApplicationRecord
     {
       connected: connected?,
       calendar_id: calendar_id,
+      calendar_background_color: calendar_background_color,
       last_pulled_at: last_pulled_at&.iso8601,
       channel_expires_at: channel_expires_at&.iso8601
     }
