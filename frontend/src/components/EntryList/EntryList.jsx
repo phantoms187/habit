@@ -28,10 +28,18 @@ const EntryList = ({
   onAdd,
   onDelete
 }) => {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(() => items.length === 0);
   const [value, setValue] = useState("");
   const inputRef = useRef(null);
+  const prevCount = useRef(items.length);
   const { requestDelete, dialog } = useConfirmDelete();
+
+  useEffect(() => {
+    const count = items.length;
+    if (count === 0 && prevCount.current > 0) setAdding(true);
+    if (count > 0 && prevCount.current === 0) setAdding(false);
+    prevCount.current = count;
+  }, [items.length]);
 
   useEffect(() => {
     if (adding) inputRef.current?.focus();
