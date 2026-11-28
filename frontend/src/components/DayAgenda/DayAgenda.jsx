@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import Card from "../Card";
-import ScheduleItem from "../ScheduleItem";
+import DayAgendaEntry from "./DayAgendaEntry";
 import { Empty, Stack } from "./DayAgenda.styles";
 
 const sortByStart = (items) =>
@@ -17,7 +17,7 @@ const DayAgenda = ({ title, items, onDelete }) => {
       ) : (
         <Stack>
           {sorted.map((item) => (
-            <ScheduleItem key={item.id} item={item} onDelete={onDelete} />
+            <DayAgendaEntry key={item.id} item={item} onDelete={onDelete} />
           ))}
         </Stack>
       )}
@@ -33,7 +33,8 @@ DayAgenda.propTypes = {
       title: PropTypes.string.isRequired,
       starts_at: PropTypes.string.isRequired,
       ends_at: PropTypes.string,
-      category: PropTypes.string
+      category: PropTypes.string,
+      category_color: PropTypes.string
     })
   ).isRequired,
   onDelete: PropTypes.func.isRequired
