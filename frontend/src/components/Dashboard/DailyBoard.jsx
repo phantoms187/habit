@@ -2,20 +2,15 @@ import PropTypes from "prop-types";
 import { useCallback, useEffect, useState } from "react";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
-import ScheduleList from "../ScheduleList";
 import TodoList from "../TodoList";
 import {
   createFocusItem,
   createNote,
-  createScheduleItem,
   createTodo,
   deleteFocusItem,
   deleteNote,
-  deleteScheduleItem,
   deleteTodo,
   fetchDay,
-  updateDay,
-  updateScheduleItem,
   updateTodo
 } from "../../api/client";
 import {
@@ -24,7 +19,6 @@ import {
   ExerciseSlot,
   NotesSlot,
   PrioritiesSlot,
-  ScheduleSlot,
   SideStack,
   Status,
   TodosSlot
@@ -32,13 +26,10 @@ import {
 
 const emptyDay = {
   todos: [],
-  schedule_items: [],
   notes: [],
   excitements: [],
   exercises: [],
-  priorities: [],
-  wake_at: "07:11",
-  bed_at: "00:11"
+  priorities: []
 };
 
 const DailyBoard = ({ date }) => {
@@ -133,18 +124,6 @@ const DailyBoard = ({ date }) => {
             />
           </TodosSlot>
         </SideStack>
-        <ScheduleSlot>
-          <ScheduleList
-            items={day.schedule_items}
-            wakeAt={day.wake_at || ""}
-            bedAt={day.bed_at || ""}
-            onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
-            onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
-            onAdd={(item) => run(() => createScheduleItem(date, item))}
-            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
-            onDelete={(item) => run(() => deleteScheduleItem(item.id))}
-          />
-        </ScheduleSlot>
         <NotesSlot>
           <NoteList
             notes={day.notes}

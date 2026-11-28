@@ -8,6 +8,7 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const onDaily = pathname === "/daily";
+  const onSchedule = pathname === "/schedule";
 
   return (
     <Shell>
@@ -16,6 +17,13 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
         <Sidebar aria-label="App navigation">
           <SidebarButton type="button" $active={onDaily} onClick={() => navigate("/daily")}>
             daily
+          </SidebarButton>
+          <SidebarButton
+            type="button"
+            $active={onSchedule}
+            onClick={() => navigate("/schedule")}
+          >
+            schedule
           </SidebarButton>
         </Sidebar>
         <Pane>{children}</Pane>

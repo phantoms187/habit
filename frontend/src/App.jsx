@@ -4,6 +4,7 @@ import Dashboard from "./components/Dashboard";
 import DashboardPage from "./components/DashboardPage";
 import Landing from "./components/Landing";
 import RequireAuth from "./components/RequireAuth/RequireAuth";
+import SchedulePage from "./components/SchedulePage";
 import SignInPage from "./components/SignInPage/SignInPage";
 import SignUpPage from "./components/SignUpPage/SignUpPage";
 
@@ -19,6 +20,14 @@ const App = () => (
         element={
           <RequireAuth>
             <Dashboard />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/schedule"
+        element={
+          <RequireAuth>
+            <SchedulePage />
           </RequireAuth>
         }
       />
