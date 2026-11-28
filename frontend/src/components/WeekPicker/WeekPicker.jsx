@@ -29,7 +29,9 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
   return (
     <Controls>
       {prev}
-      <DateLabel $onHeader={onHeader}>{formatWeekRangeLabel(weekStart)}</DateLabel>
+      <DateLabel $onHeader={onHeader} $allowWrap>
+        {formatWeekRangeLabel(weekStart)}
+      </DateLabel>
       {next}
     </Controls>
   );

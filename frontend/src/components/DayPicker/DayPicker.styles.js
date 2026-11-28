@@ -11,9 +11,10 @@ export const DateLabel = styled.p`
     $onHeader ? "calc(1.2rem * 1.5 + 4px)" : "1.2rem"};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: ${({ $allowWrap }) => ($allowWrap ? "normal" : "nowrap")};
+  overflow: ${({ $allowWrap }) => ($allowWrap ? "visible" : "hidden")};
+  text-overflow: ${({ $allowWrap }) => ($allowWrap ? "clip" : "ellipsis")};
+  line-height: ${({ $allowWrap }) => ($allowWrap ? 1.25 : "inherit")};
 
   @media (max-width: 1100px) {
     font-size: ${({ $onHeader }) => ($onHeader ? "1.35rem" : "1.2rem")};

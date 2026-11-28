@@ -52,12 +52,36 @@ export const isoWeekNumber = (isoDate) => {
   return Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
 };
 
-/** e.g. "Week 48 — Nov 22 - Nov 28" for a Sun–Sat week. */
+const dayOrdinal = (day) => {
+  const mod100 = day % 100;
+  if (mod100 >= 11 && mod100 <= 13) {
+    return `${day}th`;
+  }
+  switch (day % 10) {
+    case 1:
+      return `${day}st`;
+    case 2:
+      return `${day}nd`;
+    case 3:
+      return `${day}rd`;
+    default:
+      return `${day}th`;
+  }
+};
+
+/** e.g. "Sunday, November 29th" */
+const formatWeekBoundary = (isoDate) => {
+  const date = parseLocalIsoDate(isoDate);
+  const weekday = date.toLocaleDateString("en-US", { weekday: "long" });
+  const month = date.toLocaleDateString("en-US", { month: "long" });
+  return `${weekday}, ${month} ${dayOrdinal(date.getDate())}`;
+};
+
+/** e.g. "Week 49: Sunday, November 29th to Saturday, December 5th" */
 export const formatWeekRangeLabel = (isoDate) => {
   const start = startOfWeekSunday(isoDate);
   const end = endOfWeekSaturday(isoDate);
   const monday = shiftLocalIsoDate(start, 1);
   const week = isoWeekNumber(monday);
-  const short = { month: "short", day: "numeric" };
-  return `Week ${week} — ${formatLocalIsoDate(start, short)} - ${formatLocalIsoDate(end, short)}`;
+  return `Week ${week}: ${formatWeekBoundary(start)} to ${formatWeekBoundary(end)}`;
 };

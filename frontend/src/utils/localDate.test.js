@@ -51,12 +51,17 @@ describe("localDate", () => {
     expect(label).toMatch(/2026/);
   });
 
-  it("anchors Sun–Sat weeks and labels Week N — Mon D - Mon D", () => {
+  it("anchors Sun–Sat weeks and labels with full weekday/month + ordinals", () => {
     expect(startOfWeekSunday("2026-11-25")).toBe("2026-11-22");
     expect(endOfWeekSaturday("2026-11-25")).toBe("2026-11-28");
     expect(shiftWeekSunday("2026-11-22", 1)).toBe("2026-11-29");
     expect(shiftWeekSunday("2026-11-22", -1)).toBe("2026-11-15");
     expect(isoWeekNumber("2026-11-23")).toBe(48);
-    expect(formatWeekRangeLabel("2026-11-25")).toBe("Week 48 — Nov 22 - Nov 28");
+    expect(formatWeekRangeLabel("2026-11-25")).toBe(
+      "Week 48: Sunday, November 22nd to Saturday, November 28th"
+    );
+    expect(formatWeekRangeLabel("2026-11-29")).toBe(
+      "Week 49: Sunday, November 29th to Saturday, December 5th"
+    );
   });
 });
