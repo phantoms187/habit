@@ -1,24 +1,26 @@
 import styled from "styled-components";
 
-/** Side cards then notes — single column (≥24px gaps). */
+/** Two card rows, then notes full width (≥24px gaps). */
 export const Board = styled.div`
   display: grid;
   grid-template-columns: 1fr;
   gap: 24px;
 `;
 
-/** Excitement / exercise / priorities / tasks. */
-export const SideStack = styled.div`
-  display: flex;
-  flex-direction: column;
+/** Two equal columns when space allows; stacks on narrow screens. */
+export const CardRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 24px;
   min-width: 0;
   max-width: 100%;
-  min-height: 0;
+
+  @media (min-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
 
   > * {
-    flex: 1 1 auto;
-    min-height: 0;
     min-width: 0;
     max-width: 100%;
     display: flex;

@@ -15,11 +15,11 @@ import {
 } from "../../api/client";
 import {
   Board,
+  CardRow,
   ExcitementSlot,
   ExerciseSlot,
   NotesSlot,
   PrioritiesSlot,
-  SideStack,
   Status,
   TodosSlot
 } from "./Dashboard.styles";
@@ -73,20 +73,7 @@ const DailyBoard = ({ date }) => {
       {status ? <Status>{status}</Status> : null}
       {error ? <Status $error>{error}</Status> : null}
       <Board>
-        <SideStack>
-          <ExcitementSlot>
-            <EntryList
-              id="excitement"
-              title="I'm Excited about:"
-              empty="No excitement yet."
-              fieldLabel="Excitement today"
-              addLabel="Add Excitement"
-              placeholder="What's happening"
-              items={day.excitements || []}
-              onAdd={addFocus("excitement")}
-              onDelete={removeFocus}
-            />
-          </ExcitementSlot>
+        <CardRow>
           <ExerciseSlot>
             <EntryList
               id="exercise"
@@ -101,6 +88,21 @@ const DailyBoard = ({ date }) => {
               onDelete={removeFocus}
             />
           </ExerciseSlot>
+          <ExcitementSlot>
+            <EntryList
+              id="excitement"
+              title="I'm Excited about:"
+              empty="No excitement yet."
+              fieldLabel="Excitement today"
+              addLabel="Add Excitement"
+              placeholder="What's happening"
+              items={day.excitements || []}
+              onAdd={addFocus("excitement")}
+              onDelete={removeFocus}
+            />
+          </ExcitementSlot>
+        </CardRow>
+        <CardRow>
           <PrioritiesSlot>
             <EntryList
               id="priority"
@@ -123,7 +125,7 @@ const DailyBoard = ({ date }) => {
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
             />
           </TodosSlot>
-        </SideStack>
+        </CardRow>
         <NotesSlot>
           <NoteList
             notes={day.notes}
