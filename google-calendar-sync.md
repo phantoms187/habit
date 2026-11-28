@@ -149,7 +149,7 @@ Migration stub: `backend/db/migrate/20261128010000_create_google_calendar_sync_s
 | `title` | `summary` |
 | `day.date` + `starts_at` / `ends_at` | `start.dateTime` / `end.dateTime` (user TZ) or timed event in America/Los_Angeles until per-user TZ exists |
 | blank `ends_at` | start + default duration (e.g. 30m) **or** timed start with end = start (decide in implementation) |
-| `category` / `category_color` | optional `extendedProperties.private.habit_category` (not colorId unless mapped) |
+| `category` / `category_color` | optional `extendedProperties.private.habit_category`; `category_color` ↔ Google classic palette (`event.colorId` via `colors.get`, else CalendarList `backgroundColor`) |
 | habit id | `extendedProperties.private.habit_schedule_item_id` |
 | — | `description` may include “Synced from Habit” for humans |
 

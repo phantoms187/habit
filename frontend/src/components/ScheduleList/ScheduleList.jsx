@@ -389,9 +389,11 @@ const ScheduleList = ({
   };
 
   const entryTint = (item) => {
+    // Explicit hex wins (custom tags + Google Calendar classic backgrounds).
+    if (item.category_color) return item.category_color;
     if (!item.category) return "";
     const isPreset = PRESET_CATEGORIES.includes(item.category);
-    if (!isPreset) return item.category_color || DEFAULT_CUSTOM_COLOR;
+    if (!isPreset) return DEFAULT_CUSTOM_COLOR;
     return "";
   };
 

@@ -39,6 +39,15 @@ module GoogleCalendar
       access_token = OauthClient.ensure_access_token!(connection: connection)
       calendar_id = connection.calendar_id.presence || "primary"
 
+      # Warm classic palette cache (colors.get); ignore failures — Colors falls back.
+      Colors.event_palette(access_token: access_token)
+      @calendar_background = resolve_calendar_background!(
+        connection: connection,
+        calendar_id: calendar_id,
+        access_token: access_token
+      )
+      @access_token = access_token
+
       events, next_sync_token = fetch_all_events(
         connection: connection,
         calendar_id: calendar_id,
@@ -49,7 +58,8 @@ module GoogleCalendar
 
       connection.update!(
         sync_token: next_sync_token.presence || connection.sync_token,
-        last_pulled_at: Time.current
+        last_pulled_at: Time.current,
+        calendar_background_color: @calendar_background
       )
 
       {
@@ -189,6 +199,50 @@ module GoogleCalendar
       raise ApiError, "Google Calendar returned invalid JSON (HTTP #{response.code})"
     end
 
+    def resolve_calendar_background!(connection:, calendar_id:, access_token:)
+      entry = fetch_calendar_list_entry(calendar_id: calendar_id, access_token: access_token)
+      Colors.calendar_background(entry, access_token: access_token).presence ||
+        Colors.normalize_hex(connection.calendar_background_color)
+    rescue ApiError => e
+      Rails.logger.info("[GoogleCalendar::PullChanges] calendarList unavailable (#{e.message})")
+      Colors.normalize_hex(connection.calendar_background_color)
+    end
+
+    def fetch_calendar_list_entry(calendar_id:, access_token:)
+      uri = URI.parse(
+        "https://www.googleapis.com/calendar/v3/users/me/calendarList/#{CGI.escape(calendar_id)}"
+      )
+      token = access_token
+      refreshed = false
+
+      loop do
+        response = Net::HTTP.start(
+          uri.host,
+          uri.port,
+          use_ssl: true,
+          open_timeout: 10,
+          read_timeout: 15
+        ) do |http|
+          request = Net::HTTP::Get.new(uri)
+          request["Authorization"] = "Bearer #{token}"
+          request["Accept"] = "application/json"
+          http.request(request)
+        end
+
+        code = response.code.to_i
+        if code == 401 && !refreshed
+          connection = @user.google_calendar_connection
+          token = OauthClient.refresh_and_store!(connection: connection).access_token
+          refreshed = true
+          next
+        end
+
+        return parse_events_response!(response)
+      end
+    rescue SocketError, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
+      raise ApiError, "Google calendarList failed (#{e.message})"
+    end
+
     def apply_event!(event)
       if event["status"].to_s == "cancelled"
         handle_cancelled!(event)
@@ -197,7 +251,11 @@ module GoogleCalendar
 
       attrs =
         begin
-          EventMapper.to_habit_attributes(event)
+          EventMapper.to_habit_attributes(
+            event,
+            calendar_background: @calendar_background,
+            access_token: @access_token
+          )
         rescue EventMapper::UnmappableEvent => e
           Rails.logger.debug { "[GoogleCalendar::PullChanges] skip: #{e.message}" }
           @stats[:skipped] += 1
@@ -286,7 +344,8 @@ module GoogleCalendar
         google_event_id: attrs[:google_event_id],
         google_etag: attrs[:google_etag],
         google_synced_at: Time.current,
-        sync_origin: "google"
+        sync_origin: "google",
+        category_color: attrs[:category_color]
       )
       item.category = attrs[:category] if attrs.key?(:category)
       item.save!

@@ -41,14 +41,9 @@ class ScheduleItem < ApplicationRecord
   def normalize_category
     self.category = category.to_s.strip.presence
     color = category_color.to_s.strip.presence
-    if category.blank?
-      self.category_color = nil
-    elsif %w[dogs music].include?(category) && color&.match?(HEX_COLOR)
-      # Shade override for dogs/music only (lighter / current / deeper).
-      self.category_color = color.upcase
-    elsif PRESET_CATEGORIES.include?(category)
-      self.category_color = nil
-    elsif color&.match?(HEX_COLOR)
+    # Keep any valid hex (custom tags, dogs/music shades, Google classic palette).
+    # Preset names without an explicit hex still clear color via the form/API.
+    if color&.match?(HEX_COLOR)
       self.category_color = color.upcase
     else
       self.category_color = nil

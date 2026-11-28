@@ -17,10 +17,12 @@ import {
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
 
+/** Prefer explicit hex (custom tags + Google classic palette); else custom default. */
 const entryTint = (item) => {
+  if (item.category_color) return item.category_color;
   if (!item.category) return "";
   const isPreset = PRESET_CATEGORIES.includes(item.category);
-  if (!isPreset) return item.category_color || DEFAULT_CUSTOM_COLOR;
+  if (!isPreset) return DEFAULT_CUSTOM_COLOR;
   return "";
 };
 
