@@ -22,7 +22,7 @@ const TortoiseSilhouette = () => (
 
 const Header = ({ title = "Habit", subtitle = "Let's get going!", nav = null, action = null }) => (
   <Bar>
-    <Brand to="/" aria-label="Habit home">
+    <Brand to="/dashboard" aria-label="Habit home">
       <Mark aria-hidden="true">H</Mark>
       <Titles>
         <h1>{title}</h1>

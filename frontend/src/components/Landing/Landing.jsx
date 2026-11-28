@@ -1,5 +1,5 @@
-import { useAuth, useClerk } from "@clerk/react";
-import { useNavigate } from "react-router-dom";
+import { useAuth } from "@clerk/react";
+import { Navigate, useNavigate } from "react-router-dom";
 import AppLayout from "../AppLayout";
 import Button from "../Button";
 import { HeaderActions } from "../Header/Header.styles";
@@ -7,27 +7,15 @@ import { Content, Welcome } from "./Landing.styles";
 
 const Landing = () => {
   const { isLoaded, isSignedIn } = useAuth();
-  const { signOut } = useClerk();
   const navigate = useNavigate();
+
+  if (isLoaded && isSignedIn) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   let action = null;
   if (isLoaded) {
-    action = isSignedIn ? (
-      <HeaderActions>
-        <Button variant="header" compact onClick={() => navigate("/daily")}>
-          daily
-        </Button>
-        <Button
-          variant="header"
-          compact
-          onClick={() => {
-            void signOut({ redirectUrl: "/" });
-          }}
-        >
-          Log Out
-        </Button>
-      </HeaderActions>
-    ) : (
+    action = (
       <HeaderActions>
         <Button variant="header" compact onClick={() => navigate("/sign-in")}>
           Log In

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AuthTokenBridge from "./components/AuthTokenBridge/AuthTokenBridge";
 import Dashboard from "./components/Dashboard";
+import DashboardPage from "./components/DashboardPage";
 import Landing from "./components/Landing";
 import RequireAuth from "./components/RequireAuth/RequireAuth";
 import SignInPage from "./components/SignInPage/SignInPage";
@@ -18,6 +19,14 @@ const App = () => (
         element={
           <RequireAuth>
             <Dashboard />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/dashboard"
+        element={
+          <RequireAuth>
+            <DashboardPage />
           </RequireAuth>
         }
       />

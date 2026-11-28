@@ -39,27 +39,25 @@ describe("Landing", () => {
     expect(screen.getByRole("heading", { name: "Habit" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log In" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Log Out" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dashboard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "dashboard" })).not.toBeInTheDocument();
   });
 
-  it("shows daily and Log Out when signed in", async () => {
-    const user = userEvent.setup();
+  it("redirects signed-in users from / to /dashboard", () => {
     mockUseAuth.mockReturnValue({ isLoaded: true, isSignedIn: true });
 
     renderWithTheme(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/daily" element={<p>Daily board</p>} />
+          <Route path="/dashboard" element={<p>Dashboard page</p>} />
         </Routes>
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("heading", { name: "Welcome to Habit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Log Out" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "daily" }));
-    expect(screen.getByText("Daily board")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard page")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Welcome to Habit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Dashboard" })).not.toBeInTheDocument();
   });
 
   it("navigates to sign-in from Log In", async () => {

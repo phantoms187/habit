@@ -27,16 +27,18 @@ describe("Dashboard", () => {
   it("loads the day and can add a todo via + rotate", async () => {
     const user = userEvent.setup();
     renderWithTheme(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/daily"]}>
         <Dashboard />
       </MemoryRouter>
     );
+
+    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
 
     expect(await screen.findByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Walk")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Add Task" }));
+    await user.click(screen.getByText("Add Task"));
     await user.type(screen.getByLabelText("New todo"), "Write");
     await user.click(screen.getByRole("button", { name: "Save todo" }));
 
