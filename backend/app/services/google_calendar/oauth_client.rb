@@ -3,7 +3,7 @@ module GoogleCalendar
   #
   # Flow: connect URL → user consent → callback exchanges code for
   # refresh_token (access_type=offline, prompt=consent). See
-  # docs/design/google-calendar-sync.md.
+  # google-calendar-sync.md (repo root).
   class OauthClient
     class Error < StandardError; end
     class NotImplemented < Error; end

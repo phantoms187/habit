@@ -1,7 +1,7 @@
 module GoogleCalendar
   # Conflict policy: Google always wins when both sides edited the linked event.
   #
-  # See docs/design/google-calendar-sync.md.
+  # See google-calendar-sync.md (repo root).
   class ConflictResolver
     DECISION = :accept_google
 

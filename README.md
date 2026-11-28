@@ -51,13 +51,17 @@ API examples:
 
 ## Auth (Clerk Hobby)
 
-Sign-in uses [Clerk](https://clerk.com). Copy placeholders from `frontend/.env.example` and `backend/.env.example`, then follow the durable setup checklist in the Project store doc `docs/habit-clerk-setup.md` (create the Clerk app, paste keys into Vercel / Render / local env).
+Sign-in uses [Clerk](https://clerk.com). Copy placeholders from `frontend/.env.example` and `backend/.env.example`, then follow [`habit-clerk-setup.md`](habit-clerk-setup.md) (create the Clerk app, paste keys into Vercel / Render / local env).
 
 Without `VITE_CLERK_PUBLISHABLE_KEY`, the SPA shows a clear config error instead of crashing. Without `CLERK_ISSUER`, the API returns **503** with a config message.
 
+## Reference docs (repo root)
+
+Design and setup notes live as plain markdown at the repository root. Index: [`REFERENCE-DOCS.md`](REFERENCE-DOCS.md).
+
 ## Google Calendar sync (sketch)
 
-Design notes and thin Rails stubs for optional two-way Calendar sync (OAuth refresh token, push on schedule-item changes, pull via poll/watch, Google-wins conflicts): [`docs/design/google-calendar-sync.md`](docs/design/google-calendar-sync.md). Not production sync yet — endpoints return 501.
+Design notes and thin Rails stubs for optional two-way Calendar sync (OAuth refresh token, push on schedule-item changes, pull via poll every **5 minutes** / watch, Google-wins conflicts): [`google-calendar-sync.md`](google-calendar-sync.md). Not production sync yet — endpoints return 501. Local poll: `cd backend && bundle exec rake google_calendar:poll DRY_RUN=1`.
 
 ## Frontend
 

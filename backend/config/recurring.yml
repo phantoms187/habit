@@ -1,0 +1,27 @@
+# Solid Queue / recurring-job sketch for Habit.
+# The app does not ship Sidekiq. When Solid Queue (or another Active Job
+# adapter with recurring support) is enabled in production, register:
+#
+# google_calendar_schedule_poll:
+#   class: GoogleCalendarSchedulePollJob
+#   queue: default
+#   schedule: every <%= ENV.fetch("GOOGLE_CALENDAR_POLL_INTERVAL_MINUTES", "5") %> minutes
+#
+# Until then, use Render Cron (or host crontab) every 5 minutes:
+#   bundle exec rake google_calendar:poll
+#
+# Conflict policy when pull applies: Google always wins.
+# Design: ../google-calendar-sync.md (repo root)
+
+production:
+  google_calendar_schedule_poll:
+    class: GoogleCalendarSchedulePollJob
+    queue: default
+    # every few minutes — default 5; override with GOOGLE_CALENDAR_POLL_INTERVAL_MINUTES
+    schedule: every 5 minutes
+
+development:
+  google_calendar_schedule_poll:
+    class: GoogleCalendarSchedulePollJob
+    queue: default
+    schedule: every 5 minutes

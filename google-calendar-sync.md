@@ -163,7 +163,18 @@ Stubs: `GoogleCalendar::PushHabitEvent`, `GoogleCalendarPushJob`.
 
 ### Option A — Polling (v1 recommended)
 
-Periodic job per connected user (or on app open / “Sync now”):
+**Poll interval: every 5 minutes** (override with `GOOGLE_CALENDAR_POLL_INTERVAL_MINUTES`).
+
+This app has **no Sidekiq**. Recurring poll uses Active Job + host cron / Solid Queue recurring config:
+
+| Piece | Role |
+|---|---|
+| `GoogleCalendarSchedulePollJob` | Every N minutes: find users with a refresh_token → enqueue per-user poll (or noop / dry-run) |
+| `GoogleCalendarPollJob` | One user → `GoogleCalendar::PullChanges` |
+| `backend/config/recurring.yml` | Sketch schedule `every 5 minutes` (Solid Queue when enabled) |
+| `rake google_calendar:poll` | Local / Render Cron entry (`DRY_RUN=1` for noop path) |
+
+Periodic job per connected user (also on app open / “Sync now”):
 
 1. `events.list` with `syncToken` when present; on `410 Gone`, full sync with `timeMin` window then store new `syncToken`.
 2. For each changed event:
@@ -173,7 +184,18 @@ Periodic job per connected user (or on app open / “Sync now”):
    - If new Google event with no habit link → **optional v1**: create habit schedule item on that date (or ignore until user opts in). Default sketch: **import unknown events** into the day for `start` date so the day view stays complete.
 3. Update `last_pulled_at`, `sync_token`.
 
-Stub: `GoogleCalendar::PullChanges`, `GoogleCalendarPollJob`.
+Stubs: `GoogleCalendar::PullChanges`, `GoogleCalendarPollJob`, `GoogleCalendarSchedulePollJob`.
+
+#### Local run
+
+```bash
+cd backend
+bundle exec rake google_calendar:poll DRY_RUN=1
+# or without dry-run (still noops if no OAuth / no refresh_token rows):
+bundle exec rake google_calendar:poll
+```
+
+Without OAuth env or connected users the job returns a clear `:noop` summary (does not call Google).
 
 ### Option B — Push notifications (follow-on)
 
@@ -247,14 +269,18 @@ Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Val
 
 | Path | Role |
 |---|---|
-| `docs/design/google-calendar-sync.md` | This design |
+| `google-calendar-sync.md` (repo root) | This design |
+| `REFERENCE-DOCS.md` (repo root) | Index of all root reference docs |
 | `backend/app/services/google_calendar/*.rb` | OAuth, mapper, push, pull, conflict |
 | `backend/app/jobs/google_calendar_push_job.rb` | Outbound job stub |
-| `backend/app/jobs/google_calendar_poll_job.rb` | Inbound poll stub |
+| `backend/app/jobs/google_calendar_poll_job.rb` | Per-user inbound poll stub |
+| `backend/app/jobs/google_calendar_schedule_poll_job.rb` | Recurring every-5-min fan-out stub |
+| `backend/config/recurring.yml` | Solid Queue / cron schedule sketch |
+| `backend/lib/tasks/google_calendar.rake` | `rake google_calendar:poll` |
 | `backend/app/models/google_calendar_connection.rb` | AR model stub |
 | `backend/app/controllers/api/v1/google_calendar_controller.rb` | Route stubs → 501 |
 | `backend/db/migrate/20261128010000_create_google_calendar_sync_sketch.rb` | Schema sketch |
 | `backend/.env.example` | Google env placeholders |
 | `backend/config/routes.rb` | Google Calendar routes |
 
-Stubs intentionally raise / return not-implemented rather than calling Google.
+Stubs intentionally raise / return not-implemented (or `:noop` / `:dry_run`) rather than calling Google.

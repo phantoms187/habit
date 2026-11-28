@@ -12,7 +12,7 @@ Rails.application.routes.draw do
       resources :focus_items, only: %i[create destroy]
 
       # Google Calendar sync sketch — endpoints return 501 until implemented.
-      # Design: docs/design/google-calendar-sync.md
+      # Design: google-calendar-sync.md (repo root)
       scope :google_calendar, controller: :google_calendar do
         get :connect
         get :callback

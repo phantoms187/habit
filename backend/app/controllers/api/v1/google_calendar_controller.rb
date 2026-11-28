@@ -3,7 +3,7 @@ module Api
     # Google Calendar OAuth + sync endpoints (sketch → 501 until implemented).
     #
     # Callback and notifications intentionally skip Clerk Bearer auth; see
-    # skip_before_action and docs/design/google-calendar-sync.md.
+    # skip_before_action and google-calendar-sync.md (repo root).
     class GoogleCalendarController < ApplicationController
       skip_before_action :authenticate_clerk_user!, only: %i[callback notifications]
 
@@ -38,7 +38,7 @@ module Api
         render json: {
           error: "Not implemented",
           detail: detail,
-          design: "docs/design/google-calendar-sync.md"
+          design: "google-calendar-sync.md"
         }, status: :not_implemented
       end
     end
