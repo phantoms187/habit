@@ -40,45 +40,24 @@ describe("Landing", () => {
     expect(screen.getByRole("button", { name: "Log In" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Log Out" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "dashboard" })).not.toBeInTheDocument();
   });
 
-  it("shows daily, dashboard, and Log Out when signed in", async () => {
-    const user = userEvent.setup();
+  it("shows Log Out when signed in without daily or dashboard header buttons", () => {
     mockUseAuth.mockReturnValue({ isLoaded: true, isSignedIn: true });
 
     renderWithTheme(
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
           <Route path="/" element={<Landing />} />
-          <Route path="/daily" element={<p>Daily board</p>} />
-          <Route path="/dashboard" element={<p>Dashboard page</p>} />
         </Routes>
       </MemoryRouter>
     );
 
     expect(screen.getByRole("heading", { name: "Welcome to Habit" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log Out" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "dashboard" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "daily" }));
-    expect(screen.getByText("Daily board")).toBeInTheDocument();
-  });
-
-  it("navigates to dashboard from header button", async () => {
-    const user = userEvent.setup();
-    mockUseAuth.mockReturnValue({ isLoaded: true, isSignedIn: true });
-
-    renderWithTheme(
-      <MemoryRouter initialEntries={["/"]}>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route path="/dashboard" element={<p>Dashboard page</p>} />
-        </Routes>
-      </MemoryRouter>
-    );
-
-    await user.click(screen.getByRole("button", { name: "dashboard" }));
-    expect(screen.getByText("Dashboard page")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "dashboard" })).not.toBeInTheDocument();
   });
 
   it("navigates to sign-in from Log In", async () => {
