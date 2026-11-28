@@ -14,18 +14,18 @@ describe("Header", () => {
     expect(screen.getByRole("heading", { name: "Habit" })).toBeInTheDocument();
   });
 
-  it("navigates to the landing page when the brand is clicked", async () => {
+  it("navigates to /dashboard when the brand is clicked", async () => {
     const user = userEvent.setup();
     renderWithTheme(
       <MemoryRouter initialEntries={["/daily"]}>
         <Routes>
-          <Route path="/" element={<p>Landing page</p>} />
+          <Route path="/dashboard" element={<p>Dashboard page</p>} />
           <Route path="/daily" element={<Header />} />
         </Routes>
       </MemoryRouter>
     );
 
     await user.click(screen.getByRole("link", { name: "Habit home" }));
-    expect(await screen.findByText("Landing page")).toBeInTheDocument();
+    expect(await screen.findByText("Dashboard page")).toBeInTheDocument();
   });
 });

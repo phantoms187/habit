@@ -10,8 +10,8 @@ const SignUpPage = () => (
         routing="path"
         path="/sign-up"
         signInUrl="/sign-in"
-        forceRedirectUrl="/daily"
-        fallbackRedirectUrl="/daily"
+        forceRedirectUrl="/dashboard"
+        fallbackRedirectUrl="/dashboard"
       />
     </AuthPanel>
   </Page>
