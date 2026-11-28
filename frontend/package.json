@@ -40,5 +40,8 @@
     "jest-environment-jsdom": "^29.7.0",
     "storybook": "^7.6.17",
     "vite": "^4.5.3"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }
