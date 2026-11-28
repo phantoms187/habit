@@ -57,10 +57,12 @@ module GoogleCalendar
 
       captured = {}
       result = nil
-      with_fake_events_list(
-        { "items" => [ event ], "nextSyncToken" => "sync_abc" },
-        captured,
-        calendar_list: { "backgroundColor" => "#16a765", "colorId" => "8" }
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary", "backgroundColor" => "#16a765", "colorId" => "8" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ event ], "nextSyncToken" => "sync_abc" } ]
+        },
+        captured: captured
       ) do
         result = PullChanges.call(user: @user)
       end
@@ -68,11 +70,12 @@ module GoogleCalendar
       assert_equal :ok, result[:status]
       assert_equal 1, result[:created]
       assert_equal 0, result[:updated]
-      assert_equal "primary", captured[:calendar_id]
+      assert_equal 1, result[:calendar_count]
+      assert_equal [ "primary" ], captured[:calendar_ids]
       assert_equal "ya29.valid", captured[:access_token]
 
       @connection.reload
-      assert_equal "sync_abc", @connection.sync_token
+      assert_equal({ "primary" => "sync_abc" }, JSON.parse(@connection.sync_token))
       assert_not_nil @connection.last_pulled_at
       assert_equal "#16A765", @connection.calendar_background_color
 
@@ -95,16 +98,129 @@ module GoogleCalendar
         end_at: "2026-11-28T12:30:00-08:00"
       )
 
-      with_fake_events_list(
-        { "items" => [ event ], "nextSyncToken" => "sync_cal" },
-        {},
-        calendar_list: { "backgroundColor" => "#9fc6e8", "colorId" => "15" }
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary", "backgroundColor" => "#9fc6e8", "colorId" => "15" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ event ], "nextSyncToken" => "sync_cal" } ]
+        }
       ) do
         PullChanges.call(user: @user)
       end
 
       item = ScheduleItem.joins(:day).find_by!(days: { user_id: @user.id }, google_event_id: "evt_cal_color")
       assert_equal "#9FC6E8", item.category_color
+    end
+
+    test "pulls events from every calendarList calendar" do
+      primary_event = timed_event(
+        id: "evt_primary",
+        etag: "\"p\"",
+        summary: "Primary meeting",
+        start_at: "2026-11-28T09:00:00-08:00",
+        end_at: "2026-11-28T09:30:00-08:00"
+      )
+      work_event = timed_event(
+        id: "evt_work",
+        etag: "\"w\"",
+        summary: "Work standup",
+        start_at: "2026-11-28T10:00:00-08:00",
+        end_at: "2026-11-28T10:30:00-08:00"
+      )
+
+      captured = {}
+      result = nil
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" }, { "id" => "work@example.com" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ primary_event ], "nextSyncToken" => "sync_p" } ],
+          "work@example.com" => [ { "items" => [ work_event ], "nextSyncToken" => "sync_w" } ]
+        },
+        captured: captured
+      ) do
+        result = PullChanges.call(user: @user)
+      end
+
+      assert_equal 2, result[:created]
+      assert_equal 2, result[:calendar_count]
+      assert_equal [ "primary", "work@example.com" ], captured[:calendar_ids]
+      assert_equal(
+        { "primary" => "sync_p", "work@example.com" => "sync_w" },
+        JSON.parse(@connection.reload.sync_token)
+      )
+
+      day = @user.days.find_by!(date: Date.new(2026, 11, 28))
+      assert day.schedule_items.exists?(google_event_id: "evt_primary")
+      assert day.schedule_items.exists?(google_event_id: "evt_work")
+    end
+
+    test "imports all-day Google events as full-day schedule items" do
+      event = {
+        "id" => "evt_holiday",
+        "etag" => "\"h1\"",
+        "status" => "confirmed",
+        "summary" => "Thanksgiving",
+        "start" => { "date" => "2026-11-26" },
+        "end" => { "date" => "2026-11-27" }
+      }
+
+      result = nil
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ event ], "nextSyncToken" => "sync_ad" } ]
+        }
+      ) do
+        result = PullChanges.call(user: @user)
+      end
+
+      assert_equal 1, result[:created]
+      day = @user.days.find_by!(date: Date.new(2026, 11, 26))
+      item = day.schedule_items.find_by!(google_event_id: "evt_holiday")
+      assert_equal "Thanksgiving", item.title
+      assert_equal "00:01", item.starts_at
+      assert_equal "23:58", item.ends_at
+      assert_equal "00:00", day.wake_at
+      assert_equal "23:59", day.bed_at
+    end
+
+    test "full sync omits timeMin and timeMax for unbounded window" do
+      captured_path = nil
+      fake_response = Object.new
+      fake_response.define_singleton_method(:code) { "200" }
+      fake_response.define_singleton_method(:body) do
+        JSON.generate("items" => [], "nextSyncToken" => "sync_wide")
+      end
+
+      original_start = Net::HTTP.method(:start)
+      Net::HTTP.define_singleton_method(:start) do |*_args, **_kwargs, &block|
+        http = Object.new
+        http.define_singleton_method(:request) do |request|
+          captured_path = request.path
+          fake_response
+        end
+        block.call(http)
+      end
+
+      begin
+        service = PullChanges.new(user: @user)
+        body = service.send(
+          :request_events_page,
+          calendar_id: "primary",
+          access_token: "ya29.valid",
+          sync_token: nil,
+          page_token: nil
+        )
+        assert_equal [], body["items"]
+        query = captured_path.to_s.split("?", 2)[1].to_s
+        params = URI.decode_www_form(query).to_h
+        assert_equal "250", params["maxResults"]
+        assert_equal "true", params["singleEvents"]
+        assert_equal "true", params["showDeleted"]
+        refute params.key?("timeMin")
+        refute params.key?("timeMax")
+      ensure
+        Net::HTTP.define_singleton_method(:start, original_start)
+      end
     end
 
     test "paginates until nextPageToken is exhausted" do
@@ -133,16 +249,20 @@ module GoogleCalendar
         "nextSyncToken" => "sync_pages"
       }
 
-      captured = { calls: [] }
+      captured = {}
       result = nil
-      with_fake_events_list([ page1, page2 ], captured) do
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: { "primary" => [ page1, page2 ] },
+        captured: captured
+      ) do
         result = PullChanges.call(user: @user)
       end
 
       assert_equal 2, result[:created]
-      assert_equal 2, captured[:calls].size
-      assert_nil captured[:calls][0][:page_token]
-      assert_equal "page_2", captured[:calls][1][:page_token]
+      assert_equal 2, captured[:event_calls].size
+      assert_nil captured[:event_calls][0][:page_token]
+      assert_equal "page_2", captured[:event_calls][1][:page_token]
 
       day = @user.days.find_by!(date: Date.new(2026, 11, 28))
       assert day.schedule_items.exists?(google_event_id: "evt_p1")
@@ -171,7 +291,12 @@ module GoogleCalendar
       )
 
       result = nil
-      with_fake_events_list({ "items" => [ event ], "nextSyncToken" => "sync_c" }) do
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ event ], "nextSyncToken" => "sync_c" } ]
+        }
+      ) do
         result = PullChanges.call(user: @user)
       end
       assert_equal 1, result[:updated]
@@ -202,7 +327,12 @@ module GoogleCalendar
       }
 
       result = nil
-      with_fake_events_list({ "items" => [ cancelled ], "nextSyncToken" => "sync_d" }) do
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ cancelled ], "nextSyncToken" => "sync_d" } ]
+        }
+      ) do
         result = PullChanges.call(user: @user)
       end
       assert_equal 1, result[:deleted]
@@ -219,7 +349,12 @@ module GoogleCalendar
         end_at: "2026-11-29T08:45:00-08:00"
       )
 
-      with_fake_events_list({ "items" => [ event ], "nextSyncToken" => "sync_job" }) do
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ event ], "nextSyncToken" => "sync_job" } ]
+        }
+      ) do
         GoogleCalendarPollJob.perform_now(@user.id)
       end
 
@@ -229,7 +364,7 @@ module GoogleCalendar
     end
 
     test "expired syncToken triggers full sync retry" do
-      @connection.update!(sync_token: "stale_token")
+      @connection.update!(sync_token: JSON.generate("primary" => "stale_token"))
 
       gone = PullChanges::ApiError.new("Google Calendar error: Sync token is no longer valid (410)")
       full = {
@@ -245,17 +380,47 @@ module GoogleCalendar
         "nextSyncToken" => "fresh_token"
       }
 
-      captured = { calls: [] }
+      captured = {}
       result = nil
-      with_fake_events_list([ gone, full ], captured) do
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: { "primary" => [ gone, full ] },
+        captured: captured
+      ) do
         result = PullChanges.call(user: @user)
       end
 
       assert_equal 1, result[:created]
-      assert_equal 2, captured[:calls].size
-      assert_equal "stale_token", captured[:calls][0][:sync_token]
-      assert_nil captured[:calls][1][:sync_token]
-      assert_equal "fresh_token", @connection.reload.sync_token
+      assert_equal 2, captured[:event_calls].size
+      assert_equal "stale_token", captured[:event_calls][0][:sync_token]
+      assert_nil captured[:event_calls][1][:sync_token]
+      assert_equal({ "primary" => "fresh_token" }, JSON.parse(@connection.reload.sync_token))
+    end
+
+    test "legacy plain sync_token is treated as primary calendar token" do
+      @connection.update!(sync_token: "legacy_plain_token")
+
+      event = timed_event(
+        id: "evt_legacy",
+        etag: "\"l1\"",
+        summary: "Legacy",
+        start_at: "2026-11-28T08:00:00-08:00",
+        end_at: "2026-11-28T08:30:00-08:00"
+      )
+
+      captured = {}
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ event ], "nextSyncToken" => "sync_new" } ]
+        },
+        captured: captured
+      ) do
+        PullChanges.call(user: @user)
+      end
+
+      assert_equal "legacy_plain_token", captured[:event_calls][0][:sync_token]
+      assert_equal({ "primary" => "sync_new" }, JSON.parse(@connection.reload.sync_token))
     end
 
     private
@@ -273,44 +438,65 @@ module GoogleCalendar
       event
     end
 
-    def with_fake_events_list(pages, captured = {}, calendar_list: { "backgroundColor" => "#16a765" })
-      pages = pages.is_a?(Array) ? pages : [ pages ]
-      index = 0
-      captured[:calls] ||= []
+    def with_fake_google_apis(calendar_list:, events_by_calendar:, captured: {})
+      calendar_pages =
+        if calendar_list.is_a?(Hash) && calendar_list.key?("items")
+          [ calendar_list ]
+        else
+          [ { "items" => calendar_list } ]
+        end
+      calendar_index = 0
+      event_indexes = Hash.new(0)
+      captured[:calendar_ids] ||= []
+      captured[:event_calls] ||= []
 
       PullChanges.class_eval do
+        alias_method :__original_request_calendar_list_page, :request_calendar_list_page
         alias_method :__original_request_events_page, :request_events_page
-        alias_method :__original_fetch_calendar_list_entry, :fetch_calendar_list_entry
-        define_method(:request_events_page) do |calendar_id:, access_token:, sync_token:, page_token:|
-          captured[:calendar_id] = calendar_id
-          captured[:access_token] = access_token
-          captured[:calls] << { sync_token: sync_token, page_token: page_token }
 
-          page = pages[index]
-          index += 1
-          raise page if page.is_a?(Exception)
-          raise "unexpected events.list call ##{index}" if page.nil?
+        define_method(:request_calendar_list_page) do |access_token:, page_token:|
+          captured[:access_token] = access_token
+          page = calendar_pages[calendar_index]
+          calendar_index += 1
+          raise "unexpected calendarList call ##{calendar_index}" if page.nil?
 
           page
         end
-        define_method(:fetch_calendar_list_entry) do |calendar_id:, access_token:|
-          captured[:calendar_list_id] = calendar_id
-          calendar_list
+
+        define_method(:request_events_page) do |calendar_id:, access_token:, sync_token:, page_token:|
+          captured[:access_token] = access_token
+          captured[:calendar_ids] << calendar_id unless captured[:calendar_ids].include?(calendar_id)
+          captured[:event_calls] << {
+            calendar_id: calendar_id,
+            sync_token: sync_token,
+            page_token: page_token
+          }
+
+          pages = events_by_calendar.fetch(calendar_id) do
+            raise "unexpected events.list for calendar #{calendar_id}"
+          end
+          idx = event_indexes[calendar_id]
+          page = pages[idx]
+          event_indexes[calendar_id] = idx + 1
+          raise page if page.is_a?(Exception)
+          raise "unexpected events.list call ##{idx + 1} for #{calendar_id}" if page.nil?
+
+          page
         end
       end
 
       yield
     ensure
       PullChanges.class_eval do
+        if method_defined?(:__original_request_calendar_list_page) ||
+           private_method_defined?(:__original_request_calendar_list_page)
+          alias_method :request_calendar_list_page, :__original_request_calendar_list_page
+          remove_method :__original_request_calendar_list_page
+        end
         if method_defined?(:__original_request_events_page) ||
            private_method_defined?(:__original_request_events_page)
           alias_method :request_events_page, :__original_request_events_page
           remove_method :__original_request_events_page
-        end
-        if method_defined?(:__original_fetch_calendar_list_entry) ||
-           private_method_defined?(:__original_fetch_calendar_list_entry)
-          alias_method :fetch_calendar_list_entry, :__original_fetch_calendar_list_entry
-          remove_method :__original_fetch_calendar_list_entry
         end
       end
     end

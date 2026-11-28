@@ -15,6 +15,10 @@ module GoogleCalendar
 
     DEFAULT_DURATION_MINUTES = 30
     TIME_FORMAT = "%H:%M"
+    # Strictly inside a 00:00–23:59 day window (ScheduleItem requires start > wake
+    # and end <= bed on the wake→bed continuum).
+    ALL_DAY_STARTS_AT = "00:01"
+    ALL_DAY_ENDS_AT = "23:58"
 
     class << self
       def default_time_zone
@@ -74,7 +78,8 @@ module GoogleCalendar
       #   :category (optional), :category_color (optional classic hex),
       #   :google_event_id, :google_etag
       #
-      # Skips all-day events (v1 timed only) — raises UnmappableEvent.
+      # Timed events use start/end dateTime. All-day events (start.date) map to a
+      # near-full calendar day on the start date: 00:01–23:58.
       #
       # calendar_background: CalendarListEntry backgroundColor (preferred over
       # calendar colorId) used when the event has no colorId.
@@ -86,8 +91,14 @@ module GoogleCalendar
 
         start_raw = google_event["start"] || {}
         end_raw = google_event["end"] || {}
-        if start_raw["date"].present? && start_raw["dateTime"].blank?
-          raise UnmappableEvent, "all-day events are not synced in v1"
+
+        if all_day_event?(start_raw)
+          return all_day_attributes(
+            google_event,
+            start_raw,
+            calendar_background: calendar_background,
+            access_token: access_token
+          )
         end
 
         start_time = parse_google_time(start_raw["dateTime"])
@@ -100,6 +111,43 @@ module GoogleCalendar
         ends_at = format_hhmm(end_time)
         ends_at = nil if ends_at == starts_at
 
+        build_attrs(
+          google_event,
+          date: start_time.to_date,
+          starts_at: starts_at,
+          ends_at: ends_at,
+          calendar_background: calendar_background,
+          access_token: access_token
+        )
+      end
+
+      def habit_item_id_from_event(google_event)
+        google_event.dig("extendedProperties", "private", "habit_schedule_item_id")
+      end
+
+      private
+
+      def all_day_event?(start_raw)
+        start_raw["date"].present? && start_raw["dateTime"].blank?
+      end
+
+      # Google all-day: start.date inclusive, end.date exclusive.
+      # Habit is day-scoped with HH:MM — map onto the start date as a full day.
+      def all_day_attributes(google_event, start_raw, calendar_background: nil, access_token: nil)
+        date = parse_google_date(start_raw["date"])
+        raise UnmappableEvent, "missing or invalid start.date" if date.nil?
+
+        build_attrs(
+          google_event,
+          date: date,
+          starts_at: ALL_DAY_STARTS_AT,
+          ends_at: ALL_DAY_ENDS_AT,
+          calendar_background: calendar_background,
+          access_token: access_token
+        )
+      end
+
+      def build_attrs(google_event, date:, starts_at:, ends_at:, calendar_background: nil, access_token: nil)
         title = google_event["summary"].presence || "(No title)"
         category = google_event.dig("extendedProperties", "private", "habit_category").presence
         category_color = Colors.resolve_event_background(
@@ -109,7 +157,7 @@ module GoogleCalendar
         )
 
         attrs = {
-          date: start_time.to_date,
+          date: date,
           title: title,
           starts_at: starts_at,
           ends_at: ends_at,
@@ -121,11 +169,13 @@ module GoogleCalendar
         attrs
       end
 
-      def habit_item_id_from_event(google_event)
-        google_event.dig("extendedProperties", "private", "habit_schedule_item_id")
-      end
+      def parse_google_date(value)
+        return nil if value.blank?
 
-      private
+        Date.iso8601(value.to_s)
+      rescue ArgumentError, TypeError
+        nil
+      end
 
       def wall_clock_time(date, hhmm)
         return nil if date.blank? || hhmm.blank?

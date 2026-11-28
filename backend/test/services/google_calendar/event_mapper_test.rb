@@ -56,18 +56,24 @@ module GoogleCalendar
       assert_equal "#16A765", attrs[:category_color]
     end
 
-    test "to_habit_attributes rejects all-day events" do
+    test "to_habit_attributes maps all-day events to full day on start date" do
       event = {
         "id" => "all_day",
+        "etag" => "\"ad1\"",
         "status" => "confirmed",
         "summary" => "Holiday",
         "start" => { "date" => "2026-11-28" },
         "end" => { "date" => "2026-11-29" }
       }
 
-      assert_raises(EventMapper::UnmappableEvent) do
-        EventMapper.to_habit_attributes(event)
-      end
+      attrs = EventMapper.to_habit_attributes(event)
+
+      assert_equal Date.new(2026, 11, 28), attrs[:date]
+      assert_equal "Holiday", attrs[:title]
+      assert_equal "00:01", attrs[:starts_at]
+      assert_equal "23:58", attrs[:ends_at]
+      assert_equal "all_day", attrs[:google_event_id]
+      assert_equal "\"ad1\"", attrs[:google_etag]
     end
 
     test "to_habit_attributes defaults missing end to 30 minutes" do
