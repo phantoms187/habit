@@ -56,12 +56,20 @@ const renderAppShell = (initialPath = "/dashboard") =>
             </SidebarLayout>
           }
         />
+        <Route
+          path="/monthly-schedule"
+          element={
+            <SidebarLayout>
+              <p>Monthly schedule content</p>
+            </SidebarLayout>
+          }
+        />
       </Routes>
     </MemoryRouter>
   );
 
 describe("SidebarLayout", () => {
-  it("nests schedule under daily and weekly, and keeps links across route swaps", async () => {
+  it("nests schedule under daily, weekly, and monthly, and keeps links across route swaps", async () => {
     const user = userEvent.setup();
 
     renderAppShell();
@@ -69,6 +77,7 @@ describe("SidebarLayout", () => {
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Daily section" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Weekly section" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Monthly section" })).toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation", { name: "Daily section" })).getByRole("button", {
         name: "schedule"
@@ -76,6 +85,11 @@ describe("SidebarLayout", () => {
     ).toBeInTheDocument();
     expect(
       within(screen.getByRole("navigation", { name: "Weekly section" })).getByRole("button", {
+        name: "schedule"
+      })
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("navigation", { name: "Monthly section" })).getByRole("button", {
         name: "schedule"
       })
     ).toBeInTheDocument();
@@ -100,6 +114,13 @@ describe("SidebarLayout", () => {
 
     await user.click(screen.getByRole("button", { name: "monthly" }));
     expect(screen.getByText("Monthly content")).toBeInTheDocument();
+
+    await user.click(
+      within(screen.getByRole("navigation", { name: "Monthly section" })).getByRole("button", {
+        name: "schedule"
+      })
+    );
+    expect(screen.getByText("Monthly schedule content")).toBeInTheDocument();
   });
 
   it("toggles the mobile nav drawer from the hamburger control", async () => {

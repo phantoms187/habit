@@ -51,6 +51,7 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
   const onWeekly = pathname === "/weekly";
   const onWeeklySchedule = pathname === "/weekly-schedule";
   const onMonthly = pathname === "/monthly";
+  const onMonthlySchedule = pathname === "/monthly-schedule";
 
   useEffect(() => {
     setNavOpen(false);
@@ -128,9 +129,25 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
               </SidebarButton>
             </SidebarSubnav>
           </NavGroup>
-          <SidebarButton type="button" $active={onMonthly} onClick={() => go("/monthly")}>
-            monthly
-          </SidebarButton>
+          <NavGroup>
+            <SidebarButton
+              type="button"
+              $active={onMonthly || onMonthlySchedule}
+              onClick={() => go("/monthly")}
+            >
+              monthly
+            </SidebarButton>
+            <SidebarSubnav role="navigation" aria-label="Monthly section">
+              <SidebarButton
+                type="button"
+                $nested
+                $active={onMonthlySchedule}
+                onClick={() => go("/monthly-schedule")}
+              >
+                schedule
+              </SidebarButton>
+            </SidebarSubnav>
+          </NavGroup>
         </Sidebar>
         <Pane>{children}</Pane>
       </PageBody>

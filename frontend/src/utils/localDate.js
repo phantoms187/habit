@@ -104,3 +104,61 @@ export const formatWeekRangeLabel = (isoDate) => {
   const { week, year, start, end } = weekRangeLabelParts(isoDate);
   return `Week ${week}: ${start.weekday}, ${start.month} ${start.day}${start.suffix} - ${end.weekday}, ${end.month} ${end.day}${end.suffix}, ${year}`;
 };
+
+/** First day of the local calendar month containing isoDate. */
+export const startOfMonth = (isoDate) => {
+  const date = parseLocalIsoDate(isoDate);
+  return localIsoDate(new Date(date.getFullYear(), date.getMonth(), 1));
+};
+
+/** Last day of the local calendar month containing isoDate. */
+export const endOfMonth = (isoDate) => {
+  const date = parseLocalIsoDate(isoDate);
+  return localIsoDate(new Date(date.getFullYear(), date.getMonth() + 1, 0));
+};
+
+/** Shift by whole months from the 1st of isoDate's month. */
+export const shiftMonth = (isoDate, months) => {
+  const date = parseLocalIsoDate(startOfMonth(isoDate));
+  date.setMonth(date.getMonth() + months);
+  return localIsoDate(date);
+};
+
+/**
+ * Sun–Sat calendar grid covering the month of isoDate (leading/trailing
+ * days from adjacent months so every week is complete).
+ */
+export const daysOfMonthGrid = (isoDate) => {
+  const gridStart = startOfWeekSunday(startOfMonth(isoDate));
+  const gridEnd = endOfWeekSaturday(endOfMonth(isoDate));
+  const days = [];
+  let cursor = gridStart;
+  while (cursor <= gridEnd) {
+    days.push(cursor);
+    cursor = shiftLocalIsoDate(cursor, 1);
+  }
+  return days;
+};
+
+/** YYYY-MM-DD dates that fall inside the month of isoDate (no padding). */
+export const daysOfMonth = (isoDate) => {
+  const start = startOfMonth(isoDate);
+  const end = endOfMonth(isoDate);
+  const days = [];
+  let cursor = start;
+  while (cursor <= end) {
+    days.push(cursor);
+    cursor = shiftLocalIsoDate(cursor, 1);
+  }
+  return days;
+};
+
+/** e.g. "November 2026" (en-US, matching week-range labels). */
+export const formatMonthLabel = (isoDate) =>
+  parseLocalIsoDate(startOfMonth(isoDate)).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric"
+  });
+
+/** True when isoDate falls in the same local calendar month as monthIso. */
+export const isSameMonth = (isoDate, monthIso) => startOfMonth(isoDate) === startOfMonth(monthIso);
