@@ -16,6 +16,8 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
   const { pathname } = useLocation();
   const onDaily = pathname === "/daily";
   const onSchedule = pathname === "/schedule";
+  const onWeekly = pathname === "/weekly";
+  const onMonthly = pathname === "/monthly";
 
   return (
     <Shell>
@@ -41,6 +43,12 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
               </SidebarButton>
             </SidebarSubnav>
           </NavGroup>
+          <SidebarButton type="button" $active={onWeekly} onClick={() => navigate("/weekly")}>
+            weekly
+          </SidebarButton>
+          <SidebarButton type="button" $active={onMonthly} onClick={() => navigate("/monthly")}>
+            monthly
+          </SidebarButton>
         </Sidebar>
         <Pane>{children}</Pane>
       </PageBody>
