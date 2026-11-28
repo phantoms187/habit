@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { forestOrVanilla } from "./chromeSets";
 
 const colorBorder = (hex) => `color-mix(in srgb, ${hex} 55%, transparent)`;
@@ -288,16 +288,8 @@ export const BoundsPrompt = styled.p`
   font-style: italic;
 `;
 
-/** Day-calendar block; overlaps split into side-by-side columns that stretch full slot. */
-export const Entry = styled.div`
-  position: absolute;
-  left: ${({ $left }) => $left};
-  right: ${({ $right }) => $right};
-  width: auto;
-  top: ${({ $top }) => $top};
-  height: ${({ $height }) => $height};
-  min-height: ${({ $height }) => $height};
-  z-index: ${({ $open, $col }) => ($open ? 40 : 8 + ($col || 0))};
+/** Shared visual chrome for schedule bubbles (day grid + week agenda). */
+export const scheduleEntrySurfaceCss = css`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -307,7 +299,6 @@ export const Entry = styled.div`
   gap: ${({ $compact }) => ($compact ? "0.1rem" : "0.28rem")};
   margin: 0;
   padding: ${({ $compact }) => ($compact ? "0.18rem 0.3rem" : "0.4rem 0.55rem")};
-  overflow: hidden;
   border: 1px solid
     ${({ $category, $color, theme }) =>
       $category
@@ -329,6 +320,28 @@ export const Entry = styled.div`
     const deep = categoryDeepFill($category, $color);
     return `linear-gradient(180deg, ${fill} 0%, ${deep} 100%)`;
   }};
+`;
+
+/** Flow/stack card — same look as day-grid Entry without absolute positioning. */
+export const ScheduleEntryCard = styled.div`
+  ${scheduleEntrySurfaceCss}
+  position: relative;
+  width: 100%;
+  overflow: ${({ $open }) => ($open ? "visible" : "hidden")};
+`;
+
+/** Day-calendar block; overlaps split into side-by-side columns that stretch full slot. */
+export const Entry = styled.div`
+  ${scheduleEntrySurfaceCss}
+  position: absolute;
+  left: ${({ $left }) => $left};
+  right: ${({ $right }) => $right};
+  width: auto;
+  top: ${({ $top }) => $top};
+  height: ${({ $height }) => $height};
+  min-height: ${({ $height }) => $height};
+  z-index: ${({ $open, $col }) => ($open ? 40 : 8 + ($col || 0))};
+  overflow: hidden;
 `;
 
 /** Title + icon actions stay on one row so edit/delete never fall off a narrow col. */
