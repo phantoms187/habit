@@ -1,13 +1,20 @@
 import {
+  daysOfMonth,
+  daysOfMonthGrid,
   daysOfWeekSunday,
+  endOfMonth,
   endOfWeekSaturday,
   formatLocalIsoDate,
+  formatMonthLabel,
   formatWeekRangeLabel,
   isoWeekNumber,
+  isSameMonth,
   localIsoDate,
   parseLocalIsoDate,
   shiftLocalIsoDate,
+  shiftMonth,
   shiftWeekSunday,
+  startOfMonth,
   startOfWeekSunday
 } from "./localDate";
 
@@ -16,7 +23,10 @@ describe("localDate", () => {
     // Constructed as local Nov 27 11:30pm — stays 2026-11-27 even when UTC has rolled over.
     const lateLocal = new Date(2026, 10, 27, 23, 30, 0);
     expect(localIsoDate(lateLocal)).toBe("2026-11-27");
-    expect(localIsoDate(lateLocal)).not.toBe(lateLocal.toISOString().slice(0, 10));
+    // In non-UTC zones toISOString can roll the calendar day; equal under UTC.
+    if (lateLocal.getTimezoneOffset() !== 0) {
+      expect(localIsoDate(lateLocal)).not.toBe(lateLocal.toISOString().slice(0, 10));
+    }
   });
 
   it("matches browser local getters for 'now'", () => {
@@ -73,5 +83,26 @@ describe("localDate", () => {
     expect(formatWeekRangeLabel("2026-11-29")).toBe(
       "Week 49: Sun, Nov 29th - Sat, Dec 5th, 2026"
     );
+  });
+
+  it("anchors month bounds, grid padding, and month labels", () => {
+    expect(startOfMonth("2026-11-27")).toBe("2026-11-01");
+    expect(endOfMonth("2026-11-27")).toBe("2026-11-30");
+    expect(shiftMonth("2026-11-01", 1)).toBe("2026-12-01");
+    expect(shiftMonth("2026-11-01", -1)).toBe("2026-10-01");
+    expect(shiftMonth("2026-01-01", -1)).toBe("2025-12-01");
+    expect(formatMonthLabel("2026-11-15")).toBe("November 2026");
+    expect(isSameMonth("2026-11-01", "2026-11-30")).toBe(true);
+    expect(isSameMonth("2026-11-01", "2026-12-01")).toBe(false);
+    expect(daysOfMonth("2026-11-01")).toHaveLength(30);
+    expect(daysOfMonth("2026-11-01")[0]).toBe("2026-11-01");
+    expect(daysOfMonth("2026-11-01").at(-1)).toBe("2026-11-30");
+    // Nov 2026 starts on Sunday — grid is exactly 5 weeks (35 days).
+    expect(daysOfMonthGrid("2026-11-01")).toHaveLength(35);
+    expect(daysOfMonthGrid("2026-11-01")[0]).toBe("2026-11-01");
+    expect(daysOfMonthGrid("2026-11-01").at(-1)).toBe("2026-12-05");
+    // Feb 2026 starts on Sunday and ends Sat — no padding either side of weeks.
+    expect(daysOfMonthGrid("2026-02-01")[0]).toBe("2026-02-01");
+    expect(daysOfMonthGrid("2026-02-01").at(-1)).toBe("2026-02-28");
   });
 });
