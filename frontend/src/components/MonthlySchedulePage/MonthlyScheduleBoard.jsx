@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DayAgendaEntry from "../DayAgenda/DayAgendaEntry";
 import {
   deleteScheduleItem,
@@ -38,12 +39,17 @@ const sortByStart = (items) =>
   [...items].sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
 
 const MonthlyScheduleBoard = ({ monthStart }) => {
+  const navigate = useNavigate();
   const today = localIsoDate();
   const gridDates = useMemo(() => daysOfMonthGrid(monthStart), [monthStart]);
 
   const [daysByDate, setDaysByDate] = useState(() => ({}));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const openDaySchedule = (date) => {
+    navigate(`/schedule/daily?date=${date}`);
+  };
 
   const loadMonth = useCallback(async (anchor) => {
     setLoading(true);
@@ -116,8 +122,21 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
                 <DayCell
                   key={date}
                   role="gridcell"
-                  aria-label={date}
+                  aria-label={inMonth ? `Open schedule for ${date}` : date}
                   $outside={!inMonth}
+                  $clickable={inMonth}
+                  tabIndex={inMonth ? 0 : undefined}
+                  onClick={inMonth ? () => openDaySchedule(date) : undefined}
+                  onKeyDown={
+                    inMonth
+                      ? (event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            openDaySchedule(date);
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
                   {inMonth ? (
@@ -129,6 +148,7 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
                           <DayAgendaEntry
                             key={item.id}
                             item={item}
+                            expandOnClick={false}
                             onDelete={(entry) => run(() => deleteScheduleItem(entry.id))}
                           />
                         ))}
