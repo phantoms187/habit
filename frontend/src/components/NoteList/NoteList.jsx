@@ -21,17 +21,9 @@ import {
 const emptyForm = { title: "", body: "" };
 
 const NoteList = ({ notes, onAdd, onDelete }) => {
-  const [adding, setAdding] = useState(() => notes.length === 0);
+  const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const titleRef = useRef(null);
-  const prevCount = useRef(notes.length);
-
-  useEffect(() => {
-    const count = notes.length;
-    if (count === 0 && prevCount.current > 0) setAdding(true);
-    if (count > 0 && prevCount.current === 0) setAdding(false);
-    prevCount.current = count;
-  }, [notes.length]);
 
   useEffect(() => {
     if (adding) titleRef.current?.focus();

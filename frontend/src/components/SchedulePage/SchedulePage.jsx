@@ -140,6 +140,7 @@ const SchedulePage = () => {
       <SchedulePane>
         {activeView === "daily" ? (
           <ScheduleList
+            key={date}
             items={day.schedule_items || []}
             wakeAt={day.wake_at || ""}
             bedAt={day.bed_at || ""}
