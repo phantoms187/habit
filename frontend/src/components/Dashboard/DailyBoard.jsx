@@ -18,6 +18,8 @@ import {
   CardRow,
   ExcitementSlot,
   ExerciseSlot,
+  LoadingOverlay,
+  LoadingSpinner,
   NotesSlot,
   PrioritiesSlot,
   Status,
@@ -34,19 +36,20 @@ const emptyDay = {
 
 const DailyBoard = ({ date }) => {
   const [day, setDay] = useState(emptyDay);
-  const [status, setStatus] = useState("Loading your day...");
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const loadDay = useCallback(async (nextDate) => {
-    setStatus("Loading your day...");
+    setLoading(true);
     setError("");
     try {
       const payload = await fetchDay(nextDate);
       setDay({ ...emptyDay, ...payload });
-      setStatus("");
     } catch (loadError) {
       setDay(emptyDay);
       setError(loadError.message);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -70,7 +73,11 @@ const DailyBoard = ({ date }) => {
 
   return (
     <>
-      {status ? <Status>{status}</Status> : null}
+      {loading ? (
+        <LoadingOverlay role="status" aria-live="polite" aria-label="Loading">
+          <LoadingSpinner aria-hidden="true" />
+        </LoadingOverlay>
+      ) : null}
       {error ? <Status $error>{error}</Status> : null}
       <Board>
         <CardRow>

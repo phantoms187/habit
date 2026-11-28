@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 /** Two card rows, then notes full width (≥24px gaps). */
 export const Board = styled.div`
@@ -53,4 +53,30 @@ export const NotesSlot = styled.div`
 export const Status = styled.p`
   margin: 0;
   color: ${({ theme, $error }) => ($error ? theme.colors.danger : theme.colors.muted)};
+`;
+
+const spin = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
+`;
+
+/** Fixed overlay — no document flow, no layout shift. */
+export const LoadingOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: ${({ theme }) => theme.colors.overlay};
+`;
+
+export const LoadingSpinner = styled.div`
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  border: 3px solid ${({ theme }) => theme.colors.parchment};
+  border-top-color: ${({ theme }) => theme.colors.forest};
+  animation: ${spin} 0.7s linear infinite;
 `;
