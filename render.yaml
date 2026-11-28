@@ -28,3 +28,29 @@ services:
           property: connectionString
       - key: RAILS_MASTER_KEY
         sync: false
+      # Shared with Vercel Cron forwarder → POST /api/v1/google_calendar/cron_pull
+      - key: CRON_SECRET
+        sync: false
+
+  # Real scheduler for Google Calendar pull (every 15 min).
+  # Vercel Cron only hits the SPA project and (on Hobby) is often limited to daily;
+  # this cron curls the Rails web service. Requires a paid Render plan for Cron Jobs —
+  # skip deploying this service on free tier; set CRON_SECRET on `habit` either way.
+  - type: cron
+    name: habit-google-calendar-poll
+    runtime: node
+    plan: starter
+    region: oregon
+    branch: main
+    schedule: "*/15 * * * *"
+    buildCommand: "true"
+    startCommand: >-
+      node -e "const u=process.env.HABIT_API_BASE.replace(/\/$/,'')+'/api/v1/google_calendar/cron_pull';
+      fetch(u,{method:'POST',headers:{Authorization:'Bearer '+process.env.CRON_SECRET,Accept:'application/json'}})
+      .then(async r=>{const t=await r.text();console.log(r.status,t);if(!r.ok)process.exit(1)})
+      .catch(e=>{console.error(e);process.exit(1)})"
+    envVars:
+      - key: CRON_SECRET
+        sync: false
+      - key: HABIT_API_BASE
+        value: https://habit-00to.onrender.com

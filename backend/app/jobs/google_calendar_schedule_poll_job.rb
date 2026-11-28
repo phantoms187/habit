@@ -20,7 +20,8 @@ class GoogleCalendarSchedulePollJob < ApplicationJob
   end
 
   # dry_run: true → never call Google; report noop/dry-run paths clearly.
-  def perform(dry_run: false)
+  # async: false → PollJob.perform_now per user (HTTP cron / no durable worker).
+  def perform(dry_run: false, async: true)
     interval = self.class.interval_minutes
     oauth_configured = GoogleCalendar::OauthClient.configured?
 
@@ -35,6 +36,7 @@ class GoogleCalendarSchedulePollJob < ApplicationJob
         interval_minutes: interval,
         oauth_configured: oauth_configured,
         dry_run: dry_run,
+        async: async,
         enqueued: []
       )
     end
@@ -48,6 +50,7 @@ class GoogleCalendarSchedulePollJob < ApplicationJob
         interval_minutes: interval,
         oauth_configured: oauth_configured,
         dry_run: true,
+        async: async,
         connected_user_ids: user_ids,
         enqueued: []
       )
@@ -61,22 +64,41 @@ class GoogleCalendarSchedulePollJob < ApplicationJob
         interval_minutes: interval,
         oauth_configured: false,
         dry_run: false,
+        async: async,
         connected_user_ids: user_ids,
         enqueued: []
       )
     end
 
-    user_ids.each { |id| GoogleCalendarPollJob.perform_later(id) }
+    if async
+      user_ids.each { |id| GoogleCalendarPollJob.perform_later(id) }
+
+      return summary(
+        status: :enqueued,
+        reason: "ok",
+        detail: "Enqueued per-user GoogleCalendarPollJob (pull applies Google-wins conflicts).",
+        interval_minutes: interval,
+        oauth_configured: true,
+        dry_run: false,
+        async: true,
+        connected_user_ids: user_ids,
+        enqueued: user_ids
+      )
+    end
+
+    results = user_ids.map { |id| { user_id: id, result: GoogleCalendarPollJob.perform_now(id) } }
 
     summary(
-      status: :enqueued,
+      status: :completed,
       reason: "ok",
-      detail: "Enqueued per-user GoogleCalendarPollJob (pull applies Google-wins conflicts).",
+      detail: "Ran GoogleCalendarPollJob.perform_now for connected users (cron / no worker).",
       interval_minutes: interval,
       oauth_configured: true,
       dry_run: false,
+      async: false,
       connected_user_ids: user_ids,
-      enqueued: user_ids
+      enqueued: user_ids,
+      results: results
     )
   end
 

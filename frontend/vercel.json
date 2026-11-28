@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/cron/google-calendar-pull",
+      "schedule": "0 * * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!__clerk(?:/|$)|api/).*)",

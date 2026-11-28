@@ -8,7 +8,8 @@ module Api
     # (also usable for local Dave token setup via signed state).
     # See google-calendar-sync.md (repo root).
     class GoogleCalendarController < ApplicationController
-      skip_before_action :authenticate_clerk_user!, only: %i[callback notifications]
+      skip_before_action :authenticate_clerk_user!, only: %i[callback notifications cron_pull]
+      before_action :authenticate_cron_secret!, only: :cron_pull
 
       # Optional silent bootstrap after Google sign-in (signed state → user).
       # Not a user-facing "Connect" entry point.
@@ -55,7 +56,59 @@ module Api
         not_implemented!("Verify channel token and enqueue GoogleCalendarPollJob")
       end
 
+      # Cron / scheduler entry (Vercel Cron forwarder or Render Cron curl).
+      # Same intent as rake google_calendar:poll (all connected users) or
+      # rake google_calendar:pull USER_ID=… when user_id is provided.
+      # Auth: Authorization: Bearer <CRON_SECRET> or X-Cron-Secret header.
+      def cron_pull
+        dry_run = ActiveModel::Type::Boolean.new.cast(params[:dry_run])
+
+        if (user_id = params[:user_id].presence)
+          result = dry_run ? { status: :dry_run, user_id: user_id.to_i } : GoogleCalendarPollJob.perform_now(user_id)
+          return render json: {
+            ok: true,
+            mode: "pull",
+            user_id: user_id.to_i,
+            dry_run: dry_run,
+            result: result
+          }
+        end
+
+        result = GoogleCalendarSchedulePollJob.perform_now(dry_run: dry_run, async: false)
+        render json: {
+          ok: true,
+          mode: "poll",
+          dry_run: dry_run,
+          result: result
+        }
+      end
+
       private
+
+      def authenticate_cron_secret!
+        expected = ENV["CRON_SECRET"].to_s
+        if expected.blank?
+          return render json: {
+            error: "CRON_SECRET is not configured on the API host"
+          }, status: :service_unavailable
+        end
+
+        provided = cron_secret_from_request
+        if provided.present? &&
+            provided.bytesize == expected.bytesize &&
+            ActiveSupport::SecurityUtils.secure_compare(provided, expected)
+          return
+        end
+
+        render json: { error: "Unauthorized" }, status: :unauthorized
+      end
+
+      def cron_secret_from_request
+        header = request.headers["Authorization"].to_s
+        return header.delete_prefix("Bearer ").strip if header.start_with?("Bearer ")
+
+        request.headers["X-Cron-Secret"].to_s.strip
+      end
 
       def not_implemented!(detail)
         render json: {
