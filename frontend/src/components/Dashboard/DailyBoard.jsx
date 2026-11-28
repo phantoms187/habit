@@ -34,9 +34,12 @@ const emptyDay = {
   priorities: []
 };
 
+const SPINNER_DELAY_MS = 3000;
+
 const DailyBoard = ({ date }) => {
   const [day, setDay] = useState(emptyDay);
   const [loading, setLoading] = useState(true);
+  const [showSpinner, setShowSpinner] = useState(false);
   const [error, setError] = useState("");
 
   const loadDay = useCallback(async (nextDate) => {
@@ -58,6 +61,15 @@ const DailyBoard = ({ date }) => {
     loadDay(date);
   }, [date, loadDay]);
 
+  useEffect(() => {
+    if (!loading) {
+      setShowSpinner(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setShowSpinner(true), SPINNER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [loading]);
+
   const run = async (action) => {
     setError("");
     try {
@@ -73,7 +85,7 @@ const DailyBoard = ({ date }) => {
 
   return (
     <>
-      {loading ? (
+      {showSpinner ? (
         <LoadingOverlay role="status" aria-live="polite" aria-label="Loading">
           <LoadingSpinner aria-hidden="true" />
         </LoadingOverlay>
