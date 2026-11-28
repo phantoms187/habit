@@ -9,6 +9,7 @@ import SchedulePage from "./components/SchedulePage";
 import SignInPage from "./components/SignInPage/SignInPage";
 import SignUpPage from "./components/SignUpPage/SignUpPage";
 import WeeklyPage from "./components/WeeklyPage";
+import WeeklySchedulePage from "./components/WeeklySchedulePage";
 
 const App = () => (
   <BrowserRouter>
@@ -38,6 +39,14 @@ const App = () => (
         element={
           <RequireAuth>
             <WeeklyPage />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/weekly-schedule"
+        element={
+          <RequireAuth>
+            <WeeklySchedulePage />
           </RequireAuth>
         }
       />

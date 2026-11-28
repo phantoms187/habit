@@ -17,6 +17,7 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
   const onDaily = pathname === "/daily";
   const onSchedule = pathname === "/schedule";
   const onWeekly = pathname === "/weekly";
+  const onWeeklySchedule = pathname === "/weekly-schedule";
   const onMonthly = pathname === "/monthly";
 
   return (
@@ -43,9 +44,25 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
               </SidebarButton>
             </SidebarSubnav>
           </NavGroup>
-          <SidebarButton type="button" $active={onWeekly} onClick={() => navigate("/weekly")}>
-            weekly
-          </SidebarButton>
+          <NavGroup>
+            <SidebarButton
+              type="button"
+              $active={onWeekly || onWeeklySchedule}
+              onClick={() => navigate("/weekly")}
+            >
+              weekly
+            </SidebarButton>
+            <SidebarSubnav role="navigation" aria-label="Weekly section">
+              <SidebarButton
+                type="button"
+                $nested
+                $active={onWeeklySchedule}
+                onClick={() => navigate("/weekly-schedule")}
+              >
+                schedule
+              </SidebarButton>
+            </SidebarSubnav>
+          </NavGroup>
           <SidebarButton type="button" $active={onMonthly} onClick={() => navigate("/monthly")}>
             monthly
           </SidebarButton>

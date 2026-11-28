@@ -1,4 +1,5 @@
 import {
+  daysOfWeekSunday,
   endOfWeekSaturday,
   formatLocalIsoDate,
   formatWeekRangeLabel,
@@ -54,6 +55,15 @@ describe("localDate", () => {
   it("anchors Sun–Sat weeks and labels Week N: Sun, Mon Dth - Sat, Mon Dth, YYYY", () => {
     expect(startOfWeekSunday("2026-11-25")).toBe("2026-11-22");
     expect(endOfWeekSaturday("2026-11-25")).toBe("2026-11-28");
+    expect(daysOfWeekSunday("2026-11-25")).toEqual([
+      "2026-11-22",
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28"
+    ]);
     expect(shiftWeekSunday("2026-11-22", 1)).toBe("2026-11-29");
     expect(shiftWeekSunday("2026-11-22", -1)).toBe("2026-11-15");
     expect(isoWeekNumber("2026-11-23")).toBe(48);

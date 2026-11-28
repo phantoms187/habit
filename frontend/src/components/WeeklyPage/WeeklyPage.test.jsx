@@ -38,7 +38,7 @@ describe("WeeklyPage", () => {
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "monthly" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(2);
   });
 
   it("navigates to /monthly from the sidebar", async () => {

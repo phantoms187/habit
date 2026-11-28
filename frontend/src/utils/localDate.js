@@ -35,6 +35,12 @@ export const startOfWeekSunday = (isoDate) => {
 /** Saturday of the local Sun–Sat week containing isoDate. */
 export const endOfWeekSaturday = (isoDate) => shiftLocalIsoDate(startOfWeekSunday(isoDate), 6);
 
+/** Seven YYYY-MM-DD dates Sun→Sat for the week containing isoDate. */
+export const daysOfWeekSunday = (isoDate) => {
+  const start = startOfWeekSunday(isoDate);
+  return Array.from({ length: 7 }, (_, index) => shiftLocalIsoDate(start, index));
+};
+
 /** Shift by whole weeks from the Sunday that anchors isoDate's week. */
 export const shiftWeekSunday = (isoDate, weeks) =>
   shiftLocalIsoDate(startOfWeekSunday(isoDate), weeks * 7);
