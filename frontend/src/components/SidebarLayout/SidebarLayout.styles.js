@@ -27,6 +27,21 @@ export const Sidebar = styled.aside`
   }
 `;
 
+export const NavGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+`;
+
+export const SidebarSubnav = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-left: 0.85rem;
+  margin-left: 0.35rem;
+  border-left: 1px solid ${({ theme }) => theme.colors.sage};
+`;
+
 export const SidebarButton = styled.button`
   display: inline-flex;
   align-items: center;
@@ -34,14 +49,14 @@ export const SidebarButton = styled.button`
   width: 100%;
   box-sizing: border-box;
   margin: 0;
-  padding: 0.35rem 0.8rem;
+  padding: ${({ $nested }) => ($nested ? "0.28rem 0.7rem" : "0.35rem 0.8rem")};
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: ${({ theme }) => theme.radii.pill};
   background: ${({ $active, theme }) => ($active ? theme.colors.moss : "transparent")};
   color: ${({ theme }) => theme.colors.white};
   font-family: ${({ theme }) => theme.fonts.body};
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: ${({ $nested }) => ($nested ? "0.88rem" : "0.95rem")};
   cursor: pointer;
   transition: 0.15s ease;
 

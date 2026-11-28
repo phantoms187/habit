@@ -13,6 +13,7 @@ import {
   Empty,
   FadeForm,
   Row,
+  Stack,
   Title
 } from "./EntryList.styles";
 
@@ -28,10 +29,18 @@ const EntryList = ({
   onAdd,
   onDelete
 }) => {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(() => items.length === 0);
   const [value, setValue] = useState("");
   const inputRef = useRef(null);
+  const prevCount = useRef(items.length);
   const { requestDelete, dialog } = useConfirmDelete();
+
+  useEffect(() => {
+    const count = items.length;
+    if (count === 0 && prevCount.current > 0) setAdding(true);
+    if (count > 0 && prevCount.current === 0) setAdding(false);
+    prevCount.current = count;
+  }, [items.length]);
 
   useEffect(() => {
     if (adding) inputRef.current?.focus();
@@ -97,18 +106,22 @@ const EntryList = ({
         }
       >
         {items.length === 0 ? <Empty>{empty}</Empty> : null}
-        {items.map((item) => (
-          <Row key={item.id}>
-            <Title>{item.title}</Title>
-            <Button
-              variant="remove"
-              aria-label="Remove"
-              onClick={() => requestDelete(item.title, () => onDelete(item))}
-            >
-              ×
-            </Button>
-          </Row>
-        ))}
+        {items.length > 0 ? (
+          <Stack>
+            {items.map((item) => (
+              <Row key={item.id}>
+                <Title>{item.title}</Title>
+                <Button
+                  variant="remove"
+                  aria-label="Remove"
+                  onClick={() => requestDelete(item.title, () => onDelete(item))}
+                >
+                  ×
+                </Button>
+              </Row>
+            ))}
+          </Stack>
+        ) : null}
         <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
           <Control>
             <Input

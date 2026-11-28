@@ -113,16 +113,25 @@ export const Control = styled.div`
   }
 `;
 
-export const Row = styled.div`
+export const Stack = styled.div`
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.7rem;
-  align-items: center;
-  padding: 0.55rem 0.15rem;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.parchment};
-  color: ${({ theme }) => theme.colors.ink};
+  gap: 0.75rem;
 `;
 
-export const Title = styled.span`
-  color: ${({ theme }) => theme.colors.ink};
+export const Row = styled.div`
+  background: ${({ theme }) => theme.colors.cream};
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
+  border-radius: ${({ theme }) => theme.radii.md};
+  padding: 0.9rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: start;
+  color: ${({ theme }) => theme.colors.forest};
+`;
+
+export const Title = styled.h3`
+  margin: 0;
+  color: ${({ theme }) => theme.colors.forest};
+  font-size: 1.05rem;
 `;

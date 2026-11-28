@@ -15,11 +15,13 @@ import {
 } from "../../api/client";
 import {
   Board,
+  CardRow,
   ExcitementSlot,
   ExerciseSlot,
+  LoadingOverlay,
+  LoadingSpinner,
   NotesSlot,
   PrioritiesSlot,
-  SideStack,
   Status,
   TodosSlot
 } from "./Dashboard.styles";
@@ -32,21 +34,25 @@ const emptyDay = {
   priorities: []
 };
 
+const SPINNER_DELAY_MS = 3000;
+
 const DailyBoard = ({ date }) => {
   const [day, setDay] = useState(emptyDay);
-  const [status, setStatus] = useState("Loading your day...");
+  const [loading, setLoading] = useState(true);
+  const [showSpinner, setShowSpinner] = useState(false);
   const [error, setError] = useState("");
 
   const loadDay = useCallback(async (nextDate) => {
-    setStatus("Loading your day...");
+    setLoading(true);
     setError("");
     try {
       const payload = await fetchDay(nextDate);
       setDay({ ...emptyDay, ...payload });
-      setStatus("");
     } catch (loadError) {
       setDay(emptyDay);
       setError(loadError.message);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -54,6 +60,15 @@ const DailyBoard = ({ date }) => {
     setDay(emptyDay);
     loadDay(date);
   }, [date, loadDay]);
+
+  useEffect(() => {
+    if (!loading) {
+      setShowSpinner(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => setShowSpinner(true), SPINNER_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   const run = async (action) => {
     setError("");
@@ -70,10 +85,14 @@ const DailyBoard = ({ date }) => {
 
   return (
     <>
-      {status ? <Status>{status}</Status> : null}
+      {showSpinner ? (
+        <LoadingOverlay role="status" aria-live="polite" aria-label="Loading">
+          <LoadingSpinner aria-hidden="true" />
+        </LoadingOverlay>
+      ) : null}
       {error ? <Status $error>{error}</Status> : null}
       <Board>
-        <SideStack>
+        <CardRow>
           <ExcitementSlot>
             <EntryList
               id="excitement"
@@ -101,6 +120,8 @@ const DailyBoard = ({ date }) => {
               onDelete={removeFocus}
             />
           </ExerciseSlot>
+        </CardRow>
+        <CardRow>
           <PrioritiesSlot>
             <EntryList
               id="priority"
@@ -123,7 +144,7 @@ const DailyBoard = ({ date }) => {
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
             />
           </TodosSlot>
-        </SideStack>
+        </CardRow>
         <NotesSlot>
           <NoteList
             notes={day.notes}

@@ -1,24 +1,26 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 
-/** Side cards then notes — single column (≥24px gaps). */
+/** Two card rows, then notes full width (≥24px gaps). */
 export const Board = styled.div`
   display: grid;
   grid-template-columns: 1fr;
   gap: 24px;
 `;
 
-/** Excitement / exercise / priorities / tasks. */
-export const SideStack = styled.div`
-  display: flex;
-  flex-direction: column;
+/** Two equal columns when space allows; stacks on narrow screens. */
+export const CardRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 24px;
   min-width: 0;
   max-width: 100%;
-  min-height: 0;
+
+  @media (min-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
 
   > * {
-    flex: 1 1 auto;
-    min-height: 0;
     min-width: 0;
     max-width: 100%;
     display: flex;
@@ -51,4 +53,30 @@ export const NotesSlot = styled.div`
 export const Status = styled.p`
   margin: 0;
   color: ${({ theme, $error }) => ($error ? theme.colors.danger : theme.colors.muted)};
+`;
+
+const spin = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
+`;
+
+/** Fixed overlay — no document flow, no layout shift. */
+export const LoadingOverlay = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: ${({ theme }) => theme.colors.overlay};
+`;
+
+export const LoadingSpinner = styled.div`
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  border: 3px solid ${({ theme }) => theme.colors.parchment};
+  border-top-color: ${({ theme }) => theme.colors.forest};
+  animation: ${spin} 0.7s linear infinite;
 `;
