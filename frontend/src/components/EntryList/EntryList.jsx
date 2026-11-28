@@ -13,6 +13,7 @@ import {
   Empty,
   FadeForm,
   Row,
+  Stack,
   Title
 } from "./EntryList.styles";
 
@@ -105,18 +106,22 @@ const EntryList = ({
         }
       >
         {items.length === 0 ? <Empty>{empty}</Empty> : null}
-        {items.map((item) => (
-          <Row key={item.id}>
-            <Title>{item.title}</Title>
-            <Button
-              variant="remove"
-              aria-label="Remove"
-              onClick={() => requestDelete(item.title, () => onDelete(item))}
-            >
-              ×
-            </Button>
-          </Row>
-        ))}
+        {items.length > 0 ? (
+          <Stack>
+            {items.map((item) => (
+              <Row key={item.id}>
+                <Title>{item.title}</Title>
+                <Button
+                  variant="remove"
+                  aria-label="Remove"
+                  onClick={() => requestDelete(item.title, () => onDelete(item))}
+                >
+                  ×
+                </Button>
+              </Row>
+            ))}
+          </Stack>
+        ) : null}
         <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
           <Control>
             <Input
