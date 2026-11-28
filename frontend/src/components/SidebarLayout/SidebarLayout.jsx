@@ -1,8 +1,11 @@
+import { useEffect, useId, useState } from "react";
 import PropTypes from "prop-types";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Shell } from "../AppLayout/AppLayout.styles";
 import Header from "../Header";
 import {
+  MenuButton,
+  NavBackdrop,
   NavGroup,
   PageBody,
   Pane,
@@ -11,24 +14,87 @@ import {
   SidebarSubnav
 } from "./SidebarLayout.styles";
 
+const MenuIcon = ({ open }) =>
+  open ? (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M6 6l12 12M18 6L6 18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+      />
+    </svg>
+  ) : (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d="M4 7h16M4 12h16M4 17h16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+
+MenuIcon.propTypes = {
+  open: PropTypes.bool
+};
+
 const SidebarLayout = ({ children, nav = null, action = null }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const navId = useId();
+  const [navOpen, setNavOpen] = useState(false);
   const onDaily = pathname === "/daily";
   const onSchedule = pathname === "/schedule";
   const onWeekly = pathname === "/weekly";
+  const onWeeklySchedule = pathname === "/weekly-schedule";
   const onMonthly = pathname === "/monthly";
+
+  useEffect(() => {
+    setNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+
+  const go = (path) => {
+    setNavOpen(false);
+    navigate(path);
+  };
 
   return (
     <Shell>
-      <Header nav={nav} action={action} />
+      <Header
+        leading={
+          <MenuButton
+            type="button"
+            aria-label={navOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={navOpen}
+            aria-controls={navId}
+            onClick={() => setNavOpen((open) => !open)}
+          >
+            <MenuIcon open={navOpen} />
+          </MenuButton>
+        }
+        nav={nav}
+        action={action}
+      />
       <PageBody>
-        <Sidebar aria-label="App navigation">
+        <NavBackdrop $open={navOpen} onClick={() => setNavOpen(false)} aria-hidden="true" />
+        <Sidebar id={navId} aria-label="App navigation" $open={navOpen}>
           <NavGroup>
             <SidebarButton
               type="button"
               $active={onDaily || onSchedule}
-              onClick={() => navigate("/daily")}
+              onClick={() => go("/daily")}
             >
               daily
             </SidebarButton>
@@ -37,16 +103,32 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
                 type="button"
                 $nested
                 $active={onSchedule}
-                onClick={() => navigate("/schedule")}
+                onClick={() => go("/schedule")}
               >
                 schedule
               </SidebarButton>
             </SidebarSubnav>
           </NavGroup>
-          <SidebarButton type="button" $active={onWeekly} onClick={() => navigate("/weekly")}>
-            weekly
-          </SidebarButton>
-          <SidebarButton type="button" $active={onMonthly} onClick={() => navigate("/monthly")}>
+          <NavGroup>
+            <SidebarButton
+              type="button"
+              $active={onWeekly || onWeeklySchedule}
+              onClick={() => go("/weekly")}
+            >
+              weekly
+            </SidebarButton>
+            <SidebarSubnav role="navigation" aria-label="Weekly section">
+              <SidebarButton
+                type="button"
+                $nested
+                $active={onWeeklySchedule}
+                onClick={() => go("/weekly-schedule")}
+              >
+                schedule
+              </SidebarButton>
+            </SidebarSubnav>
+          </NavGroup>
+          <SidebarButton type="button" $active={onMonthly} onClick={() => go("/monthly")}>
             monthly
           </SidebarButton>
         </Sidebar>

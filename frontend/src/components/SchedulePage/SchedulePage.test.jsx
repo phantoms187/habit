@@ -33,7 +33,7 @@ describe("SchedulePage", () => {
     );
 
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(2);
     expect(await screen.findByText("Walk")).toBeInTheDocument();
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalled();

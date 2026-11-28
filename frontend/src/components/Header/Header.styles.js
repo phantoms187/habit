@@ -18,12 +18,30 @@ export const Bar = styled.header`
   overflow: hidden;
 
   @media (max-width: 900px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "brand action"
-      "nav nav";
+    /* Brand + Today on top; hamburger sits beside the date row under the logo. */
+    grid-template-columns: ${({ $hasLeading }) =>
+      $hasLeading ? "auto minmax(0, 1fr) auto" : "minmax(0, 1fr) auto"};
+    grid-template-areas: ${({ $hasLeading }) =>
+      $hasLeading
+        ? `"brand brand action"
+      "leading nav nav"`
+        : `"brand action"
+      "nav nav"`};
     gap: 0.65rem 0.75rem;
     padding: 1rem 1.15rem;
+  }
+`;
+
+export const LeadingSlot = styled.div`
+  display: flex;
+  position: relative;
+  z-index: 2;
+  align-items: center;
+  flex-shrink: 0;
+  grid-area: leading;
+
+  @media (min-width: 901px) {
+    display: none;
   }
 `;
 

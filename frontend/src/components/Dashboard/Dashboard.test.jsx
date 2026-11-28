@@ -37,7 +37,7 @@ describe("Dashboard", () => {
     expect(await screen.findByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
     expect(screen.queryByText("Walk")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(2);
 
 
     await user.click(screen.getByText("Add Task"));

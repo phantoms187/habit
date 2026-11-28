@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { ActionSlot, Bar, Brand, Mark, NavSlot, Titles, Tortoise } from "./Header.styles";
+import { ActionSlot, Bar, Brand, LeadingSlot, Mark, NavSlot, Titles, Tortoise } from "./Header.styles";
 
 /** Dark filled tortoise silhouette (decorative shadow). */
 const TortoiseSilhouette = () => (
@@ -20,8 +20,15 @@ const TortoiseSilhouette = () => (
   </svg>
 );
 
-const Header = ({ title = "Habit", subtitle = "Let's get going!", nav = null, action = null }) => (
-  <Bar>
+const Header = ({
+  title = "Habit",
+  subtitle = "Let's get going!",
+  leading = null,
+  nav = null,
+  action = null
+}) => (
+  <Bar $hasLeading={Boolean(leading)}>
+    {leading ? <LeadingSlot>{leading}</LeadingSlot> : null}
     <Brand to="/dashboard" aria-label="Habit home">
       <Mark aria-hidden="true">H</Mark>
       <Titles>
@@ -40,6 +47,7 @@ const Header = ({ title = "Habit", subtitle = "Let's get going!", nav = null, ac
 Header.propTypes = {
   title: PropTypes.string,
   subtitle: PropTypes.string,
+  leading: PropTypes.node,
   nav: PropTypes.node,
   action: PropTypes.node
 };
