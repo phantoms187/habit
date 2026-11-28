@@ -77,12 +77,12 @@ const formatWeekBoundary = (isoDate) => {
   return `${weekday}, ${month} ${dayOrdinal(date.getDate())}`;
 };
 
-/** e.g. "Week 49: Sun, Nov 29th to Sat, Dec 5th, 2026" */
+/** e.g. "Week 49: Sun, Nov 29th - Sat, Dec 5th, 2026" */
 export const formatWeekRangeLabel = (isoDate) => {
   const start = startOfWeekSunday(isoDate);
   const end = endOfWeekSaturday(isoDate);
   const monday = shiftLocalIsoDate(start, 1);
   const week = isoWeekNumber(monday);
   const year = parseLocalIsoDate(end).getFullYear();
-  return `Week ${week}: ${formatWeekBoundary(start)} to ${formatWeekBoundary(end)}, ${year}`;
+  return `Week ${week}: ${formatWeekBoundary(start)} - ${formatWeekBoundary(end)}, ${year}`;
 };

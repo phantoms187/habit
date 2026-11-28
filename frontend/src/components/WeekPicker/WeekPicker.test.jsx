@@ -11,7 +11,7 @@ describe("WeekPicker", () => {
     renderWithTheme(<WeekPicker weekStart="2026-11-22" onChange={onChange} />);
 
     expect(
-      screen.getByText("Week 48: Sun, Nov 22nd to Sat, Nov 28th, 2026")
+      screen.getByText("Week 48: Sun, Nov 22nd - Sat, Nov 28th, 2026")
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Previous" }));
