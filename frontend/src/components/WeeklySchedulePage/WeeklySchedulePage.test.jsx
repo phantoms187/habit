@@ -7,11 +7,19 @@ import * as api from "../../api/client";
 
 jest.mock("../../api/client");
 jest.mock("@clerk/react", () => ({
-  UserButton: () => <div data-testid="clerk-user-button" />
+  UserButton: () => <div data-testid="clerk-user-button" />,
+  useAuth: () => ({
+    isLoaded: true,
+    isSignedIn: true,
+    userId: "user_test",
+    getToken: async () => "test-token"
+  })
 }));
 
 describe("Weekly schedule view", () => {
   beforeEach(() => {
+    const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
+    resetScheduleRangeCache();
     api.fetchDay.mockImplementation(async (date) => ({
       date,
       schedule_items:

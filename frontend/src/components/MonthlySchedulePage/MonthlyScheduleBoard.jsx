@@ -1,11 +1,11 @@
+import { useAuth } from "@clerk/react";
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DayAgendaEntry from "../DayAgenda/DayAgendaEntry";
-import {
-  deleteScheduleItem,
-  fetchDay
-} from "../../api/client";
+import { deleteScheduleItem } from "../../api/client";
+import { fetchScheduleRange } from "../../api/fetchScheduleRange";
+import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import {
   daysOfMonth,
   daysOfMonthGrid,
@@ -38,8 +38,17 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const sortByStart = (items) =>
   [...items].sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
 
+const daysByDateFromRange = (payloads) => {
+  const next = {};
+  payloads.forEach((payload) => {
+    next[payload.date] = { ...emptyDay, ...payload };
+  });
+  return next;
+};
+
 const MonthlyScheduleBoard = ({ monthStart }) => {
   const navigate = useNavigate();
+  const { userId } = useAuth();
   const today = localIsoDate();
   const gridDates = useMemo(() => daysOfMonthGrid(monthStart), [monthStart]);
 
@@ -51,41 +60,56 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
     navigate(`/schedule/daily?date=${date}`);
   };
 
-  const loadMonth = useCallback(async (anchor) => {
-    setLoading(true);
-    setError("");
-    const dates = daysOfMonth(anchor);
-    try {
-      const payloads = await Promise.all(dates.map((date) => fetchDay(date)));
-      const next = {};
-      dates.forEach((date, index) => {
-        next[date] = { date, ...emptyDay, ...payloads[index] };
-      });
-      setDaysByDate(next);
-    } catch (loadError) {
-      const next = {};
-      dates.forEach((date) => {
-        next[date] = { date, ...emptyDay };
-      });
-      setDaysByDate(next);
-      setError(loadError.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadMonth = useCallback(
+    async (anchor, { force = false } = {}) => {
+      setError("");
+      const dates = daysOfMonth(anchor);
+      const startDate = dates[0];
+      const endDate = dates[dates.length - 1];
+
+      if (!force) {
+        const cached = getCachedScheduleRange(userId, startDate, endDate);
+        if (cached) {
+          setDaysByDate(daysByDateFromRange(cached));
+          setLoading(false);
+          return;
+        }
+      }
+
+      setLoading(true);
+      try {
+        const payloads = await fetchScheduleRange(userId, dates, { force: true });
+        setDaysByDate(daysByDateFromRange(payloads));
+      } catch (loadError) {
+        const next = {};
+        dates.forEach((date) => {
+          next[date] = { date, ...emptyDay };
+        });
+        setDaysByDate(next);
+        setError(loadError.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [userId]
+  );
 
   useEffect(() => {
+    const dates = daysOfMonth(monthStart);
+    const cached = getCachedScheduleRange(userId, dates[0], dates[dates.length - 1]);
     // Clear prior month so we never paint an empty/"Nothing scheduled" grid
-    // before every in-month day has finished loading.
-    setDaysByDate({});
+    // before every in-month day has finished loading — skip when cache can hydrate.
+    if (!cached) {
+      setDaysByDate({});
+    }
     loadMonth(monthStart);
-  }, [monthStart, loadMonth]);
+  }, [monthStart, loadMonth, userId]);
 
   const run = async (action) => {
     setError("");
     try {
       await action();
-      await loadMonth(monthStart);
+      await loadMonth(monthStart, { force: true });
     } catch (actionError) {
       setError(actionError.message);
     }

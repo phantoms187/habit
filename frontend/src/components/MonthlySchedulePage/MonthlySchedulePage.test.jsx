@@ -8,11 +8,19 @@ import * as api from "../../api/client";
 
 jest.mock("../../api/client");
 jest.mock("@clerk/react", () => ({
-  UserButton: () => <div data-testid="clerk-user-button" />
+  UserButton: () => <div data-testid="clerk-user-button" />,
+  useAuth: () => ({
+    isLoaded: true,
+    isSignedIn: true,
+    userId: "user_test",
+    getToken: async () => "test-token"
+  })
 }));
 
 describe("Monthly schedule view", () => {
   beforeEach(() => {
+    const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
+    resetScheduleRangeCache();
     api.fetchDay.mockImplementation(async (date) => ({
       date,
       schedule_items:
@@ -68,6 +76,44 @@ describe("Monthly schedule view", () => {
 
     resolveFirst();
     expect(await screen.findByRole("grid", { name: "Monthly schedule" })).toBeInTheDocument();
+  });
+
+  it("reuses the cached month range without refetching on remount", async () => {
+    const thisMonth = startOfMonth(localIsoDate());
+    api.fetchDay.mockImplementation(async (date) => ({
+      date,
+      schedule_items:
+        date === thisMonth
+          ? [{ id: 20, title: "Month kickoff", starts_at: "08:00", ends_at: "08:30" }]
+          : [],
+      notes: []
+    }));
+
+    const { unmount } = renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("Month kickoff")).toBeInTheDocument();
+    const firstCount = api.fetchDay.mock.calls.length;
+    expect(firstCount).toBeGreaterThanOrEqual(28);
+
+    unmount();
+    api.fetchDay.mockClear();
+
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("Month kickoff")).toBeInTheDocument();
+    expect(api.fetchDay).not.toHaveBeenCalled();
   });
 
   it("opens the day schedule edit view when an in-month cell is clicked", async () => {

@@ -1,3 +1,4 @@
+import { useAuth } from "@clerk/react";
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useState } from "react";
 import DayAgenda from "../DayAgenda";
@@ -5,9 +6,10 @@ import NoteList from "../NoteList";
 import {
   createNote,
   deleteNote,
-  deleteScheduleItem,
-  fetchDay
+  deleteScheduleItem
 } from "../../api/client";
+import { fetchScheduleRange } from "../../api/fetchScheduleRange";
+import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import {
   daysOfWeekSunday,
   formatLocalIsoDate
@@ -32,7 +34,15 @@ const SPINNER_DELAY_MS = 3000;
 const dayCardTitle = (isoDate) =>
   formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
 
+const daysFromRange = (dates, payloads) =>
+  dates.map((date, index) => ({
+    date,
+    ...emptyDay,
+    ...(payloads[index] || {})
+  }));
+
 const WeeklyScheduleBoard = ({ weekStart }) => {
+  const { userId } = useAuth();
   const [days, setDays] = useState(() =>
     daysOfWeekSunday(weekStart).map((date) => ({ date, ...emptyDay }))
   );
@@ -40,31 +50,44 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
   const [showSpinner, setShowSpinner] = useState(false);
   const [error, setError] = useState("");
 
-  const loadWeek = useCallback(async (anchor) => {
-    setLoading(true);
-    setError("");
-    const dates = daysOfWeekSunday(anchor);
-    try {
-      const payloads = await Promise.all(dates.map((date) => fetchDay(date)));
-      setDays(
-        dates.map((date, index) => ({
-          date,
-          ...emptyDay,
-          ...payloads[index]
-        }))
-      );
-    } catch (loadError) {
-      setDays(dates.map((date) => ({ date, ...emptyDay })));
-      setError(loadError.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadWeek = useCallback(
+    async (anchor, { force = false } = {}) => {
+      setError("");
+      const dates = daysOfWeekSunday(anchor);
+      const startDate = dates[0];
+      const endDate = dates[dates.length - 1];
+
+      if (!force) {
+        const cached = getCachedScheduleRange(userId, startDate, endDate);
+        if (cached) {
+          setDays(daysFromRange(dates, cached));
+          setLoading(false);
+          return;
+        }
+      }
+
+      setLoading(true);
+      try {
+        const payloads = await fetchScheduleRange(userId, dates, { force: true });
+        setDays(daysFromRange(dates, payloads));
+      } catch (loadError) {
+        setDays(dates.map((date) => ({ date, ...emptyDay })));
+        setError(loadError.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [userId]
+  );
 
   useEffect(() => {
-    setDays(daysOfWeekSunday(weekStart).map((date) => ({ date, ...emptyDay })));
+    const dates = daysOfWeekSunday(weekStart);
+    const cached = getCachedScheduleRange(userId, dates[0], dates[dates.length - 1]);
+    if (!cached) {
+      setDays(dates.map((date) => ({ date, ...emptyDay })));
+    }
     loadWeek(weekStart);
-  }, [weekStart, loadWeek]);
+  }, [weekStart, loadWeek, userId]);
 
   useEffect(() => {
     if (!loading) {
@@ -79,7 +102,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
     setError("");
     try {
       await action();
-      await loadWeek(weekStart);
+      await loadWeek(weekStart, { force: true });
     } catch (actionError) {
       setError(actionError.message);
     }
