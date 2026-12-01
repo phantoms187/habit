@@ -253,14 +253,14 @@ describe("ScheduleList", () => {
       />
     );
 
-    const toggle = screen.getByRole("button", { name: "Expand gap time" });
+    const toggle = screen.getByRole("button", { name: "expand" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByLabelText("Half-hour schedule").querySelectorAll("[data-slot]")).toHaveLength(
       3
     );
 
     await user.click(toggle);
-    expect(screen.getByRole("button", { name: "Minimize gap time" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "minimize" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
@@ -284,7 +284,7 @@ describe("ScheduleList", () => {
       />
     );
 
-    await user.click(screen.getByRole("button", { name: "Expand gap time" }));
+    await user.click(screen.getByRole("button", { name: "expand" }));
 
     const grid = screen.getByLabelText("Half-hour schedule");
     expect(within(grid).getByText("9am")).toBeInTheDocument();

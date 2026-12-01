@@ -519,10 +519,18 @@ const ScheduleList = ({
     <GapsToggle
       type="button"
       aria-pressed={gapsExpanded}
-      aria-label={gapsExpanded ? "Minimize gap time" : "Expand gap time"}
+      aria-label={gapsExpanded ? "minimize" : "expand"}
       onClick={() => setGapsExpanded((current) => !current)}
     >
-      {gapsExpanded ? "Hide gaps" : "Show gaps"}
+      {gapsExpanded ? (
+        <>
+          minimize <span aria-hidden="true">↑</span>
+        </>
+      ) : (
+        <>
+          expand <span aria-hidden="true">↓</span>
+        </>
+      )}
     </GapsToggle>
   );
 

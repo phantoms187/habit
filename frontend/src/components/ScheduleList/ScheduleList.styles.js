@@ -41,6 +41,9 @@ export const Marker = styled.p`
 
 export const GapsToggle = styled.button`
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
   margin: 0;
   padding: 0.15rem 0;
   border: 0;
@@ -56,6 +59,11 @@ export const GapsToggle = styled.button`
 
   &[aria-pressed="true"] {
     opacity: 1;
+  }
+
+  span[aria-hidden="true"] {
+    font-size: 0.95em;
+    line-height: 1;
   }
 `;
 
