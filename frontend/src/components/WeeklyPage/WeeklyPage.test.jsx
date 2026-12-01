@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
-import { formatWeekRangeLabel, localIsoDate, startOfWeekSunday } from "../../utils/localDate";
+import { localIsoDate, startOfWeekSunday, weekRangeLabelParts } from "../../utils/localDate";
 import WeeklyPage from "./WeeklyPage";
 
 jest.mock("@clerk/react", () => {
@@ -28,9 +28,15 @@ describe("WeeklyPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Weekly" })).toBeInTheDocument();
-    const expected = formatWeekRangeLabel(thisWeek);
+    const { week, year, start, end } = weekRangeLabelParts(thisWeek);
+    expect(screen.getByText(`Week ${week}`)).toBeInTheDocument();
     expect(
-      screen.getByText((_, node) => node?.tagName === "P" && node.textContent === expected)
+      screen.getByText(
+        (_, node) =>
+          node?.tagName === "P" &&
+          node.textContent ===
+            `${start.weekday}, ${start.month} ${start.day}${start.suffix} - ${end.weekday}, ${end.month} ${end.day}${end.suffix}, ${year}`
+      )
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();

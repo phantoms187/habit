@@ -7,10 +7,12 @@ export const DateLabel = styled.p`
   max-width: 100%;
   text-align: center;
   font-family: ${({ theme }) => theme.fonts.display};
-  font-size: ${({ $onHeader, $fontScale = 1 }) =>
-    $onHeader
-      ? `calc((1.2rem * 1.5 + 4px) * ${$fontScale})`
-      : `calc(1.2rem * ${$fontScale})`};
+  /* Header: daily/monthly/week title 28px; week date range 16px. */
+  font-size: ${({ $onHeader, $tone }) => {
+    if ($tone === "weekRange") return "16px";
+    if ($onHeader) return "28px";
+    return "1.2rem";
+  }};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
   white-space: ${({ $allowWrap }) => ($allowWrap ? "normal" : "nowrap")};
@@ -24,15 +26,26 @@ export const DateLabel = styled.p`
     vertical-align: super;
   }
 
-  @media (max-width: 1100px) {
-    font-size: ${({ $onHeader, $fontScale = 1 }) =>
-      $onHeader ? `calc(1.35rem * ${$fontScale})` : `calc(1.2rem * ${$fontScale})`};
-  }
-
   @media (max-width: 720px) {
-    font-size: ${({ $onHeader, $fontScale = 1 }) =>
-      $onHeader ? `calc(1.05rem * ${$fontScale})` : `calc(1.1rem * ${$fontScale})`};
+    font-size: ${({ $onHeader, $tone }) => {
+      if ($tone === "weekRange") return "16px";
+      if ($onHeader) return "28px";
+      return "1.1rem";
+    }};
   }
+`;
+
+/** Stacked week title + date range, centered between prev/next. */
+export const WeekLabelStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
 `;
 
 /**
@@ -63,7 +76,8 @@ export const Controls = styled.div`
       order: 1;
     }
 
-    > ${DateLabel} {
+    > ${DateLabel},
+    > ${WeekLabelStack} {
       order: 0;
       flex: 1 0 100%;
     }

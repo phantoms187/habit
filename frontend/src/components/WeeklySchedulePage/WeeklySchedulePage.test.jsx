@@ -1,7 +1,7 @@
 import { screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
-import { formatWeekRangeLabel, localIsoDate, startOfWeekSunday } from "../../utils/localDate";
+import { localIsoDate, startOfWeekSunday, weekRangeLabelParts } from "../../utils/localDate";
 import SchedulePage from "../SchedulePage/SchedulePage";
 import * as api from "../../api/client";
 
@@ -42,8 +42,15 @@ describe("Weekly schedule view", () => {
     );
 
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
+    const { week, year, start, end } = weekRangeLabelParts(thisWeek);
+    expect(screen.getByText(`Week ${week}`)).toBeInTheDocument();
     expect(
-      screen.getByText((_, node) => node?.tagName === "P" && node.textContent === formatWeekRangeLabel(thisWeek))
+      screen.getByText(
+        (_, node) =>
+          node?.tagName === "P" &&
+          node.textContent ===
+            `${start.weekday}, ${start.month} ${start.day}${start.suffix} - ${end.weekday}, ${end.month} ${end.day}${end.suffix}, ${year}`
+      )
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();

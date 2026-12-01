@@ -4,22 +4,23 @@ import { renderWithTheme } from "../../test-utils";
 import WeekPicker from "./WeekPicker";
 
 describe("WeekPicker", () => {
-  it("shows the Sun–Sat week label with superscript ordinals and flips by week", async () => {
+  it("shows Week N over the Sun–Sat range with superscript ordinals and flips by week", async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();
 
     renderWithTheme(<WeekPicker weekStart="2026-11-22" onChange={onChange} />);
 
-    const label = screen.getByText((_, node) => {
+    expect(screen.getByText("Week 48")).toBeInTheDocument();
+    const range = screen.getByText((_, node) => {
       if (!node || node.tagName !== "P") {
         return false;
       }
-      return node.textContent === "Week 48: Sun, Nov 22nd - Sat, Nov 28th, 2026";
+      return node.textContent === "Sun, Nov 22nd - Sat, Nov 28th, 2026";
     });
-    expect(label).toBeInTheDocument();
-    expect(label.querySelectorAll("sup")).toHaveLength(2);
-    expect(label.querySelectorAll("sup")[0]).toHaveTextContent("nd");
-    expect(label.querySelectorAll("sup")[1]).toHaveTextContent("th");
+    expect(range).toBeInTheDocument();
+    expect(range.querySelectorAll("sup")).toHaveLength(2);
+    expect(range.querySelectorAll("sup")[0]).toHaveTextContent("nd");
+    expect(range.querySelectorAll("sup")[1]).toHaveTextContent("th");
 
     await user.click(screen.getByRole("button", { name: "Previous" }));
     expect(onChange).toHaveBeenCalledWith("2026-11-15");
