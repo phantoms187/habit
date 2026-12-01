@@ -524,11 +524,11 @@ const ScheduleList = ({
     >
       {gapsExpanded ? (
         <>
-          minimize <span aria-hidden="true">↑</span>
+          minimize <span aria-hidden="true">▴</span>
         </>
       ) : (
         <>
-          expand <span aria-hidden="true">↓</span>
+          expand <span aria-hidden="true">▾</span>
         </>
       )}
     </GapsToggle>
