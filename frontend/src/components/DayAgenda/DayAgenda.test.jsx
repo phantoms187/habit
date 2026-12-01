@@ -32,4 +32,23 @@ describe("DayAgenda", () => {
     await user.click(screen.getByRole("button", { name: "Walk" }));
     expect(screen.getByRole("dialog", { name: "Walk description" })).toHaveTextContent("Park loop");
   });
+
+  it("shows rounded unassigned gaps before/between items on week cards", () => {
+    renderWithTheme(
+      <DayAgenda
+        title="Sun, Nov 22"
+        wakeAt="07:00"
+        bedAt="13:00"
+        items={[
+          { id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:30", category: "dogs" },
+          { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30", category: "music" }
+        ]}
+        onDelete={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText("7:00am - Wake Up")).toBeInTheDocument();
+    expect(screen.getByText("15m unassigned")).toBeInTheDocument();
+    expect(screen.getAllByText("1h unassigned").length).toBe(2);
+  });
 });

@@ -30,6 +30,7 @@ import {
   TitleField,
   TitleRow,
   TimeRow,
+  GapOverlay,
   GridLane,
   GridRow,
   HourRail,
@@ -42,6 +43,7 @@ import {
   TitleToggle,
   Timeline
 } from "./ScheduleList.styles";
+import { buildRoundedGaps, formatGapDuration } from "../../utils/gapRounding";
 
 /** Half-hour row height — keep in sync with DayGrid --slot-h. */
 const SLOT_REM = 2.75;
@@ -421,6 +423,12 @@ const ScheduleList = ({
   })();
 
   const { layout: columnLayout, overflow: overlapOverflow } = layoutDayBlocks(blockRanges);
+  const roundedGaps =
+    gridOrigin == null
+      ? []
+      : buildRoundedGaps(items, wakeAt, bedAt).filter(
+          (gap) => gap.end > gridOrigin && (gridEnd == null || gap.start < gridEnd)
+        );
 
   const blockGeometry = (range) => {
     const topMin = Math.max(0, range.start - gridOrigin);
@@ -595,7 +603,9 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
               <HourRail>
                 {slots.map((time) => (
                   <SlotTime key={`label-${time}`}>
-                    {isHourLabel(time) ? formatHourLabel(time) : null}
+                    {isHourLabel(time) && !hourLabelBlockedByEvents(time, items, wakeAt)
+                      ? formatHourLabel(time)
+                      : null}
                   </SlotTime>
                 ))}
               </HourRail>
@@ -603,6 +613,20 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
                 {slots.map((time) => (
                   <GridRow key={`row-${time}`} $hourMark={isHourLabel(time)} data-slot={time} />
                 ))}
+                {roundedGaps.map((gap) => {
+                  const topMin = Math.max(0, gap.start - gridOrigin);
+                  const heightMin = Math.max(15, Math.min(gap.end, gridEnd) - Math.max(gap.start, gridOrigin));
+                  return (
+                    <GapOverlay
+                      key={gap.key}
+                      role="status"
+                      $top={`${(topMin / 30) * SLOT_REM}rem`}
+                      $height={`${(heightMin / 30) * SLOT_REM}rem`}
+                    >
+                      {formatGapDuration(gap.minutes)} unassigned
+                    </GapOverlay>
+                  );
+                })}
                 {blockRanges.map(renderEntry)}
               </GridLane>
             </DayGrid>
