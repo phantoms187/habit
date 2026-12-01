@@ -1,10 +1,8 @@
 import PropTypes from "prop-types";
 import Card from "../Card";
 import { formatClock } from "../TimePicker/TimePicker";
-import { Marker } from "../ScheduleList/ScheduleList.styles";
-import { buildEndCapGaps } from "../../utils/gapRounding";
 import DayAgendaEntry from "./DayAgendaEntry";
-import { Empty, GapSpacer, Stack } from "./DayAgenda.styles";
+import { BedMarker, Empty, Stack, WakeMarker } from "./DayAgenda.styles";
 
 const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -14,28 +12,22 @@ const sortByStart = (items) =>
 const DayAgenda = ({ title, items, onDelete, wakeAt = "", bedAt = "" }) => {
   const sorted = sortByStart(items);
   const empty = sorted.length === 0;
-  const gaps = buildEndCapGaps(sorted, wakeAt, bedAt);
-  const hasBefore = gaps.some((gap) => gap.placement === "before-first");
-  const hasAfter = gaps.some((gap) => gap.placement === "after-last");
   const showWake = VALID_TIME.test(wakeAt || "");
+  const showBed = VALID_TIME.test(bedAt || "");
 
   return (
     <Card title={title} empty={empty}>
-      {showWake ? <Marker>{`${formatClock(wakeAt)} - Wake Up`}</Marker> : null}
+      {showWake ? <WakeMarker>{`${formatClock(wakeAt)} - Wake Up`}</WakeMarker> : null}
       {empty ? (
         <Empty>Nothing scheduled.</Empty>
       ) : (
         <Stack>
-          {hasBefore ? <GapSpacer aria-hidden="true" data-gap="before-first" /> : null}
           {sorted.map((item) => (
             <DayAgendaEntry key={item.id} item={item} onDelete={onDelete} />
           ))}
-          {hasAfter ? <GapSpacer aria-hidden="true" data-gap="after-last" /> : null}
         </Stack>
       )}
-      {VALID_TIME.test(bedAt || "") ? (
-        <Marker>{`${formatClock(bedAt)} - Bed Time`}</Marker>
-      ) : null}
+      {showBed ? <BedMarker>{`${formatClock(bedAt)} - Bed Time`}</BedMarker> : null}
     </Card>
   );
 };

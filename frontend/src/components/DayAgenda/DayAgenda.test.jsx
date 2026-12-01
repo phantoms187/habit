@@ -33,7 +33,7 @@ describe("DayAgenda", () => {
     expect(screen.getByRole("dialog", { name: "Walk description" })).toHaveTextContent("Park loop");
   });
 
-  it("shows silent half-hour end-cap gaps before first and after last item", () => {
+  it("renders events only with 15px below wake and above bed — no half-hour end-caps", () => {
     const { container } = renderWithTheme(
       <DayAgenda
         title="Sun, Nov 22"
@@ -47,9 +47,12 @@ describe("DayAgenda", () => {
       />
     );
 
-    expect(screen.getByText("7:00am - Wake Up")).toBeInTheDocument();
-    expect(container.querySelector('[data-gap="before-first"]')).toBeInTheDocument();
-    expect(container.querySelector('[data-gap="after-last"]')).toBeInTheDocument();
+    expect(screen.getByText("7:00am - Wake Up")).toHaveStyle({ marginBottom: "15px" });
+    expect(screen.getByText("1:00pm - Bed Time")).toHaveStyle({ marginTop: "15px" });
+    expect(screen.getByRole("button", { name: "Walk" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Studio" })).toBeInTheDocument();
+    expect(container.querySelector('[data-gap="before-first"]')).not.toBeInTheDocument();
+    expect(container.querySelector('[data-gap="after-last"]')).not.toBeInTheDocument();
     expect(screen.queryByText(/unassigned/i)).not.toBeInTheDocument();
   });
 });

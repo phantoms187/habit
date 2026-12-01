@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { Marker } from "../ScheduleList/ScheduleList.styles";
 
 /** Match ScheduleList Timeline opacity so entry fills look identical. */
 export const Stack = styled.div`
@@ -13,8 +14,11 @@ export const Empty = styled.p`
   font-size: 0.95rem;
 `;
 
-/** Silent half-hour end-cap spacer (no unassigned-time text). */
-export const GapSpacer = styled.div`
-  height: 2.75rem;
-  min-height: 2.75rem;
+/** 15px only below wake / above bed — not between events. */
+export const WakeMarker = styled(Marker)`
+  margin-bottom: 15px;
+`;
+
+export const BedMarker = styled(Marker)`
+  margin-top: 15px;
 `;
