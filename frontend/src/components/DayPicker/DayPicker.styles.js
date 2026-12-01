@@ -70,30 +70,28 @@ export const Controls = styled.div`
   }
 `;
 
-/**
- * Prev/Next in header — match Today (header + compact) exactly.
- * Was ~1.5× elongated; ~70% of that ≈ Today sizing.
- */
+/** Icon-only prev/next in the header (left/right arrows). */
 export const HeaderNavButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
   margin: 0;
-  padding: 0.35rem 0.8rem;
-  min-width: 0;
+  padding: 0.35rem;
+  min-width: 2.1rem;
+  min-height: 2.1rem;
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: ${({ theme }) => theme.radii.pill};
   background: transparent;
   box-shadow: none;
   color: ${({ theme }) => theme.colors.white};
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.95rem;
-  line-height: 1.2;
-  white-space: nowrap;
   cursor: pointer;
   transition: 0.15s ease;
+
+  svg {
+    display: block;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
 
   &:hover {
     background: transparent;

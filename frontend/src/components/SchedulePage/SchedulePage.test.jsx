@@ -87,8 +87,10 @@ describe("SchedulePage", () => {
     expect(previous).toBeInTheDocument();
     expect(next).toBeInTheDocument();
     expect(previous.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Daily" })).toHaveTextContent(/^Da/);
-    expect(screen.getByRole("tab", { name: "Weekly" })).toHaveTextContent(/^We/);
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveTextContent("Daily");
+    expect(screen.getByRole("tab", { name: "Weekly" })).toHaveTextContent("Weekly");
+    expect(screen.getByRole("tab", { name: "Monthly" })).toHaveTextContent("Monthly");
+    expect(screen.getByRole("tab", { name: "Agenda" })).toHaveTextContent("Agenda");
   });
 
   it("switches to weekly view from the top buttons only", async () => {

@@ -2,14 +2,19 @@ import PropTypes from "prop-types";
 import { formatMonthLabel, shiftMonth } from "../../utils/localDate";
 import Button from "../Button";
 import { Controls, DateLabel, HeaderNavButton } from "../DayPicker/DayPicker.styles";
+import { HeaderNextArrow, HeaderPrevArrow } from "../DayPicker/headerNavArrows";
 
 const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   const onHeader = variant === "header";
   const label = formatMonthLabel(monthStart);
 
   const prev = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftMonth(monthStart, -1))}>
-      Previous
+    <HeaderNavButton
+      type="button"
+      aria-label="Previous"
+      onClick={() => onChange(shiftMonth(monthStart, -1))}
+    >
+      <HeaderPrevArrow />
     </HeaderNavButton>
   ) : (
     <Button variant="ghost" compact onClick={() => onChange(shiftMonth(monthStart, -1))}>
@@ -18,8 +23,12 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   );
 
   const next = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftMonth(monthStart, 1))}>
-      Next
+    <HeaderNavButton
+      type="button"
+      aria-label="Next"
+      onClick={() => onChange(shiftMonth(monthStart, 1))}
+    >
+      <HeaderNextArrow />
     </HeaderNavButton>
   ) : (
     <Button variant="ghost" compact onClick={() => onChange(shiftMonth(monthStart, 1))}>

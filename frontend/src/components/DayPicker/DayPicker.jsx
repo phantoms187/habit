@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { formatLocalIsoDate, shiftLocalIsoDate } from "../../utils/localDate";
 import Button from "../Button";
 import { Controls, DateLabel, HeaderNavButton } from "./DayPicker.styles";
+import { HeaderNextArrow, HeaderPrevArrow } from "./headerNavArrows";
 
 const formatDate = (isoDate) =>
   formatLocalIsoDate(isoDate, {
@@ -15,8 +16,12 @@ const DayPicker = ({ date, onChange, variant = "page" }) => {
   const onHeader = variant === "header";
 
   const prev = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftLocalIsoDate(date, -1))}>
-      Previous
+    <HeaderNavButton
+      type="button"
+      aria-label="Previous"
+      onClick={() => onChange(shiftLocalIsoDate(date, -1))}
+    >
+      <HeaderPrevArrow />
     </HeaderNavButton>
   ) : (
     <Button variant="ghost" compact onClick={() => onChange(shiftLocalIsoDate(date, -1))}>
@@ -25,8 +30,12 @@ const DayPicker = ({ date, onChange, variant = "page" }) => {
   );
 
   const next = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftLocalIsoDate(date, 1))}>
-      Next
+    <HeaderNavButton
+      type="button"
+      aria-label="Next"
+      onClick={() => onChange(shiftLocalIsoDate(date, 1))}
+    >
+      <HeaderNextArrow />
     </HeaderNavButton>
   ) : (
     <Button variant="ghost" compact onClick={() => onChange(shiftLocalIsoDate(date, 1))}>
