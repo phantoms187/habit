@@ -244,6 +244,8 @@ describe("ScheduleList", () => {
     expect(grid.querySelector('[data-gap="before-first"]')).toBeInTheDocument();
     expect(grid.querySelector('[data-gap="after-last"]')).toBeInTheDocument();
     expect(within(grid).queryByText(/unassigned/i)).not.toBeInTheDocument();
+    /* Compressed: only end caps + event rows — not a full wake→bed filler grid. */
+    expect(grid.querySelectorAll("[data-slot]").length).toBeLessThan(8);
   });
 
   it("opens an entry for edit from the pencil control", async () => {

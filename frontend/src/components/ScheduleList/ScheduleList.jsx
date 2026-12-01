@@ -30,7 +30,6 @@ import {
   TitleField,
   TitleRow,
   TimeRow,
-  GapOverlay,
   GridLane,
   GridRow,
   HourRail,
@@ -43,7 +42,13 @@ import {
   TitleToggle,
   Timeline
 } from "./ScheduleList.styles";
-import { buildEndCapGaps } from "../../utils/gapRounding";
+import {
+  buildEndCapGaps,
+  compressedOffsetMinutes,
+  coveredRangesForSchedule,
+  endCapPlacementForSlot,
+  visibleSlotsForCovered
+} from "../../utils/gapRounding";
 
 /** Half-hour row height — keep in sync with DayGrid --slot-h. */
 const SLOT_REM = 2.75;
@@ -399,13 +404,18 @@ const ScheduleList = ({
     return "";
   };
 
-  const slots = halfHourSlots(wakeAt, bedAt);
-  const gridOrigin = slots.length ? timelineMinutes(slots[0], wakeAt) : null;
-  const gridEnd =
-    slots.length && gridOrigin != null ? gridOrigin + slots.length * 30 : null;
+  const allSlots = halfHourSlots(wakeAt, bedAt);
+  const endCapGaps = buildEndCapGaps(items, wakeAt, bedAt);
+  const covered = coveredRangesForSchedule(items, wakeAt, bedAt);
+  /* Only event spans + the two 30m end caps — no wake→bed / mid-day filler rows. */
+  const slots = items.length
+    ? visibleSlotsForCovered(allSlots, wakeAt, covered)
+    : [];
+  const displayOrigin = covered.length ? covered[0].start : null;
+  const displayEnd = covered.length ? covered[covered.length - 1].end : null;
 
   const blockRanges = (() => {
-    if (gridOrigin == null || gridEnd == null) return [];
+    if (displayOrigin == null || displayEnd == null) return [];
     return items
       .map((item) => {
         const startRaw = timelineMinutes(item.starts_at, wakeAt);
@@ -414,24 +424,18 @@ const ScheduleList = ({
         if (endRaw == null) endRaw = startRaw + 30;
         if (endRaw < startRaw) endRaw += DAY_MINUTES;
         if (endRaw <= startRaw) endRaw = startRaw + 30;
-        const start = Math.max(startRaw, gridOrigin);
-        const end = Math.min(endRaw, gridEnd);
-        if (end <= gridOrigin || start >= gridEnd) return null;
+        const start = Math.max(startRaw, displayOrigin);
+        const end = Math.min(endRaw, displayEnd);
+        if (end <= displayOrigin || start >= displayEnd) return null;
         return { id: item.id, start, end, item };
       })
       .filter(Boolean);
   })();
 
   const { layout: columnLayout, overflow: overlapOverflow } = layoutDayBlocks(blockRanges);
-  const endCapGaps =
-    gridOrigin == null
-      ? []
-      : buildEndCapGaps(items, wakeAt, bedAt).filter(
-          (gap) => gap.end > gridOrigin && (gridEnd == null || gap.start < gridEnd)
-        );
 
   const blockGeometry = (range) => {
-    const topMin = Math.max(0, range.start - gridOrigin);
+    const topMin = compressedOffsetMinutes(range.start, displayOrigin, covered);
     /* Full start→end span (no artificial short cap); floor keeps a tap target. */
     const heightMin = Math.max(20, range.end - range.start);
     const { col = 0, cols = 1 } = columnLayout.get(range.id) || {};
@@ -610,22 +614,16 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
                 ))}
               </HourRail>
               <GridLane>
-                {slots.map((time) => (
-                  <GridRow key={`row-${time}`} $hourMark={isHourLabel(time)} data-slot={time} />
-                ))}
-                {endCapGaps.map((gap) => {
-                  const topMin = Math.max(0, gap.start - gridOrigin);
-                  const heightMin = Math.max(
-                    15,
-                    Math.min(gap.end, gridEnd) - Math.max(gap.start, gridOrigin)
-                  );
+                {slots.map((time) => {
+                  const slotStart = timelineMinutes(time, wakeAt);
+                  const placement =
+                    slotStart == null ? null : endCapPlacementForSlot(slotStart, endCapGaps);
                   return (
-                    <GapOverlay
-                      key={gap.key}
-                      aria-hidden="true"
-                      data-gap={gap.placement}
-                      $top={`${(topMin / 30) * SLOT_REM}rem`}
-                      $height={`${(heightMin / 30) * SLOT_REM}rem`}
+                    <GridRow
+                      key={`row-${time}`}
+                      $hourMark={isHourLabel(time)}
+                      data-slot={time}
+                      data-gap={placement || undefined}
                     />
                   );
                 })}

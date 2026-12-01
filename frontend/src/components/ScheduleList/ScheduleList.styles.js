@@ -245,17 +245,6 @@ export const GridLane = styled.div`
     ${({ theme }) => `color-mix(in srgb, ${theme.colors.bark} 28%, transparent)`};
 `;
 
-/** Silent half-hour end-cap spacer on the day grid (no unassigned-time text). */
-export const GapOverlay = styled.div`
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: ${({ $top }) => $top};
-  height: ${({ $height }) => $height};
-  pointer-events: none;
-  z-index: 1;
-`;
-
 export const GridRow = styled.div`
   box-sizing: border-box;
   height: var(--slot-h);
