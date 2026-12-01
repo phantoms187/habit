@@ -214,7 +214,7 @@ describe("ScheduleList", () => {
       <ScheduleList {...readyBounds} items={items} onAdd={jest.fn()} onDelete={jest.fn()} />
     );
     expect(
-      screen.getByText(/More than 6 events overlap at once — ask Dave/)
+      screen.getByText(/More than 6 events overlap at once — ask trip\./)
     ).toBeInTheDocument();
   });
 
