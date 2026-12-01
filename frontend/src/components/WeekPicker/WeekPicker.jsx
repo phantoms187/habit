@@ -53,7 +53,7 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
   return (
     <Controls>
       {prev}
-      <DateLabel $onHeader={onHeader} $allowWrap>
+      <DateLabel $onHeader={onHeader} $allowWrap $fontScale={0.4}>
         {`Week ${week}: `}
         <OrdinalDate {...start} />
         {" - "}

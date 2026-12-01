@@ -7,8 +7,10 @@ export const DateLabel = styled.p`
   max-width: 100%;
   text-align: center;
   font-family: ${({ theme }) => theme.fonts.display};
-  font-size: ${({ $onHeader }) =>
-    $onHeader ? "calc(1.2rem * 1.5 + 4px)" : "1.2rem"};
+  font-size: ${({ $onHeader, $fontScale = 1 }) =>
+    $onHeader
+      ? `calc((1.2rem * 1.5 + 4px) * ${$fontScale})`
+      : `calc(1.2rem * ${$fontScale})`};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
   white-space: ${({ $allowWrap }) => ($allowWrap ? "normal" : "nowrap")};
@@ -23,11 +25,13 @@ export const DateLabel = styled.p`
   }
 
   @media (max-width: 1100px) {
-    font-size: ${({ $onHeader }) => ($onHeader ? "1.35rem" : "1.2rem")};
+    font-size: ${({ $onHeader, $fontScale = 1 }) =>
+      $onHeader ? `calc(1.35rem * ${$fontScale})` : `calc(1.2rem * ${$fontScale})`};
   }
 
   @media (max-width: 720px) {
-    font-size: ${({ $onHeader }) => ($onHeader ? "1.05rem" : "1.1rem")};
+    font-size: ${({ $onHeader, $fontScale = 1 }) =>
+      $onHeader ? `calc(1.05rem * ${$fontScale})` : `calc(1.1rem * ${$fontScale})`};
   }
 `;
 
