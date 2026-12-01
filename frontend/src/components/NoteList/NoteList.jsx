@@ -19,8 +19,9 @@ import {
 } from "./NoteList.styles";
 
 const emptyForm = { title: "", body: "" };
+const DEFAULT_EMPTY = "No notes yet. Capture something small.";
 
-const NoteList = ({ notes, onAdd, onDelete, showAdd = true }) => {
+const NoteList = ({ notes, onAdd, onDelete, showAdd = true, empty = DEFAULT_EMPTY }) => {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const titleRef = useRef(null);
@@ -100,7 +101,7 @@ const NoteList = ({ notes, onAdd, onDelete, showAdd = true }) => {
         ) : null
       }
     >
-      {notes.length === 0 ? <Empty>No notes yet. Capture something small.</Empty> : null}
+      {notes.length === 0 && empty ? <Empty>{empty}</Empty> : null}
       {notes.length > 0 ? (
         <Stack>
           {notes.map((note) => (
@@ -150,7 +151,8 @@ NoteList.propTypes = {
   ).isRequired,
   onAdd: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
-  showAdd: PropTypes.bool
+  showAdd: PropTypes.bool,
+  empty: PropTypes.string
 };
 
 export default NoteList;

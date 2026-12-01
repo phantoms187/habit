@@ -15,7 +15,9 @@ import {
   List
 } from "./TodoList.styles";
 
-const TodoList = ({ todos, onAdd, onToggle, onDelete, showAdd = true }) => {
+const DEFAULT_EMPTY = "No todos yet. Add one small thing.";
+
+const TodoList = ({ todos, onAdd, onToggle, onDelete, showAdd = true, empty = DEFAULT_EMPTY }) => {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const inputRef = useRef(null);
@@ -91,7 +93,7 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete, showAdd = true }) => {
         ) : null
       }
     >
-      {todos.length === 0 ? <Empty>No todos yet. Add one small thing.</Empty> : null}
+      {todos.length === 0 && empty ? <Empty>{empty}</Empty> : null}
       {todos.length ? (
         <List>
           {todos.map((todo) => (
@@ -130,7 +132,8 @@ TodoList.propTypes = {
   onAdd: PropTypes.func.isRequired,
   onToggle: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
-  showAdd: PropTypes.bool
+  showAdd: PropTypes.bool,
+  empty: PropTypes.string
 };
 
 export default TodoList;

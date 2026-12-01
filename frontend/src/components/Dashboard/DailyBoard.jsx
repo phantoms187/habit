@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
 import { useDashboardEdit } from "../SidebarLayout/DashboardEditContext";
@@ -37,12 +37,22 @@ const emptyDay = {
 
 const SPINNER_DELAY_MS = 3000;
 
+const idsOf = (items) => new Set((items || []).map((item) => item.id));
+
+const withoutHidden = (items, hidden) => (items || []).filter((item) => !hidden.has(item.id));
+
+/** Edit mode is blank until the baseline snapshot exists; then only post-edit adds show. */
+const visibleWhileEditing = (items, hidden) => (hidden ? withoutHidden(items, hidden) : []);
+
 const DailyBoard = ({ date }) => {
   const { editing } = useDashboardEdit();
   const [day, setDay] = useState(emptyDay);
   const [loading, setLoading] = useState(true);
   const [showSpinner, setShowSpinner] = useState(false);
   const [error, setError] = useState("");
+  const [editEpoch, setEditEpoch] = useState(0);
+  const [hiddenIds, setHiddenIds] = useState(null);
+  const capturedEpoch = useRef(0);
 
   const loadDay = useCallback(async (nextDate) => {
     setLoading(true);
@@ -72,6 +82,29 @@ const DailyBoard = ({ date }) => {
     return () => clearTimeout(timer);
   }, [loading]);
 
+  // Edit mode starts as a blank slate: hide items present when edit began (or date changed).
+  useEffect(() => {
+    if (editing) {
+      setEditEpoch((current) => current + 1);
+      return undefined;
+    }
+    capturedEpoch.current = 0;
+    setHiddenIds(null);
+    return undefined;
+  }, [editing, date]);
+
+  useEffect(() => {
+    if (!editing || loading || capturedEpoch.current === editEpoch) return;
+    capturedEpoch.current = editEpoch;
+    setHiddenIds({
+      excitements: idsOf(day.excitements),
+      exercises: idsOf(day.exercises),
+      priorities: idsOf(day.priorities),
+      todos: idsOf(day.todos),
+      notes: idsOf(day.notes)
+    });
+  }, [editing, loading, editEpoch, day]);
+
   const run = async (action) => {
     setError("");
     try {
@@ -84,6 +117,19 @@ const DailyBoard = ({ date }) => {
 
   const addFocus = (kind) => (title) => run(() => createFocusItem(date, { kind, title }));
   const removeFocus = (item) => run(() => deleteFocusItem(item.id));
+
+  const blankEdit = editing;
+  const excitements = blankEdit
+    ? visibleWhileEditing(day.excitements, hiddenIds?.excitements)
+    : day.excitements || [];
+  const exercises = blankEdit
+    ? visibleWhileEditing(day.exercises, hiddenIds?.exercises)
+    : day.exercises || [];
+  const priorities = blankEdit
+    ? visibleWhileEditing(day.priorities, hiddenIds?.priorities)
+    : day.priorities || [];
+  const todos = blankEdit ? visibleWhileEditing(day.todos, hiddenIds?.todos) : day.todos || [];
+  const notes = blankEdit ? visibleWhileEditing(day.notes, hiddenIds?.notes) : day.notes || [];
 
   return (
     <>
@@ -100,11 +146,11 @@ const DailyBoard = ({ date }) => {
               key={`excitement-${date}`}
               id="excitement"
               title="I'm Excited about:"
-              empty="No excitement yet."
+              empty={blankEdit ? "" : "No excitement yet."}
               fieldLabel="Excitement today"
               addLabel="Add Excitement"
               placeholder="What's happening"
-              items={day.excitements || []}
+              items={excitements}
               onAdd={addFocus("excitement")}
               onDelete={removeFocus}
               showAdd={editing}
@@ -116,11 +162,11 @@ const DailyBoard = ({ date }) => {
               id="exercise"
               title="Exercise"
               subtitle="ripped yet?"
-              empty="No exercise chosen yet."
+              empty={blankEdit ? "" : "No exercise chosen yet."}
               fieldLabel="Exercise for the day"
               addLabel="Add Exercise"
               placeholder="What's happening"
-              items={day.exercises || []}
+              items={exercises}
               onAdd={addFocus("exercise")}
               onDelete={removeFocus}
               showAdd={editing}
@@ -134,11 +180,11 @@ const DailyBoard = ({ date }) => {
               id="priority"
               title="Priorities"
               subtitle="What are we getting done today?"
-              empty="No priorities yet."
+              empty={blankEdit ? "" : "No priorities yet."}
               fieldLabel="New priority"
               addLabel="Add Priority"
               placeholder="What's happening"
-              items={day.priorities || []}
+              items={priorities}
               onAdd={addFocus("priority")}
               onDelete={removeFocus}
               showAdd={editing}
@@ -147,21 +193,23 @@ const DailyBoard = ({ date }) => {
           <TodosSlot>
             <TodoList
               key={`todos-${date}`}
-              todos={day.todos}
+              todos={todos}
               onAdd={(title) => run(() => createTodo(date, { title }))}
               onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
               showAdd={editing}
+              empty={blankEdit ? "" : undefined}
             />
           </TodosSlot>
         </CardRow>
         <NotesSlot>
           <NoteList
             key={`notes-${date}`}
-            notes={day.notes}
+            notes={notes}
             onAdd={(note) => run(() => createNote(date, note))}
             onDelete={(note) => run(() => deleteNote(note.id))}
             showAdd={editing}
+            empty={blankEdit ? "" : undefined}
           />
         </NotesSlot>
       </Board>
