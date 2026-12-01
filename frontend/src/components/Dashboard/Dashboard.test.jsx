@@ -32,13 +32,12 @@ describe("Dashboard", () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
 
     expect(await screen.findByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
     expect(screen.queryByText("Walk")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Dashboard" })).toHaveLength(1);
 
 
     await user.click(screen.getByText("Add Task"));

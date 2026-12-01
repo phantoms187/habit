@@ -20,7 +20,7 @@ describe("MonthlyPage", () => {
     mockUseAuth.mockReturnValue({ isLoaded: true, isSignedIn: true });
   });
 
-  it("shows the Monthly heading with sidebar nav buttons", () => {
+  it("shows the Monthly heading with a Dashboard sidebar tab", () => {
     renderWithTheme(
       <MemoryRouter initialEntries={["/monthly"]}>
         <Routes>
@@ -30,28 +30,27 @@ describe("MonthlyPage", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Monthly" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "monthly" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "weekly" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "monthly" })).not.toBeInTheDocument();
   });
 
-  it("navigates to /weekly from the sidebar", async () => {
+  it("navigates to /dashboard from the sidebar", async () => {
     const user = userEvent.setup();
 
     renderWithTheme(
       <MemoryRouter initialEntries={["/monthly"]}>
         <Routes>
           <Route path="/monthly" element={<MonthlyPage />} />
-          <Route path="/weekly" element={<p>Weekly route</p>} />
+          <Route path="/dashboard" element={<p>Dashboard route</p>} />
         </Routes>
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole("button", { name: "weekly" }));
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
 
-    expect(screen.getByText("Weekly route")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard route")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Monthly" })).not.toBeInTheDocument();
   });
 });

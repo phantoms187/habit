@@ -1,14 +1,15 @@
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import AuthTokenBridge from "./components/AuthTokenBridge/AuthTokenBridge";
-import Dashboard from "./components/Dashboard";
-import DashboardPage from "./components/DashboardPage";
 import Landing from "./components/Landing";
-import MonthlyPage from "./components/MonthlyPage";
 import RequireAuth from "./components/RequireAuth/RequireAuth";
 import SchedulePage from "./components/SchedulePage";
 import SignInPage from "./components/SignInPage/SignInPage";
 import SignUpPage from "./components/SignUpPage/SignUpPage";
-import WeeklyPage from "./components/WeeklyPage";
+
+const ScheduleViewRedirect = () => {
+  const { view } = useParams();
+  return <Navigate to={`/dashboard/${view || "daily"}`} replace />;
+};
 
 const App = () => (
   <BrowserRouter>
@@ -17,49 +18,22 @@ const App = () => (
       <Route path="/" element={<Landing />} />
       <Route path="/sign-in/*" element={<SignInPage />} />
       <Route path="/sign-up/*" element={<SignUpPage />} />
+      <Route path="/dashboard" element={<Navigate to="/dashboard/daily" replace />} />
       <Route
-        path="/daily"
-        element={
-          <RequireAuth>
-            <Dashboard />
-          </RequireAuth>
-        }
-      />
-      <Route path="/schedule" element={<Navigate to="/schedule/daily" replace />} />
-      <Route
-        path="/schedule/:view"
+        path="/dashboard/:view"
         element={
           <RequireAuth>
             <SchedulePage />
           </RequireAuth>
         }
       />
-      <Route path="/weekly-schedule" element={<Navigate to="/schedule/weekly" replace />} />
-      <Route path="/monthly-schedule" element={<Navigate to="/schedule/monthly" replace />} />
-      <Route
-        path="/weekly"
-        element={
-          <RequireAuth>
-            <WeeklyPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/monthly"
-        element={
-          <RequireAuth>
-            <MonthlyPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/dashboard"
-        element={
-          <RequireAuth>
-            <DashboardPage />
-          </RequireAuth>
-        }
-      />
+      <Route path="/daily" element={<Navigate to="/dashboard/daily" replace />} />
+      <Route path="/weekly" element={<Navigate to="/dashboard/weekly" replace />} />
+      <Route path="/monthly" element={<Navigate to="/dashboard/monthly" replace />} />
+      <Route path="/schedule" element={<Navigate to="/dashboard/daily" replace />} />
+      <Route path="/schedule/:view" element={<ScheduleViewRedirect />} />
+      <Route path="/weekly-schedule" element={<Navigate to="/dashboard/weekly" replace />} />
+      <Route path="/monthly-schedule" element={<Navigate to="/dashboard/monthly" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   </BrowserRouter>

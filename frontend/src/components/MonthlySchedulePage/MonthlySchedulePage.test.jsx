@@ -10,7 +10,7 @@ jest.mock("@clerk/react", () => ({
   UserButton: () => <div data-testid="clerk-user-button" />
 }));
 
-describe("Monthly schedule view (unified Schedule)", () => {
+describe("Monthly dashboard view", () => {
   beforeEach(() => {
     api.fetchDay.mockImplementation(async (date) => ({
       date,
@@ -22,11 +22,11 @@ describe("Monthly schedule view (unified Schedule)", () => {
     }));
   });
 
-  it("loads a calendar month grid and month nav under the schedule view switcher", async () => {
+  it("loads a calendar month grid under the Dashboard view switcher", async () => {
     renderWithTheme(
-      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+      <MemoryRouter initialEntries={["/dashboard/monthly"]}>
         <Routes>
-          <Route path="/schedule/:view" element={<SchedulePage />} />
+          <Route path="/dashboard/:view" element={<SchedulePage />} />
         </Routes>
       </MemoryRouter>
     );
@@ -34,7 +34,7 @@ describe("Monthly schedule view (unified Schedule)", () => {
     expect(screen.getByRole("tab", { name: "Monthly" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
 
     expect(await screen.findByRole("grid", { name: "Monthly schedule" })).toBeInTheDocument();
     expect(screen.getByText("Month walk")).toBeInTheDocument();
@@ -55,9 +55,9 @@ describe("Monthly schedule view (unified Schedule)", () => {
     });
 
     renderWithTheme(
-      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+      <MemoryRouter initialEntries={["/dashboard/monthly"]}>
         <Routes>
-          <Route path="/schedule/:view" element={<SchedulePage />} />
+          <Route path="/dashboard/:view" element={<SchedulePage />} />
         </Routes>
       </MemoryRouter>
     );

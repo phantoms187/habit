@@ -44,10 +44,7 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
   const { pathname } = useLocation();
   const navId = useId();
   const [navOpen, setNavOpen] = useState(false);
-  const onDaily = pathname === "/daily";
-  const onWeekly = pathname === "/weekly";
-  const onMonthly = pathname === "/monthly";
-  const onSchedule = pathname === "/schedule" || pathname.startsWith("/schedule/");
+  const onDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
 
   useEffect(() => {
     setNavOpen(false);
@@ -87,17 +84,8 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
       <PageBody>
         <NavBackdrop $open={navOpen} onClick={() => setNavOpen(false)} aria-hidden="true" />
         <Sidebar id={navId} aria-label="App navigation" $open={navOpen}>
-          <SidebarButton type="button" $active={onDaily} onClick={() => go("/daily")}>
-            daily
-          </SidebarButton>
-          <SidebarButton type="button" $active={onWeekly} onClick={() => go("/weekly")}>
-            weekly
-          </SidebarButton>
-          <SidebarButton type="button" $active={onMonthly} onClick={() => go("/monthly")}>
-            monthly
-          </SidebarButton>
-          <SidebarButton type="button" $active={onSchedule} onClick={() => go("/schedule")}>
-            schedule
+          <SidebarButton type="button" $active={onDashboard} onClick={() => go("/dashboard")}>
+            Dashboard
           </SidebarButton>
         </Sidebar>
         <Pane>{children}</Pane>

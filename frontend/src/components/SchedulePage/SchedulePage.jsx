@@ -89,7 +89,7 @@ const SchedulePage = () => {
   }, [activeView, date, monthStart, today, weekStart]);
 
   if (!VALID_VIEWS.has(activeView)) {
-    return <Navigate to="/schedule/daily" replace />;
+    return <Navigate to="/dashboard/daily" replace />;
   }
 
   return (

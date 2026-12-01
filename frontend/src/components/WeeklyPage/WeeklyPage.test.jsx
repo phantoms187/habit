@@ -16,7 +16,7 @@ jest.mock("@clerk/react", () => {
 });
 
 describe("WeeklyPage", () => {
-  it("shows Weekly heading, week-flip nav, and sidebar links", () => {
+  it("shows Weekly heading, week-flip nav, and Dashboard sidebar tab", () => {
     const thisWeek = startOfWeekSunday(localIsoDate());
 
     renderWithTheme(
@@ -35,28 +35,26 @@ describe("WeeklyPage", () => {
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Today" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "monthly" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "weekly" })).not.toBeInTheDocument();
   });
 
-  it("navigates to /monthly from the sidebar", async () => {
+  it("navigates to /dashboard from the sidebar", async () => {
     const user = userEvent.setup();
 
     renderWithTheme(
       <MemoryRouter initialEntries={["/weekly"]}>
         <Routes>
           <Route path="/weekly" element={<WeeklyPage />} />
-          <Route path="/monthly" element={<p>Monthly route</p>} />
+          <Route path="/dashboard" element={<p>Dashboard route</p>} />
         </Routes>
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole("button", { name: "monthly" }));
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
 
-    expect(screen.getByText("Monthly route")).toBeInTheDocument();
+    expect(screen.getByText("Dashboard route")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Weekly" })).not.toBeInTheDocument();
   });
 });

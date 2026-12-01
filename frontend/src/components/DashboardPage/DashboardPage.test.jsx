@@ -20,7 +20,7 @@ describe("DashboardPage", () => {
     mockUseAuth.mockReturnValue({ isLoaded: true, isSignedIn: true });
   });
 
-  it("shows only the Dashboard heading with sidebar daily button", () => {
+  it("shows the Dashboard heading with a single Dashboard sidebar tab", () => {
     renderWithTheme(
       <MemoryRouter initialEntries={["/dashboard"]}>
         <Routes>
@@ -31,25 +31,24 @@ describe("DashboardPage", () => {
 
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Habit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
   });
 
-  it("navigates to /daily from the sidebar button", async () => {
+  it("keeps the Dashboard sidebar tab on the stub page", async () => {
     const user = userEvent.setup();
 
     renderWithTheme(
       <MemoryRouter initialEntries={["/dashboard"]}>
         <Routes>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/daily" element={<p>Standalone daily route</p>} />
+          <Route path="/dashboard/daily" element={<p>Dashboard daily view</p>} />
         </Routes>
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole("button", { name: "daily" }));
-
-    expect(screen.getByText("Standalone daily route")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
   });
 });
