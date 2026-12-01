@@ -98,11 +98,21 @@ export const SidebarSubnav = styled.div`
   border-left: 1px solid ${({ theme }) => theme.colors.sage};
 `;
 
+export const SidebarTabRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  min-width: 0;
+`;
+
 export const SidebarButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
-  width: 100%;
+  width: ${({ $grow }) => ($grow ? "100%" : "auto")};
+  flex: ${({ $grow }) => ($grow ? "1 1 auto" : "0 0 auto")};
+  min-width: 0;
   box-sizing: border-box;
   margin: 0;
   padding: ${({ $nested }) => ($nested ? "0.28rem 0.7rem" : "0.35rem 0.8rem")};
@@ -113,6 +123,31 @@ export const SidebarButton = styled.button`
   font-family: ${({ theme }) => theme.fonts.body};
   font-weight: 700;
   font-size: ${({ $nested }) => ($nested ? "0.88rem" : "0.95rem")};
+  cursor: pointer;
+  transition: 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: ${({ theme }) => theme.colors.moss};
+  }
+`;
+
+/** Placeholder edit control beside Dashboard — toggle display/edit later. */
+export const SidebarEditButton = styled.button`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid ${({ theme }) => theme.colors.sage};
+  border-radius: ${({ theme }) => theme.radii.pill};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.white};
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
   cursor: pointer;
   transition: 0.15s ease;
 

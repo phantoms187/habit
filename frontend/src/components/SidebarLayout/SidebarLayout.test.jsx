@@ -45,12 +45,14 @@ const renderAppShell = (initialPath = "/dashboard/daily") =>
   );
 
 describe("SidebarLayout", () => {
-  it("exposes Dashboard and Schedule tabs", async () => {
+  it("exposes Dashboard and Schedule tabs with a Dashboard edit pencil", async () => {
     const user = userEvent.setup();
     renderAppShell("/dashboard/weekly");
 
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Schedule" })).not.toBeInTheDocument();
     expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Schedule" }));

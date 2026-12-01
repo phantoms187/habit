@@ -9,7 +9,9 @@ import {
   PageBody,
   Pane,
   Sidebar,
-  SidebarButton
+  SidebarButton,
+  SidebarEditButton,
+  SidebarTabRow
 } from "./SidebarLayout.styles";
 
 const MenuIcon = ({ open }) =>
@@ -85,10 +87,28 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
       <PageBody>
         <NavBackdrop $open={navOpen} onClick={() => setNavOpen(false)} aria-hidden="true" />
         <Sidebar id={navId} aria-label="App navigation" $open={navOpen}>
-          <SidebarButton type="button" $active={onDashboard} onClick={() => go("/dashboard")}>
-            Dashboard
-          </SidebarButton>
-          <SidebarButton type="button" $active={onSchedule} onClick={() => go("/schedule")}>
+          <SidebarTabRow>
+            <SidebarButton
+              type="button"
+              $grow
+              $active={onDashboard}
+              onClick={() => go("/dashboard")}
+            >
+              Dashboard
+            </SidebarButton>
+            <SidebarEditButton
+              type="button"
+              aria-label="Edit Dashboard"
+              title="Edit Dashboard"
+              onClick={(event) => {
+                event.stopPropagation();
+                /* Display/edit toggle comes later — place the control first. */
+              }}
+            >
+              ✎
+            </SidebarEditButton>
+          </SidebarTabRow>
+          <SidebarButton type="button" $grow $active={onSchedule} onClick={() => go("/schedule")}>
             Schedule
           </SidebarButton>
         </Sidebar>
