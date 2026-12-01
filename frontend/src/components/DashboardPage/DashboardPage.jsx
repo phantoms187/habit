@@ -2,6 +2,7 @@ import { UserButton } from "@clerk/react";
 import { useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import Button from "../Button";
+import DailyBoard from "../Dashboard/DailyBoard";
 import { HeaderActions } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
 import { renderPeriodNav } from "../SchedulePage/periodNav";
@@ -20,8 +21,8 @@ const VIEW_LABELS = {
 };
 
 /**
- * Dashboard timeframe shell — same pickers + date banner as Schedule.
- * Scaffold only; trip. will fill main-page content per view.
+ * Dashboard timeframe shell — same header chrome as Schedule.
+ * Daily restores the main-page inputs (excited / exercise / priorities / todos / notes).
  */
 const DashboardPage = () => {
   const { view: viewParam } = useParams();
@@ -78,12 +79,16 @@ const DashboardPage = () => {
         </HeaderActions>
       }
     >
-      <SchedulePane>
-        <Title>Dashboard</Title>
-        <ScaffoldNote>
-          {VIEW_LABELS[activeView]} main page — scaffold for trip. to build out.
-        </ScaffoldNote>
-      </SchedulePane>
+      {activeView === "daily" ? (
+        <DailyBoard date={date} />
+      ) : (
+        <SchedulePane>
+          <Title>Dashboard</Title>
+          <ScaffoldNote>
+            {VIEW_LABELS[activeView]} main page — scaffold for trip. to build out.
+          </ScaffoldNote>
+        </SchedulePane>
+      )}
     </SidebarLayout>
   );
 };
