@@ -8,7 +8,13 @@ import * as api from "../../api/client";
 
 jest.mock("../../api/client");
 jest.mock("@clerk/react", () => ({
-  UserButton: () => <div data-testid="clerk-user-button" />
+  UserButton: () => <div data-testid="clerk-user-button" />,
+  useAuth: () => ({
+    isLoaded: true,
+    isSignedIn: true,
+    userId: "user_test",
+    getToken: async () => "test-token"
+  })
 }));
 
 const payload = {

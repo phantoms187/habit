@@ -12,6 +12,7 @@ jest.mock("@clerk/react", () => {
     useAuth: () => ({
       isLoaded: true,
       isSignedIn: true,
+      userId: "user_test",
       getToken: async () => "test-token"
     }),
     useClerk: () => ({

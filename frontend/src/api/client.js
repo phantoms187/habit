@@ -1,3 +1,5 @@
+import { invalidateScheduleRangeCache } from "./scheduleRangeCache";
+
 const API_BASE = import.meta.env.VITE_API_BASE || "/api/v1";
 
 /** @type {() => Promise<string | null>} */
@@ -7,6 +9,10 @@ let authTokenGetter = async () => null;
 export function setAuthTokenGetter(getter) {
   authTokenGetter = typeof getter === "function" ? getter : async () => null;
 }
+
+const bumpScheduleRangeCache = () => {
+  invalidateScheduleRangeCache();
+};
 
 async function request(path, options = {}) {
   const token = await authTokenGetter();
@@ -63,20 +69,38 @@ export const updateTodo = (id, todo) =>
 
 export const deleteTodo = (id) => request(`/todos/${id}`, { method: "DELETE" });
 
-export const createScheduleItem = (date, schedule_item) =>
-  request("/schedule_items", {
+export const createScheduleItem = async (date, schedule_item) => {
+  const data = await request("/schedule_items", {
     method: "POST",
     body: JSON.stringify({ date, schedule_item })
   });
+  bumpScheduleRangeCache();
+  return data;
+};
 
-export const updateScheduleItem = (id, schedule_item) =>
-  request(`/schedule_items/${id}`, {
+export const updateScheduleItem = async (id, schedule_item) => {
+  const data = await request(`/schedule_items/${id}`, {
     method: "PATCH",
     body: JSON.stringify({ schedule_item })
   });
+  bumpScheduleRangeCache();
+  return data;
+};
 
-export const deleteScheduleItem = (id) =>
-  request(`/schedule_items/${id}`, { method: "DELETE" });
+export const deleteScheduleItem = async (id) => {
+  const data = await request(`/schedule_items/${id}`, { method: "DELETE" });
+  bumpScheduleRangeCache();
+  return data;
+};
+
+/** Enqueue a Google Calendar pull for the current user; clears schedule range cache on success. */
+export const pullGoogleCalendar = async () => {
+  const data = await request("/google_calendar/sync", { method: "POST" });
+  bumpScheduleRangeCache();
+  return data;
+};
+
+export { invalidateScheduleRangeCache };
 
 export const createNote = (date, note) =>
   request("/notes", { method: "POST", body: JSON.stringify({ date, note }) });
