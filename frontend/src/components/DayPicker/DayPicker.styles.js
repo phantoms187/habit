@@ -111,8 +111,8 @@ export const HeaderNavButton = styled.button`
     height: 1.15rem;
   }
 
-  &:hover {
-    background: transparent;
-    filter: brightness(1.08);
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
+    background: ${({ theme }) => theme.colors.moss};
   }
 `;

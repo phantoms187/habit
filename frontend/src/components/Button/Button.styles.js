@@ -48,6 +48,11 @@ const variants = {
     background: transparent;
     color: ${({ theme }) => theme.colors.white};
     border: 1px solid ${({ theme }) => theme.colors.sage};
+
+    &:hover:not(:disabled),
+    &:focus-visible:not(:disabled) {
+      background: ${({ theme }) => theme.colors.moss};
+    }
   `,
   /* + create / pencil — same green as card titles */
   icon: css`
