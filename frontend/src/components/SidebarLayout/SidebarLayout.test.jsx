@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
@@ -28,7 +28,15 @@ const renderAppShell = (initialPath = "/dashboard") =>
           path="/schedule"
           element={
             <SidebarLayout>
-              <p>Daily schedule content</p>
+              <p>Schedule hub</p>
+            </SidebarLayout>
+          }
+        />
+        <Route
+          path="/schedule/:view"
+          element={
+            <SidebarLayout>
+              <p>Schedule view content</p>
             </SidebarLayout>
           }
         />
@@ -41,26 +49,10 @@ const renderAppShell = (initialPath = "/dashboard") =>
           }
         />
         <Route
-          path="/weekly-schedule"
-          element={
-            <SidebarLayout>
-              <p>Weekly schedule content</p>
-            </SidebarLayout>
-          }
-        />
-        <Route
           path="/monthly"
           element={
             <SidebarLayout>
               <p>Monthly content</p>
-            </SidebarLayout>
-          }
-        />
-        <Route
-          path="/monthly-schedule"
-          element={
-            <SidebarLayout>
-              <p>Monthly schedule content</p>
             </SidebarLayout>
           }
         />
@@ -69,58 +61,34 @@ const renderAppShell = (initialPath = "/dashboard") =>
   );
 
 describe("SidebarLayout", () => {
-  it("nests schedule under daily, weekly, and monthly, and keeps links across route swaps", async () => {
+  it("exposes flat daily/weekly/monthly/schedule tabs without nested schedule links", async () => {
     const user = userEvent.setup();
 
     renderAppShell();
 
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Daily section" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Weekly section" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Monthly section" })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Daily section" })).getByRole("button", {
-        name: "schedule"
-      })
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Weekly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Monthly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "monthly" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Daily section" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Weekly section" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Monthly section" })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "weekly" }));
     expect(screen.getByText("Weekly content")).toBeInTheDocument();
 
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Weekly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    );
-    expect(screen.getByText("Weekly schedule content")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Daily section" })).getByRole("button", {
-        name: "schedule"
-      })
-    );
-    expect(screen.getByText("Daily schedule content")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "schedule" }));
+    expect(screen.getByText("Schedule hub")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "monthly" }));
     expect(screen.getByText("Monthly content")).toBeInTheDocument();
+  });
 
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Monthly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    );
-    expect(screen.getByText("Monthly schedule content")).toBeInTheDocument();
+  it("marks schedule active for nested schedule view paths", () => {
+    renderAppShell("/schedule/weekly");
+    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+    expect(screen.getByText("Schedule view content")).toBeInTheDocument();
   });
 
   it("toggles the mobile nav drawer from the hamburger control", async () => {

@@ -33,8 +33,8 @@ describe("MonthlyPage", () => {
     expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "monthly" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Monthly section" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "schedule" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(1);
   });
 
   it("navigates to /weekly from the sidebar", async () => {

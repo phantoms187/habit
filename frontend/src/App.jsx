@@ -4,13 +4,11 @@ import Dashboard from "./components/Dashboard";
 import DashboardPage from "./components/DashboardPage";
 import Landing from "./components/Landing";
 import MonthlyPage from "./components/MonthlyPage";
-import MonthlySchedulePage from "./components/MonthlySchedulePage";
 import RequireAuth from "./components/RequireAuth/RequireAuth";
 import SchedulePage from "./components/SchedulePage";
 import SignInPage from "./components/SignInPage/SignInPage";
 import SignUpPage from "./components/SignUpPage/SignUpPage";
 import WeeklyPage from "./components/WeeklyPage";
-import WeeklySchedulePage from "./components/WeeklySchedulePage";
 
 const App = () => (
   <BrowserRouter>
@@ -27,14 +25,17 @@ const App = () => (
           </RequireAuth>
         }
       />
+      <Route path="/schedule" element={<Navigate to="/schedule/daily" replace />} />
       <Route
-        path="/schedule"
+        path="/schedule/:view"
         element={
           <RequireAuth>
             <SchedulePage />
           </RequireAuth>
         }
       />
+      <Route path="/weekly-schedule" element={<Navigate to="/schedule/weekly" replace />} />
+      <Route path="/monthly-schedule" element={<Navigate to="/schedule/monthly" replace />} />
       <Route
         path="/weekly"
         element={
@@ -44,26 +45,10 @@ const App = () => (
         }
       />
       <Route
-        path="/weekly-schedule"
-        element={
-          <RequireAuth>
-            <WeeklySchedulePage />
-          </RequireAuth>
-        }
-      />
-      <Route
         path="/monthly"
         element={
           <RequireAuth>
             <MonthlyPage />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/monthly-schedule"
-        element={
-          <RequireAuth>
-            <MonthlySchedulePage />
           </RequireAuth>
         }
       />
