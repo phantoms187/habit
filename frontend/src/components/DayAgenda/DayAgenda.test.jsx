@@ -67,13 +67,13 @@ describe("DayAgenda", () => {
     );
 
     expect(screen.getByText("7:00am - Wake Up")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "show gaps" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "expand" })).toHaveAttribute(
       "aria-pressed",
       "false"
     );
     expect(screen.queryByText(/unassigned/)).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "show gaps" }));
+    await user.click(screen.getByRole("button", { name: "expand" }));
     expect(screen.getAllByText("1h unassigned")).toHaveLength(2);
     expect(screen.getByText("1h 30m unassigned")).toBeInTheDocument();
     expect(screen.getByText("12:00pm - Bed Time")).toBeInTheDocument();
