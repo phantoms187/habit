@@ -131,6 +131,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
         </CardRow>
         <NotesSlot>
           <NoteList
+            key={`notes-${weekStart}`}
             notes={weekNotes}
             onAdd={(note) => run(() => createNote(weekStart, note))}
             onDelete={(note) => run(() => deleteNote(note.id))}

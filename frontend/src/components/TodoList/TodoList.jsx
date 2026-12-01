@@ -16,17 +16,9 @@ import {
 } from "./TodoList.styles";
 
 const TodoList = ({ todos, onAdd, onToggle, onDelete }) => {
-  const [adding, setAdding] = useState(() => todos.length === 0);
+  const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const inputRef = useRef(null);
-  const prevCount = useRef(todos.length);
-
-  useEffect(() => {
-    const count = todos.length;
-    if (count === 0 && prevCount.current > 0) setAdding(true);
-    if (count > 0 && prevCount.current === 0) setAdding(false);
-    prevCount.current = count;
-  }, [todos.length]);
 
   useEffect(() => {
     if (adding) inputRef.current?.focus();

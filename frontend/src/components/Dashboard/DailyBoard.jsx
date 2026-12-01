@@ -95,6 +95,7 @@ const DailyBoard = ({ date }) => {
         <CardRow>
           <ExcitementSlot>
             <EntryList
+              key={`excitement-${date}`}
               id="excitement"
               title="I'm Excited about:"
               empty="No excitement yet."
@@ -108,6 +109,7 @@ const DailyBoard = ({ date }) => {
           </ExcitementSlot>
           <ExerciseSlot>
             <EntryList
+              key={`exercise-${date}`}
               id="exercise"
               title="Exercise"
               subtitle="ripped yet?"
@@ -124,6 +126,7 @@ const DailyBoard = ({ date }) => {
         <CardRow>
           <PrioritiesSlot>
             <EntryList
+              key={`priority-${date}`}
               id="priority"
               title="Priorities"
               subtitle="What are we getting done today?"
@@ -138,6 +141,7 @@ const DailyBoard = ({ date }) => {
           </PrioritiesSlot>
           <TodosSlot>
             <TodoList
+              key={`todos-${date}`}
               todos={day.todos}
               onAdd={(title) => run(() => createTodo(date, { title }))}
               onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
@@ -147,6 +151,7 @@ const DailyBoard = ({ date }) => {
         </CardRow>
         <NotesSlot>
           <NoteList
+            key={`notes-${date}`}
             notes={day.notes}
             onAdd={(note) => run(() => createNote(date, note))}
             onDelete={(note) => run(() => deleteNote(note.id))}
