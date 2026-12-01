@@ -102,16 +102,16 @@ const DayAgenda = ({ title, items, onDelete, wakeAt = "", bedAt = "" }) => {
         <GapsToggle
           type="button"
           aria-pressed={gapsExpanded}
-          aria-label={gapsExpanded ? "minimize" : "expand"}
+          aria-label={gapsExpanded ? "hide gaps" : "show gaps"}
           onClick={() => setGapsExpanded((current) => !current)}
         >
           {gapsExpanded ? (
             <>
-              minimize <span aria-hidden="true">▴</span>
+              hide gaps <span aria-hidden="true">▴</span>
             </>
           ) : (
             <>
-              expand <span aria-hidden="true">▾</span>
+              show gaps <span aria-hidden="true">▾</span>
             </>
           )}
         </GapsToggle>
