@@ -19,7 +19,7 @@ const renderDashboard = (path = "/dashboard/daily") =>
   );
 
 describe("DashboardPage", () => {
-  it("scaffolds timeframe chrome with Daily|Weekly|Monthly|Agenda and date banner", () => {
+  it("scaffolds timeframe chrome with date above Daily|Weekly|Monthly|Agenda in the header", () => {
     renderDashboard();
 
     expect(screen.getByRole("tablist", { name: "Dashboard views" })).toBeInTheDocument();
@@ -27,7 +27,9 @@ describe("DashboardPage", () => {
     expect(screen.getByRole("tab", { name: "Weekly" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Monthly" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Agenda" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
+    const previous = screen.getByRole("button", { name: "Previous" });
+    const tablist = screen.getByRole("tablist", { name: "Dashboard views" });
+    expect(previous.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     expect(

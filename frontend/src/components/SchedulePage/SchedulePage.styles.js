@@ -12,6 +12,17 @@ export const SchedulePane = styled.div`
   }
 `;
 
+/** Date row + view switcher stacked in the app header. */
+export const HeaderTimeframe = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+`;
+
 export const ViewSwitcher = styled.div`
   display: inline-flex;
   flex-wrap: wrap;
@@ -42,24 +53,6 @@ export const ViewButton = styled.button`
   &:hover:not(:disabled) {
     background: ${({ theme }) => theme.colors.moss};
   }
-`;
-
-export const PeriodHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0.85rem 1rem;
-  border: 1px solid ${({ theme }) => theme.colors.sage};
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: linear-gradient(
-    135deg,
-    ${({ theme }) => theme.colors.forestDeep},
-    ${({ theme }) => theme.colors.forest}
-  );
-  color: ${({ theme }) => theme.colors.fern};
 `;
 
 export const AgendaStack = styled.div`

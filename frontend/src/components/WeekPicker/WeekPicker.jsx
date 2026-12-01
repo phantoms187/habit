@@ -1,7 +1,13 @@
 import PropTypes from "prop-types";
 import { shiftWeekSunday, weekRangeLabelParts } from "../../utils/localDate";
 import Button from "../Button";
-import { Controls, DateLabel, HeaderNavButton } from "../DayPicker/DayPicker.styles";
+import {
+  Controls,
+  DateLabel,
+  HeaderNavButton,
+  WeekLabelStack
+} from "../DayPicker/DayPicker.styles";
+import { HeaderNextArrow, HeaderPrevArrow } from "../DayPicker/headerNavArrows";
 
 const OrdinalDate = ({ weekday, month, day, suffix }) => (
   <>
@@ -22,8 +28,12 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
   const { week, year, start, end } = weekRangeLabelParts(weekStart);
 
   const prev = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftWeekSunday(weekStart, -1))}>
-      Previous
+    <HeaderNavButton
+      type="button"
+      aria-label="Previous"
+      onClick={() => onChange(shiftWeekSunday(weekStart, -1))}
+    >
+      <HeaderPrevArrow />
     </HeaderNavButton>
   ) : (
     <Button variant="ghost" compact onClick={() => onChange(shiftWeekSunday(weekStart, -1))}>
@@ -32,8 +42,12 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
   );
 
   const next = onHeader ? (
-    <HeaderNavButton type="button" onClick={() => onChange(shiftWeekSunday(weekStart, 1))}>
-      Next
+    <HeaderNavButton
+      type="button"
+      aria-label="Next"
+      onClick={() => onChange(shiftWeekSunday(weekStart, 1))}
+    >
+      <HeaderNextArrow />
     </HeaderNavButton>
   ) : (
     <Button variant="ghost" compact onClick={() => onChange(shiftWeekSunday(weekStart, 1))}>
@@ -44,13 +58,15 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
   return (
     <Controls>
       {prev}
-      <DateLabel $onHeader={onHeader} $allowWrap>
-        {`Week ${week}: `}
-        <OrdinalDate {...start} />
-        {" - "}
-        <OrdinalDate {...end} />
-        {`, ${year}`}
-      </DateLabel>
+      <WeekLabelStack>
+        <DateLabel $onHeader={onHeader}>{`Week ${week}`}</DateLabel>
+        <DateLabel $onHeader={onHeader} $allowWrap $tone="weekRange">
+          <OrdinalDate {...start} />
+          {" - "}
+          <OrdinalDate {...end} />
+          {`, ${year}`}
+        </DateLabel>
+      </WeekLabelStack>
       {next}
     </Controls>
   );

@@ -18,7 +18,7 @@ import { isLocalIsoDate, localIsoDate, startOfMonth, startOfWeekSunday } from ".
 import AgendaScheduleBoard from "./AgendaScheduleBoard";
 import { renderPeriodNav } from "./periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
-import { PeriodHeader, SchedulePane, Status } from "./SchedulePage.styles";
+import { HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
 
 const emptyScheduleDay = {
   schedule_items: [],
@@ -119,11 +119,14 @@ const SchedulePage = () => {
   return (
     <SidebarLayout
       nav={
-        <ScheduleViewSwitcher
-          activeView={activeView}
-          basePath="/schedule"
-          ariaLabel="Schedule views"
-        />
+        <HeaderTimeframe>
+          {periodNav}
+          <ScheduleViewSwitcher
+            activeView={activeView}
+            basePath="/schedule"
+            ariaLabel="Schedule views"
+          />
+        </HeaderTimeframe>
       }
       action={
         <HeaderActions>
@@ -134,7 +137,6 @@ const SchedulePage = () => {
         </HeaderActions>
       }
     >
-      <PeriodHeader>{periodNav}</PeriodHeader>
       {activeView === "daily" && status ? <Status>{status}</Status> : null}
       {activeView === "daily" && error ? <Status $error>{error}</Status> : null}
       <SchedulePane>
