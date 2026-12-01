@@ -24,8 +24,9 @@ import {
   LabelAnchor,
   PickerNavButton,
   PickerPopover,
-  PickerToolbar,
+  PickerToolbarGroup,
   PickerToolbarLabel,
+  PickerToolbarSplit,
   WeekdayLabel,
   WeekdayRow,
   WeekLabelStack
@@ -55,6 +56,7 @@ const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" })
   const { week, year, start, end } = weekRangeLabelParts(weekStart);
   const [open, setOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState(() => startOfMonth(selectedWeekStart));
+  const [hoveredWeekStart, setHoveredWeekStart] = useState(null);
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -62,7 +64,10 @@ const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" })
   }, [weekStart]);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!open) {
+      setHoveredWeekStart(null);
+      return undefined;
+    }
 
     const closeOnClickAway = (event) => {
       if (rootRef.current && !rootRef.current.contains(event.target)) {
@@ -145,50 +150,59 @@ const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" })
         </WeekLabelStack>
         {open ? (
           <PickerPopover role="dialog" aria-label="Choose a week">
-            <PickerToolbar>
-              <PickerNavButton
-                type="button"
-                aria-label="Previous month"
-                onClick={() => setViewMonth((current) => shiftMonth(current, -1))}
-              >
-                <HeaderPrevArrow />
-              </PickerNavButton>
-              <PickerToolbarLabel>{monthName}</PickerToolbarLabel>
-              <PickerNavButton
-                type="button"
-                aria-label="Next month"
-                onClick={() => setViewMonth((current) => shiftMonth(current, 1))}
-              >
-                <HeaderNextArrow />
-              </PickerNavButton>
-            </PickerToolbar>
-            <PickerToolbar>
-              <PickerNavButton
-                type="button"
-                aria-label="Previous year"
-                onClick={() => setViewMonth((current) => shiftMonth(current, -12))}
-              >
-                <HeaderPrevArrow />
-              </PickerNavButton>
-              <PickerToolbarLabel>{viewYear}</PickerToolbarLabel>
-              <PickerNavButton
-                type="button"
-                aria-label="Next year"
-                onClick={() => setViewMonth((current) => shiftMonth(current, 12))}
-              >
-                <HeaderNextArrow />
-              </PickerNavButton>
-            </PickerToolbar>
+            <PickerToolbarSplit>
+              <PickerToolbarGroup role="group" aria-label="Month">
+                <PickerNavButton
+                  type="button"
+                  aria-label="Previous month"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, -1))}
+                >
+                  <HeaderPrevArrow />
+                </PickerNavButton>
+                <PickerToolbarLabel>{monthName}</PickerToolbarLabel>
+                <PickerNavButton
+                  type="button"
+                  aria-label="Next month"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, 1))}
+                >
+                  <HeaderNextArrow />
+                </PickerNavButton>
+              </PickerToolbarGroup>
+              <PickerToolbarGroup role="group" aria-label="Year">
+                <PickerNavButton
+                  type="button"
+                  aria-label="Previous year"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, -12))}
+                >
+                  <HeaderPrevArrow />
+                </PickerNavButton>
+                <PickerToolbarLabel>{viewYear}</PickerToolbarLabel>
+                <PickerNavButton
+                  type="button"
+                  aria-label="Next year"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, 12))}
+                >
+                  <HeaderNextArrow />
+                </PickerNavButton>
+              </PickerToolbarGroup>
+            </PickerToolbarSplit>
             <WeekdayRow>
               {WEEKDAYS.map((weekday) => (
                 <WeekdayLabel key={weekday}>{weekday}</WeekdayLabel>
               ))}
             </WeekdayRow>
-            <DayGrid role="grid" aria-label={formatMonthLabel(viewMonth)}>
+            <DayGrid
+              role="grid"
+              aria-label={formatMonthLabel(viewMonth)}
+              onMouseLeave={() => setHoveredWeekStart(null)}
+            >
               {gridDates.map((gridDate) => {
                 const dayNumber = parseLocalIsoDate(gridDate).getDate();
                 const cellWeekStart = startOfWeekSunday(gridDate);
                 const weekSelected = cellWeekStart === selectedWeekStart;
+                const weekHovered = Boolean(
+                  hoveredWeekStart && cellWeekStart === hoveredWeekStart && !weekSelected
+                );
                 const outside = !isSameMonth(gridDate, viewMonth);
                 return (
                   <DayCellButton
@@ -202,8 +216,11 @@ const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" })
                     aria-current={gridDate === today ? "date" : undefined}
                     aria-pressed={weekSelected}
                     $weekSelected={weekSelected}
+                    $weekHovered={weekHovered}
                     $today={gridDate === today}
                     $outside={outside}
+                    onMouseEnter={() => setHoveredWeekStart(cellWeekStart)}
+                    onFocus={() => setHoveredWeekStart(cellWeekStart)}
                     onClick={() => selectWeek(gridDate)}
                   >
                     {dayNumber}

@@ -44,6 +44,8 @@ describe("WeekPicker", () => {
     );
 
     expect(screen.getByRole("dialog", { name: "Choose a week" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Month" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Year" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous month" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous year" })).toBeInTheDocument();
 
@@ -57,6 +59,11 @@ describe("WeekPicker", () => {
       name: "Select week of December 6, 2026"
     });
     expect(weekButtons.length).toBeGreaterThanOrEqual(1);
+    await user.hover(weekButtons[0]);
+    expect(
+      screen.getAllByRole("button", { name: "Select week of December 6, 2026" })
+    ).toHaveLength(7);
+
     await user.click(weekButtons[0]);
     expect(onChange).toHaveBeenCalledWith("2026-12-06");
     expect(screen.queryByRole("dialog", { name: "Choose a week" })).not.toBeInTheDocument();

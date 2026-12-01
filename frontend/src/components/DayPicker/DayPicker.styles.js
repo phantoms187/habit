@@ -222,6 +222,22 @@ export const PickerToolbar = styled.div`
   margin-bottom: 0.55rem;
 `;
 
+/** Week picker: month controls left, year controls right, one row. */
+export const PickerToolbarSplit = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+`;
+
+export const PickerToolbarGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+`;
+
 export const PickerToolbarLabel = styled.p`
   margin: 0;
   flex: 1;
@@ -232,6 +248,11 @@ export const PickerToolbarLabel = styled.p`
   font-weight: 700;
   color: ${({ theme }) => theme.colors.forest};
   white-space: nowrap;
+
+  ${PickerToolbarGroup} & {
+    flex: 0 1 auto;
+    padding: 0 0.15rem;
+  }
 `;
 
 export const PickerNavButton = styled.button`
@@ -291,14 +312,18 @@ export const DayCellButton = styled.button`
   min-width: 2rem;
   min-height: 2rem;
   border: 1px solid
-    ${({ $selected, $weekSelected, $today, theme }) => {
+    ${({ $selected, $weekSelected, $weekHovered, $today, theme }) => {
       if ($selected || $weekSelected) return theme.colors.forest;
+      if ($weekHovered) return theme.colors.sage;
       if ($today) return theme.colors.sage;
       return "transparent";
     }};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $selected, $weekSelected, theme }) =>
-    $selected || $weekSelected ? theme.colors.forest : "transparent"};
+  background: ${({ $selected, $weekSelected, $weekHovered, theme }) => {
+    if ($selected || $weekSelected) return theme.colors.forest;
+    if ($weekHovered) return theme.colors.parchment;
+    return "transparent";
+  }};
   color: ${({ $selected, $weekSelected, $outside, theme }) => {
     if ($selected || $weekSelected) return theme.colors.white;
     if ($outside) return theme.colors.muted;
@@ -306,13 +331,16 @@ export const DayCellButton = styled.button`
   }};
   font: inherit;
   font-size: 0.85rem;
-  font-weight: ${({ $selected, $weekSelected, $today }) =>
-    $selected || $weekSelected || $today ? 700 : 600};
+  font-weight: ${({ $selected, $weekSelected, $weekHovered, $today }) =>
+    $selected || $weekSelected || $weekHovered || $today ? 700 : 600};
   cursor: pointer;
 
   &:hover {
-    background: ${({ $selected, $weekSelected, theme }) =>
-      $selected || $weekSelected ? theme.colors.moss : theme.colors.parchment};
+    background: ${({ $selected, $weekSelected, $weekHovered, theme }) => {
+      if ($selected || $weekSelected) return theme.colors.moss;
+      if ($weekHovered) return theme.colors.parchment;
+      return theme.colors.parchment;
+    }};
   }
 `;
 

@@ -30,6 +30,8 @@ describe("DayPicker", () => {
     );
 
     expect(screen.getByRole("dialog", { name: "Choose a date" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Month" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Year" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous month" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous year" })).toBeInTheDocument();
 
