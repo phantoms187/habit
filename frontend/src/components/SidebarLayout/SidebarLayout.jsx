@@ -10,7 +10,9 @@ import {
   Pane,
   Sidebar,
   SidebarButton,
-  SidebarButtonPencil
+  SidebarDashLabel,
+  SidebarDashPencil,
+  SidebarDashTab
 } from "./SidebarLayout.styles";
 
 const MenuIcon = ({ open }) =>
@@ -86,16 +88,23 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
       <PageBody>
         <NavBackdrop $open={navOpen} onClick={() => setNavOpen(false)} aria-hidden="true" />
         <Sidebar id={navId} aria-label="App navigation" $open={navOpen}>
-          <SidebarButton
-            type="button"
-            $withTrailingIcon
-            $active={onDashboard}
-            onClick={() => go("/dashboard")}
-          >
-            <span>Dashboard</span>
-            {/* Display/edit toggle comes later — pencil is decorative for now. */}
-            <SidebarButtonPencil aria-hidden="true">✎</SidebarButtonPencil>
-          </SidebarButton>
+          <SidebarDashTab $active={onDashboard}>
+            <SidebarDashLabel type="button" onClick={() => go("/dashboard")}>
+              Dashboard
+            </SidebarDashLabel>
+            <SidebarDashPencil
+              type="button"
+              data-sidebar-pencil
+              aria-label="Edit Dashboard"
+              title="Edit Dashboard"
+              onClick={(event) => {
+                event.stopPropagation();
+                /* Display/edit toggle comes later. */
+              }}
+            >
+              ✎
+            </SidebarDashPencil>
+          </SidebarDashTab>
           <SidebarButton type="button" $active={onSchedule} onClick={() => go("/schedule")}>
             Schedule
           </SidebarButton>

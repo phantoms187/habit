@@ -101,9 +101,7 @@ export const SidebarSubnav = styled.div`
 export const SidebarButton = styled.button`
   display: inline-flex;
   align-items: center;
-  justify-content: ${({ $withTrailingIcon }) =>
-    $withTrailingIcon ? "space-between" : "flex-start"};
-  gap: ${({ $withTrailingIcon }) => ($withTrailingIcon ? "0.45rem" : "0")};
+  justify-content: flex-start;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
@@ -124,15 +122,70 @@ export const SidebarButton = styled.button`
   }
 `;
 
-/** Inline trailing glyph inside a sidebar tab (e.g. Dashboard pencil). */
-export const SidebarButtonPencil = styled.span`
+/**
+ * Continuous Dashboard pill with two hit targets:
+ * label hover → full pill highlight; pencil hover → circular highlight only.
+ */
+export const SidebarDashTab = styled.div`
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 0.28rem 0 0;
+  border: 1px solid ${({ theme }) => theme.colors.sage};
+  border-radius: ${({ theme }) => theme.radii.pill};
+  background: ${({ $active, theme }) => ($active ? theme.colors.moss : "transparent")};
+  color: ${({ theme }) => theme.colors.white};
+  transition: 0.15s ease;
+
+  &:hover:not(:has([data-sidebar-pencil]:hover)) {
+    background: ${({ theme }) => theme.colors.moss};
+  }
+`;
+
+export const SidebarDashLabel = styled.button`
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0.55rem 0.35rem 0.8rem;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radii.pill};
+  background: transparent;
+  color: inherit;
+  font-family: ${({ theme }) => theme.fonts.body};
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+`;
+
+export const SidebarDashPencil = styled.button`
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   font-size: 0.95rem;
   line-height: 1;
-  opacity: 0.92;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: ${({ theme }) => theme.colors.moss};
+    filter: brightness(1.18);
+  }
 `;
 
 export const Pane = styled.div`
