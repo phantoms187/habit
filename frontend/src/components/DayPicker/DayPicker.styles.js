@@ -1,5 +1,8 @@
 import styled from "styled-components";
 
+/** Week N (28px/1.2) + gap + range (16px/1.25) — tallest period label in the header. */
+export const HEADER_PERIOD_LABEL_MIN_HEIGHT = "calc(28px * 1.2 + 0.15rem + 16px * 1.25)";
+
 export const DateLabel = styled.p`
   margin: 0;
   flex: 0 1 auto;
@@ -18,7 +21,11 @@ export const DateLabel = styled.p`
   white-space: ${({ $allowWrap }) => ($allowWrap ? "normal" : "nowrap")};
   overflow: ${({ $allowWrap }) => ($allowWrap ? "visible" : "hidden")};
   text-overflow: ${({ $allowWrap }) => ($allowWrap ? "clip" : "ellipsis")};
-  line-height: ${({ $allowWrap }) => ($allowWrap ? 1.25 : "inherit")};
+  line-height: ${({ $allowWrap, $onHeader }) => {
+    if ($allowWrap) return 1.25;
+    if ($onHeader) return 1.2;
+    return "inherit";
+  }};
 
   > sup {
     font-size: 0.55em;
@@ -45,11 +52,13 @@ export const WeekLabelStack = styled.div`
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
+  min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
   text-align: center;
 `;
 
 /**
  * Prev | Date | Next — fixed 42px gaps (not space-between / far apart).
+ * min-height matches weekly/agenda so daily/monthly don't shrink the header.
  */
 export const Controls = styled.div`
   display: inline-flex;
@@ -60,6 +69,7 @@ export const Controls = styled.div`
   width: auto;
   max-width: 100%;
   min-width: 0;
+  min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
   box-sizing: border-box;
   margin: 0 auto;
 

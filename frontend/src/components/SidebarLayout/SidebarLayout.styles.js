@@ -124,7 +124,7 @@ export const SidebarButton = styled.button`
 
 /**
  * Continuous Dashboard pill with two hit targets:
- * label hover → full pill highlight; pencil hover → circular highlight only.
+ * label hover → full pill highlight; pencil hover → circle (default) + icon (moss).
  */
 export const SidebarDashTab = styled.div`
   display: flex;
@@ -179,12 +179,13 @@ export const SidebarDashPencil = styled.button`
   font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 
   &:hover,
   &:focus-visible {
-    background: ${({ theme }) => theme.colors.moss};
-    filter: brightness(1.18);
+    /* Invert of label hover: circle = default (unselected) fill, icon = moss highlight. */
+    background: ${({ theme }) => theme.colors.white};
+    color: ${({ theme }) => theme.colors.moss};
   }
 `;
 
