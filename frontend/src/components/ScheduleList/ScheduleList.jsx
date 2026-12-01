@@ -587,8 +587,8 @@ const ScheduleList = ({
           <>
             {overlapOverflow ? (
               <OverflowFlag role="status">
-                More than {MAX_OVERLAP_COLS} events overlap at once — ask Dave before guessing a
-                layout.
+More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessing a
+                  layout.
               </OverflowFlag>
             ) : null}
             <DayGrid aria-label="Half-hour schedule">
