@@ -1,15 +1,11 @@
-import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AuthTokenBridge from "./components/AuthTokenBridge/AuthTokenBridge";
+import DashboardPage from "./components/DashboardPage";
 import Landing from "./components/Landing";
 import RequireAuth from "./components/RequireAuth/RequireAuth";
 import SchedulePage from "./components/SchedulePage";
 import SignInPage from "./components/SignInPage/SignInPage";
 import SignUpPage from "./components/SignUpPage/SignUpPage";
-
-const ScheduleViewRedirect = () => {
-  const { view } = useParams();
-  return <Navigate to={`/dashboard/${view || "daily"}`} replace />;
-};
 
 const App = () => (
   <BrowserRouter>
@@ -23,6 +19,15 @@ const App = () => (
         path="/dashboard/:view"
         element={
           <RequireAuth>
+            <DashboardPage />
+          </RequireAuth>
+        }
+      />
+      <Route path="/schedule" element={<Navigate to="/schedule/daily" replace />} />
+      <Route
+        path="/schedule/:view"
+        element={
+          <RequireAuth>
             <SchedulePage />
           </RequireAuth>
         }
@@ -30,10 +35,8 @@ const App = () => (
       <Route path="/daily" element={<Navigate to="/dashboard/daily" replace />} />
       <Route path="/weekly" element={<Navigate to="/dashboard/weekly" replace />} />
       <Route path="/monthly" element={<Navigate to="/dashboard/monthly" replace />} />
-      <Route path="/schedule" element={<Navigate to="/dashboard/daily" replace />} />
-      <Route path="/schedule/:view" element={<ScheduleViewRedirect />} />
-      <Route path="/weekly-schedule" element={<Navigate to="/dashboard/weekly" replace />} />
-      <Route path="/monthly-schedule" element={<Navigate to="/dashboard/monthly" replace />} />
+      <Route path="/weekly-schedule" element={<Navigate to="/schedule/weekly" replace />} />
+      <Route path="/monthly-schedule" element={<Navigate to="/schedule/monthly" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   </BrowserRouter>

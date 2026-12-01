@@ -10,7 +10,7 @@ jest.mock("@clerk/react", () => ({
   UserButton: () => <div data-testid="clerk-user-button" />
 }));
 
-describe("Weekly dashboard view", () => {
+describe("Weekly schedule view", () => {
   beforeEach(() => {
     api.fetchDay.mockImplementation(async (date) => ({
       date,
@@ -22,13 +22,13 @@ describe("Weekly dashboard view", () => {
     }));
   });
 
-  it("loads Sun–Sat day cards and week notes from /dashboard/weekly", async () => {
+  it("loads Sun–Sat day cards and week notes from /schedule/weekly", async () => {
     const thisWeek = startOfWeekSunday(localIsoDate());
 
     renderWithTheme(
-      <MemoryRouter initialEntries={["/dashboard/weekly"]}>
+      <MemoryRouter initialEntries={["/schedule/weekly"]}>
         <Routes>
-          <Route path="/dashboard/:view" element={<SchedulePage />} />
+          <Route path="/schedule/:view" element={<SchedulePage />} />
         </Routes>
       </MemoryRouter>
     );
@@ -39,7 +39,7 @@ describe("Weekly dashboard view", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
 
     expect(await screen.findByText("Week walk")).toBeInTheDocument();
     expect(screen.getByText("Trail")).toBeInTheDocument();

@@ -2,19 +2,29 @@ import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import { ViewButton, ViewSwitcher } from "./SchedulePage.styles";
 
-export const SCHEDULE_VIEWS = [
-  { id: "daily", label: "Daily", path: "/dashboard/daily" },
-  { id: "weekly", label: "Weekly", path: "/dashboard/weekly" },
-  { id: "monthly", label: "Monthly", path: "/dashboard/monthly" },
-  { id: "agenda", label: "Agenda", path: "/dashboard/agenda" }
+export const TIMEFRAME_VIEWS = [
+  { id: "daily", label: "Daily" },
+  { id: "weekly", label: "Weekly" },
+  { id: "monthly", label: "Monthly" },
+  { id: "agenda", label: "Agenda" }
 ];
 
-const ScheduleViewSwitcher = ({ activeView }) => {
+/** @deprecated use TIMEFRAME_VIEWS */
+export const SCHEDULE_VIEWS = TIMEFRAME_VIEWS.map((view) => ({
+  ...view,
+  path: `/schedule/${view.id}`
+}));
+
+const ScheduleViewSwitcher = ({
+  activeView,
+  basePath = "/schedule",
+  ariaLabel = "Schedule views"
+}) => {
   const navigate = useNavigate();
 
   return (
-    <ViewSwitcher role="tablist" aria-label="Dashboard views">
-      {SCHEDULE_VIEWS.map((view) => {
+    <ViewSwitcher role="tablist" aria-label={ariaLabel}>
+      {TIMEFRAME_VIEWS.map((view) => {
         const active = view.id === activeView;
         return (
           <ViewButton
@@ -24,7 +34,7 @@ const ScheduleViewSwitcher = ({ activeView }) => {
             aria-selected={active}
             $active={active}
             onClick={() => {
-              if (!active) navigate(view.path);
+              if (!active) navigate(`${basePath}/${view.id}`);
             }}
           >
             {view.label}
@@ -36,7 +46,9 @@ const ScheduleViewSwitcher = ({ activeView }) => {
 };
 
 ScheduleViewSwitcher.propTypes = {
-  activeView: PropTypes.oneOf(SCHEDULE_VIEWS.map((view) => view.id)).isRequired
+  activeView: PropTypes.oneOf(TIMEFRAME_VIEWS.map((view) => view.id)).isRequired,
+  basePath: PropTypes.string,
+  ariaLabel: PropTypes.string
 };
 
 export default ScheduleViewSwitcher;

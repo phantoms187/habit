@@ -18,31 +18,31 @@ const payload = {
   bed_at: "00:11"
 };
 
-const renderDashboard = (path = "/dashboard/daily") =>
+const renderSchedule = (path = "/schedule/daily") =>
   renderWithTheme(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/dashboard/:view" element={<SchedulePage />} />
+        <Route path="/schedule/:view" element={<SchedulePage />} />
         <Route path="/dashboard" element={<p>Dashboard hub</p>} />
       </Routes>
     </MemoryRouter>
   );
 
-describe("SchedulePage (Dashboard shell)", () => {
+describe("SchedulePage", () => {
   beforeEach(() => {
     api.fetchDay.mockResolvedValue(payload);
   });
 
-  it("loads today's schedule with Dashboard view switcher and single sidebar tab", async () => {
-    renderDashboard();
+  it("loads today's schedule with Schedule view switcher and dual sidebar tabs", async () => {
+    renderSchedule();
 
-    expect(screen.getByRole("tablist", { name: "Dashboard views" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "Schedule views" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Weekly" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Monthly" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Agenda" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Dashboard" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalled();
@@ -50,7 +50,7 @@ describe("SchedulePage (Dashboard shell)", () => {
   });
 
   it("keeps period navigation under the view switcher", async () => {
-    renderDashboard();
+    renderSchedule();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("SchedulePage (Dashboard shell)", () => {
       notes: []
     }));
 
-    renderDashboard();
+    renderSchedule();
     await screen.findByText("Walk");
     await user.click(screen.getByRole("tab", { name: "Weekly" }));
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
@@ -73,9 +73,9 @@ describe("SchedulePage (Dashboard shell)", () => {
     });
   });
 
-  it("navigates to /dashboard from the sidebar Dashboard tab", async () => {
+  it("navigates to Dashboard from the sidebar", async () => {
     const user = userEvent.setup();
-    renderDashboard();
+    renderSchedule();
     await user.click(screen.getByRole("button", { name: "Dashboard" }));
     expect(screen.getByText("Dashboard hub")).toBeInTheDocument();
   });

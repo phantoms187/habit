@@ -5,9 +5,18 @@ export const Title = styled.h1`
   text-align: center;
   color: ${({ theme }) => theme.colors.forestDeep};
   font-family: ${({ theme }) => theme.fonts.display};
-  font-size: clamp(2rem, 5vw, 2.85rem);
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
   font-weight: 650;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  padding: 3rem 1.25rem 4rem;
+`;
+
+export const ScaffoldNote = styled.p`
+  margin: 0.35rem auto 0;
+  max-width: 28rem;
+  text-align: center;
+  color: ${({ theme }) => theme.colors.muted};
+  font-family: ${({ theme }) => theme.fonts.body};
+  font-size: 1rem;
+  line-height: 1.45;
 `;

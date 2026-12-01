@@ -33,6 +33,7 @@ describe("Dashboard", () => {
     );
 
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
 
     expect(await screen.findByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();

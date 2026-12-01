@@ -10,7 +10,7 @@ jest.mock("@clerk/react", () => ({
   UserButton: () => <div data-testid="clerk-user-button" />
 }));
 
-describe("Monthly dashboard view", () => {
+describe("Monthly schedule view", () => {
   beforeEach(() => {
     api.fetchDay.mockImplementation(async (date) => ({
       date,
@@ -22,11 +22,11 @@ describe("Monthly dashboard view", () => {
     }));
   });
 
-  it("loads a calendar month grid under the Dashboard view switcher", async () => {
+  it("loads a calendar month grid under the Schedule view switcher", async () => {
     renderWithTheme(
-      <MemoryRouter initialEntries={["/dashboard/monthly"]}>
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
         <Routes>
-          <Route path="/dashboard/:view" element={<SchedulePage />} />
+          <Route path="/schedule/:view" element={<SchedulePage />} />
         </Routes>
       </MemoryRouter>
     );
@@ -34,7 +34,7 @@ describe("Monthly dashboard view", () => {
     expect(screen.getByRole("tab", { name: "Monthly" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
 
     expect(await screen.findByRole("grid", { name: "Monthly schedule" })).toBeInTheDocument();
     expect(screen.getByText("Month walk")).toBeInTheDocument();
@@ -55,9 +55,9 @@ describe("Monthly dashboard view", () => {
     });
 
     renderWithTheme(
-      <MemoryRouter initialEntries={["/dashboard/monthly"]}>
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
         <Routes>
-          <Route path="/dashboard/:view" element={<SchedulePage />} />
+          <Route path="/schedule/:view" element={<SchedulePage />} />
         </Routes>
       </MemoryRouter>
     );

@@ -1,41 +1,87 @@
-import { useAuth, useClerk } from "@clerk/react";
-import { useNavigate } from "react-router-dom";
+import { UserButton } from "@clerk/react";
+import { useMemo, useState } from "react";
+import { Navigate, useParams } from "react-router-dom";
 import Button from "../Button";
 import { HeaderActions } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
-import { Title } from "./DashboardPage.styles";
+import { renderPeriodNav } from "../SchedulePage/periodNav";
+import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "../SchedulePage/ScheduleViewSwitcher";
+import { PeriodHeader, SchedulePane } from "../SchedulePage/SchedulePage.styles";
+import { localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
+import { ScaffoldNote, Title } from "./DashboardPage.styles";
 
+const VALID_VIEWS = new Set(TIMEFRAME_VIEWS.map((view) => view.id));
+
+const VIEW_LABELS = {
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+  agenda: "Agenda"
+};
+
+/**
+ * Dashboard timeframe shell — same pickers + date banner as Schedule.
+ * Scaffold only; trip. will fill main-page content per view.
+ */
 const DashboardPage = () => {
-  const { isLoaded, isSignedIn } = useAuth();
-  const { signOut } = useClerk();
-  const navigate = useNavigate();
+  const { view: viewParam } = useParams();
+  const activeView = viewParam || "daily";
+  const today = localIsoDate();
+  const [date, setDate] = useState(today);
+  const [weekStart, setWeekStart] = useState(() => startOfWeekSunday(today));
+  const [monthStart, setMonthStart] = useState(() => startOfMonth(today));
 
-  let action = null;
-  if (isLoaded) {
-    action = isSignedIn ? (
-      <HeaderActions>
-        <Button
-          variant="header"
-          compact
-          onClick={() => {
-            void signOut({ redirectUrl: "/" });
-          }}
-        >
-          Log Out
-        </Button>
-      </HeaderActions>
-    ) : (
-      <HeaderActions>
-        <Button variant="header" compact onClick={() => navigate("/sign-in")}>
-          Log In
-        </Button>
-      </HeaderActions>
-    );
+  const onToday = () => {
+    const nextToday = localIsoDate();
+    setDate(nextToday);
+    setWeekStart(startOfWeekSunday(nextToday));
+    setMonthStart(startOfMonth(nextToday));
+  };
+
+  const periodNav = useMemo(
+    () =>
+      renderPeriodNav({
+        activeView,
+        date,
+        today,
+        weekStart,
+        monthStart,
+        setDate,
+        setWeekStart,
+        setMonthStart
+      }),
+    [activeView, date, monthStart, today, weekStart]
+  );
+
+  if (!VALID_VIEWS.has(activeView)) {
+    return <Navigate to="/dashboard/daily" replace />;
   }
 
   return (
-    <SidebarLayout action={action}>
-      <Title>Dashboard</Title>
+    <SidebarLayout
+      nav={
+        <ScheduleViewSwitcher
+          activeView={activeView}
+          basePath="/dashboard"
+          ariaLabel="Dashboard views"
+        />
+      }
+      action={
+        <HeaderActions>
+          <Button variant="header" compact onClick={onToday}>
+            Today
+          </Button>
+          <UserButton />
+        </HeaderActions>
+      }
+    >
+      <PeriodHeader>{periodNav}</PeriodHeader>
+      <SchedulePane>
+        <Title>Dashboard</Title>
+        <ScaffoldNote>
+          {VIEW_LABELS[activeView]} main page — scaffold for trip. to build out.
+        </ScaffoldNote>
+      </SchedulePane>
     </SidebarLayout>
   );
 };

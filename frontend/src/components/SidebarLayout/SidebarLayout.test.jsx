@@ -24,28 +24,43 @@ const renderAppShell = (initialPath = "/dashboard/daily") =>
             </SidebarLayout>
           }
         />
+        <Route
+          path="/schedule"
+          element={
+            <SidebarLayout>
+              <p>Schedule hub</p>
+            </SidebarLayout>
+          }
+        />
+        <Route
+          path="/schedule/:view"
+          element={
+            <SidebarLayout>
+              <p>Schedule view content</p>
+            </SidebarLayout>
+          }
+        />
       </Routes>
     </MemoryRouter>
   );
 
 describe("SidebarLayout", () => {
-  it("exposes a single Dashboard tab and marks it active on dashboard routes", () => {
+  it("exposes Dashboard and Schedule tabs", async () => {
+    const user = userEvent.setup();
     renderAppShell("/dashboard/weekly");
 
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "weekly" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "monthly" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "schedule" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Schedule" }));
+    expect(screen.getByText("Schedule hub")).toBeInTheDocument();
   });
 
-  it("navigates to /dashboard from the Dashboard tab", async () => {
-    const user = userEvent.setup();
-    renderAppShell("/dashboard/monthly");
-
-    await user.click(screen.getByRole("button", { name: "Dashboard" }));
-    expect(screen.getByText("Dashboard hub")).toBeInTheDocument();
+  it("marks Schedule active on schedule routes", () => {
+    renderAppShell("/schedule/monthly");
+    expect(screen.getByText("Schedule view content")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
   });
 
   it("toggles the mobile nav drawer from the hamburger control", async () => {

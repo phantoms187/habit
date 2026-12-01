@@ -2,12 +2,9 @@ import { UserButton } from "@clerk/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import Button from "../Button";
-import DayPicker from "../DayPicker";
 import { HeaderActions } from "../Header/Header.styles";
-import MonthPicker from "../MonthPicker";
 import ScheduleList from "../ScheduleList";
 import SidebarLayout from "../SidebarLayout";
-import WeekPicker from "../WeekPicker";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
 import {
@@ -19,7 +16,8 @@ import {
 } from "../../api/client";
 import { localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
 import AgendaScheduleBoard from "./AgendaScheduleBoard";
-import ScheduleViewSwitcher, { SCHEDULE_VIEWS } from "./ScheduleViewSwitcher";
+import { renderPeriodNav } from "./periodNav";
+import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
 import { PeriodHeader, SchedulePane, Status } from "./SchedulePage.styles";
 
 const emptyScheduleDay = {
@@ -28,7 +26,7 @@ const emptyScheduleDay = {
   bed_at: "00:11"
 };
 
-const VALID_VIEWS = new Set(SCHEDULE_VIEWS.map((view) => view.id));
+const VALID_VIEWS = new Set(TIMEFRAME_VIEWS.map((view) => view.id));
 
 const SchedulePage = () => {
   const { view: viewParam } = useParams();
@@ -78,23 +76,34 @@ const SchedulePage = () => {
     setMonthStart(startOfMonth(nextToday));
   };
 
-  const periodNav = useMemo(() => {
-    if (activeView === "weekly" || activeView === "agenda") {
-      return <WeekPicker weekStart={weekStart} onChange={setWeekStart} variant="header" />;
-    }
-    if (activeView === "monthly") {
-      return <MonthPicker monthStart={monthStart} onChange={setMonthStart} variant="header" />;
-    }
-    return <DayPicker date={date} today={today} onChange={setDate} variant="header" />;
-  }, [activeView, date, monthStart, today, weekStart]);
+  const periodNav = useMemo(
+    () =>
+      renderPeriodNav({
+        activeView,
+        date,
+        today,
+        weekStart,
+        monthStart,
+        setDate,
+        setWeekStart,
+        setMonthStart
+      }),
+    [activeView, date, monthStart, today, weekStart]
+  );
 
   if (!VALID_VIEWS.has(activeView)) {
-    return <Navigate to="/dashboard/daily" replace />;
+    return <Navigate to="/schedule/daily" replace />;
   }
 
   return (
     <SidebarLayout
-      nav={<ScheduleViewSwitcher activeView={activeView} />}
+      nav={
+        <ScheduleViewSwitcher
+          activeView={activeView}
+          basePath="/schedule"
+          ariaLabel="Schedule views"
+        />
+      }
       action={
         <HeaderActions>
           <Button variant="header" compact onClick={onToday}>

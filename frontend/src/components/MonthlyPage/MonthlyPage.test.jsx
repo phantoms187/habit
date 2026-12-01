@@ -31,26 +31,27 @@ describe("MonthlyPage", () => {
 
     expect(screen.getByRole("heading", { name: "Monthly" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "daily" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "weekly" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "monthly" })).not.toBeInTheDocument();
   });
 
-  it("navigates to /dashboard from the sidebar", async () => {
+  it("navigates to Schedule from the sidebar", async () => {
     const user = userEvent.setup();
 
     renderWithTheme(
       <MemoryRouter initialEntries={["/monthly"]}>
         <Routes>
           <Route path="/monthly" element={<MonthlyPage />} />
-          <Route path="/dashboard" element={<p>Dashboard route</p>} />
+          <Route path="/schedule" element={<p>Schedule route</p>} />
         </Routes>
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    await user.click(screen.getByRole("button", { name: "Schedule" }));
 
-    expect(screen.getByText("Dashboard route")).toBeInTheDocument();
+    expect(screen.getByText("Schedule route")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Monthly" })).not.toBeInTheDocument();
   });
 });
