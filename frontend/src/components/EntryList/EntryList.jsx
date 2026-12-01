@@ -107,7 +107,7 @@ const EntryList = ({
           ) : null
         }
       >
-        {items.length === 0 ? <Empty>{empty}</Empty> : null}
+        {items.length === 0 && empty ? <Empty>{empty}</Empty> : null}
         {items.length > 0 ? (
           <Stack>
             {items.map((item) => (
@@ -155,7 +155,7 @@ EntryList.propTypes = {
   id: PropTypes.string.isRequired,
   title: PropTypes.string.isRequired,
   subtitle: PropTypes.string,
-  empty: PropTypes.string.isRequired,
+  empty: PropTypes.string,
   fieldLabel: PropTypes.string.isRequired,
   addLabel: PropTypes.string.isRequired,
   placeholder: PropTypes.string.isRequired,

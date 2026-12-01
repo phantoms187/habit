@@ -78,6 +78,39 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Add Note")).not.toBeInTheDocument();
   });
 
+  it("starts edit mode as a blank slate and restores content in display mode", async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByText("Sunshine");
+
+    expect(screen.getByText("Ship it")).toBeInTheDocument();
+    expect(screen.getByText("Make tea")).toBeInTheDocument();
+    expect(screen.getByText("Go slowly.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit Dashboard" }));
+
+    expect(screen.queryByText("Sunshine")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ship it")).not.toBeInTheDocument();
+    expect(screen.queryByText("Make tea")).not.toBeInTheDocument();
+    expect(screen.queryByText("Go slowly.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No excitement yet.")).not.toBeInTheDocument();
+    expect(screen.queryByText("No priorities yet.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No todos yet/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No notes yet/)).not.toBeInTheDocument();
+    expect(screen.getByText("Add Excitement")).toBeInTheDocument();
+    expect(screen.getByText("Add Exercise")).toBeInTheDocument();
+    expect(screen.getByText("Add Priority")).toBeInTheDocument();
+    expect(screen.getByText("Add Task")).toBeInTheDocument();
+    expect(screen.getByText("Add Note")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Done editing Dashboard" }));
+
+    expect(screen.getByText("Sunshine")).toBeInTheDocument();
+    expect(screen.getByText("Ship it")).toBeInTheDocument();
+    expect(screen.getByText("Make tea")).toBeInTheDocument();
+    expect(screen.getByText("Go slowly.")).toBeInTheDocument();
+  });
+
   it("keeps non-daily views as scaffolds", async () => {
     const user = userEvent.setup();
     renderDashboard();

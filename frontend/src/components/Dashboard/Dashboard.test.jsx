@@ -46,6 +46,16 @@ describe("Dashboard", () => {
       "aria-pressed",
       "true"
     );
+    expect(screen.queryByText("Make tea")).not.toBeInTheDocument();
+    expect(screen.queryByText("Go slowly.")).not.toBeInTheDocument();
+
+    api.fetchDay.mockResolvedValue({
+      ...payload,
+      todos: [
+        { id: 10, title: "Make tea", completed: false, position: 0 },
+        { id: 11, title: "Write", completed: false, position: 1 }
+      ]
+    });
 
     await user.click(screen.getByText("Add Task"));
     await user.type(screen.getByLabelText("New todo"), "Write");
@@ -55,5 +65,7 @@ describe("Dashboard", () => {
       expect(api.createTodo).toHaveBeenCalled();
       expect(api.fetchDay.mock.calls.length).toBeGreaterThan(1);
     });
+    expect(await screen.findByText("Write")).toBeInTheDocument();
+    expect(screen.queryByText("Make tea")).not.toBeInTheDocument();
   });
 });
