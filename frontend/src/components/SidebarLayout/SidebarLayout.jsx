@@ -10,8 +10,7 @@ import {
   Pane,
   Sidebar,
   SidebarButton,
-  SidebarEditButton,
-  SidebarTabRow
+  SidebarButtonPencil
 } from "./SidebarLayout.styles";
 
 const MenuIcon = ({ open }) =>
@@ -87,28 +86,17 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
       <PageBody>
         <NavBackdrop $open={navOpen} onClick={() => setNavOpen(false)} aria-hidden="true" />
         <Sidebar id={navId} aria-label="App navigation" $open={navOpen}>
-          <SidebarTabRow>
-            <SidebarButton
-              type="button"
-              $grow
-              $active={onDashboard}
-              onClick={() => go("/dashboard")}
-            >
-              Dashboard
-            </SidebarButton>
-            <SidebarEditButton
-              type="button"
-              aria-label="Edit Dashboard"
-              title="Edit Dashboard"
-              onClick={(event) => {
-                event.stopPropagation();
-                /* Display/edit toggle comes later — place the control first. */
-              }}
-            >
-              ✎
-            </SidebarEditButton>
-          </SidebarTabRow>
-          <SidebarButton type="button" $grow $active={onSchedule} onClick={() => go("/schedule")}>
+          <SidebarButton
+            type="button"
+            $withTrailingIcon
+            $active={onDashboard}
+            onClick={() => go("/dashboard")}
+          >
+            <span>Dashboard</span>
+            {/* Display/edit toggle comes later — pencil is decorative for now. */}
+            <SidebarButtonPencil aria-hidden="true">✎</SidebarButtonPencil>
+          </SidebarButton>
+          <SidebarButton type="button" $active={onSchedule} onClick={() => go("/schedule")}>
             Schedule
           </SidebarButton>
         </Sidebar>
