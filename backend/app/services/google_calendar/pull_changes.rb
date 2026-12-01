@@ -7,14 +7,18 @@ module GoogleCalendar
   #
   # v1: events.list + syncToken (polling). Watch webhooks only enqueue this.
   # Conflicts: ConflictResolver → Google wins (overwrite local ScheduleItem).
+  #
+  # Pulls every calendar from calendarList.list (paginated), not only primary.
+  # Full sync omits timeMin/timeMax (effectively unbounded); keeps maxResults +
+  # nextPageToken pagination. Per-calendar syncTokens stored as JSON on the
+  # connection row.
   class PullChanges
     class Error < StandardError; end
     class NotImplemented < Error; end
     class ApiError < Error; end
 
     EVENTS_BASE = "https://www.googleapis.com/calendar/v3/calendars".freeze
-    FULL_SYNC_LOOKBACK_DAYS = 30
-    FULL_SYNC_LOOKAHEAD_DAYS = 90
+    CALENDAR_LIST_URL = "https://www.googleapis.com/calendar/v3/users/me/calendarList".freeze
     MAX_RESULTS = 250
 
     class << self
@@ -37,29 +41,50 @@ module GoogleCalendar
       return :skipped_oauth_not_configured unless OauthClient.configured?
 
       access_token = OauthClient.ensure_access_token!(connection: connection)
-      calendar_id = connection.calendar_id.presence || "primary"
-
       # Warm classic palette cache (colors.get); ignore failures — Colors falls back.
       Colors.event_palette(access_token: access_token)
-      @calendar_background = resolve_calendar_background!(
-        connection: connection,
-        calendar_id: calendar_id,
-        access_token: access_token
-      )
       @access_token = access_token
 
-      events, next_sync_token = fetch_all_events(
-        connection: connection,
-        calendar_id: calendar_id,
-        access_token: access_token
-      )
+      calendars = list_calendars(access_token: access_token)
+      if calendars.empty?
+        calendars = [ { "id" => connection.calendar_id.presence || "primary" } ]
+      end
+      calendar_ids = calendars.filter_map { |cal| cal["id"].presence }.uniq
 
-      events.each { |event| apply_event!(event) }
+      sync_tokens = parse_sync_tokens(connection.sync_token)
+      events_with_bg = []
+      next_sync_tokens = {}
+      primary_bg = nil
+      preferred_id = connection.calendar_id.presence || "primary"
+
+      calendars.each do |cal|
+        calendar_id = cal["id"].presence
+        next if calendar_id.blank?
+
+        bg = Colors.calendar_background(cal, access_token: access_token).presence ||
+             Colors.normalize_hex(connection.calendar_background_color)
+        primary_bg = bg if calendar_id == preferred_id || primary_bg.nil?
+
+        cal_events, next_token = fetch_all_events(
+          connection: connection,
+          calendar_id: calendar_id,
+          access_token: access_token,
+          sync_token: sync_tokens[calendar_id]
+        )
+        cal_events.each { |event| events_with_bg << [ event, bg ] }
+        if next_token.present?
+          next_sync_tokens[calendar_id] = next_token
+        elsif sync_tokens[calendar_id].present?
+          next_sync_tokens[calendar_id] = sync_tokens[calendar_id]
+        end
+      end
+
+      events_with_bg.each { |event, bg| apply_event!(event, calendar_background: bg) }
 
       connection.update!(
-        sync_token: next_sync_token.presence || connection.sync_token,
+        sync_token: encode_sync_tokens(next_sync_tokens).presence || connection.sync_token,
         last_pulled_at: Time.current,
-        calendar_background_color: @calendar_background
+        calendar_background_color: primary_bg
       )
 
       {
@@ -68,25 +93,80 @@ module GoogleCalendar
         updated: @stats[:updated],
         deleted: @stats[:deleted],
         skipped: @stats[:skipped],
-        event_count: events.size
+        event_count: events_with_bg.size,
+        calendar_count: calendar_ids.size
       }
     end
 
     private
 
-    def fetch_all_events(connection:, calendar_id:, access_token:)
-      if connection.sync_token.present?
+    def list_calendars(access_token:)
+      items = []
+      page_token = nil
+      token = access_token
+      refreshed = false
+
+      loop do
+        body =
+          begin
+            request_calendar_list_page(access_token: token, page_token: page_token)
+          rescue ApiError => e
+            if !refreshed && unauthorized?(e)
+              connection = @user.google_calendar_connection
+              token = OauthClient.refresh_and_store!(connection: connection).access_token
+              refreshed = true
+              retry
+            end
+            raise
+          end
+
+        items.concat(Array(body["items"]))
+        page_token = body["nextPageToken"]
+        break if page_token.blank?
+      end
+
+      items
+    end
+
+    def request_calendar_list_page(access_token:, page_token:)
+      uri = URI.parse(CALENDAR_LIST_URL)
+      params = { maxResults: MAX_RESULTS }
+      params[:pageToken] = page_token if page_token.present?
+      uri.query = URI.encode_www_form(params)
+
+      response = Net::HTTP.start(
+        uri.host,
+        uri.port,
+        use_ssl: true,
+        open_timeout: 10,
+        read_timeout: 30
+      ) do |http|
+        request = Net::HTTP::Get.new(uri)
+        request["Authorization"] = "Bearer #{access_token}"
+        request["Accept"] = "application/json"
+        http.request(request)
+      end
+
+      parse_events_response!(response)
+    rescue SocketError, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
+      raise ApiError, "Google Calendar request failed (#{e.message})"
+    end
+
+    def fetch_all_events(connection:, calendar_id:, access_token:, sync_token:)
+      if sync_token.present?
         begin
           return list_paginated(
             calendar_id: calendar_id,
             access_token: access_token,
-            sync_token: connection.sync_token
+            sync_token: sync_token
           )
         rescue ApiError => e
           raise unless gone_sync_token?(e)
 
-          Rails.logger.info("[GoogleCalendar::PullChanges] syncToken expired (410); full sync")
-          connection.update!(sync_token: nil)
+          Rails.logger.info(
+            "[GoogleCalendar::PullChanges] syncToken expired (410) for #{calendar_id}; full sync"
+          )
+          clear_calendar_sync_token!(connection, calendar_id)
         end
       end
 
@@ -95,6 +175,12 @@ module GoogleCalendar
         access_token: access_token,
         sync_token: nil
       )
+    end
+
+    def clear_calendar_sync_token!(connection, calendar_id)
+      tokens = parse_sync_tokens(connection.sync_token)
+      tokens.delete(calendar_id)
+      connection.update!(sync_token: encode_sync_tokens(tokens).presence)
     end
 
     def gone_sync_token?(error)
@@ -148,13 +234,12 @@ module GoogleCalendar
           # syncToken cannot be mixed with timeMin/timeMax/singleEvents/etc.
           { syncToken: sync_token, maxResults: MAX_RESULTS }
         else
-          now = Time.current
+          # Full sync: omit timeMin/timeMax so historical + future events are
+          # included (paginated). singleEvents expands recurring instances.
           {
             maxResults: MAX_RESULTS,
             singleEvents: true,
-            showDeleted: true,
-            timeMin: (now - FULL_SYNC_LOOKBACK_DAYS.days).utc.iso8601,
-            timeMax: (now + FULL_SYNC_LOOKAHEAD_DAYS.days).utc.iso8601
+            showDeleted: true
           }
         end
       params[:pageToken] = page_token if page_token.present?
@@ -199,51 +284,31 @@ module GoogleCalendar
       raise ApiError, "Google Calendar returned invalid JSON (HTTP #{response.code})"
     end
 
-    def resolve_calendar_background!(connection:, calendar_id:, access_token:)
-      entry = fetch_calendar_list_entry(calendar_id: calendar_id, access_token: access_token)
-      Colors.calendar_background(entry, access_token: access_token).presence ||
-        Colors.normalize_hex(connection.calendar_background_color)
-    rescue ApiError => e
-      Rails.logger.info("[GoogleCalendar::PullChanges] calendarList unavailable (#{e.message})")
-      Colors.normalize_hex(connection.calendar_background_color)
-    end
+    # Legacy: plain syncToken string → treat as token for "primary".
+    # Current: JSON object of calendar_id => syncToken.
+    def parse_sync_tokens(raw)
+      return {} if raw.blank?
 
-    def fetch_calendar_list_entry(calendar_id:, access_token:)
-      uri = URI.parse(
-        "https://www.googleapis.com/calendar/v3/users/me/calendarList/#{CGI.escape(calendar_id)}"
-      )
-      token = access_token
-      refreshed = false
+      stripped = raw.to_s.strip
+      if stripped.start_with?("{")
+        parsed = JSON.parse(stripped)
+        return parsed.transform_keys(&:to_s) if parsed.is_a?(Hash)
 
-      loop do
-        response = Net::HTTP.start(
-          uri.host,
-          uri.port,
-          use_ssl: true,
-          open_timeout: 10,
-          read_timeout: 15
-        ) do |http|
-          request = Net::HTTP::Get.new(uri)
-          request["Authorization"] = "Bearer #{token}"
-          request["Accept"] = "application/json"
-          http.request(request)
-        end
-
-        code = response.code.to_i
-        if code == 401 && !refreshed
-          connection = @user.google_calendar_connection
-          token = OauthClient.refresh_and_store!(connection: connection).access_token
-          refreshed = true
-          next
-        end
-
-        return parse_events_response!(response)
+        {}
+      else
+        { "primary" => stripped }
       end
-    rescue SocketError, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
-      raise ApiError, "Google calendarList failed (#{e.message})"
+    rescue JSON::ParserError
+      { "primary" => raw.to_s }
     end
 
-    def apply_event!(event)
+    def encode_sync_tokens(tokens)
+      return nil if tokens.blank?
+
+      JSON.generate(tokens)
+    end
+
+    def apply_event!(event, calendar_background: nil)
       if event["status"].to_s == "cancelled"
         handle_cancelled!(event)
         return
@@ -253,7 +318,7 @@ module GoogleCalendar
         begin
           EventMapper.to_habit_attributes(
             event,
-            calendar_background: @calendar_background,
+            calendar_background: calendar_background,
             access_token: @access_token
           )
         rescue EventMapper::UnmappableEvent => e
