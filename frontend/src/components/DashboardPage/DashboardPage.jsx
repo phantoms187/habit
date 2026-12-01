@@ -6,7 +6,7 @@ import { HeaderActions } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
 import { renderPeriodNav } from "../SchedulePage/periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "../SchedulePage/ScheduleViewSwitcher";
-import { PeriodHeader, SchedulePane } from "../SchedulePage/SchedulePage.styles";
+import { HeaderTimeframe, SchedulePane } from "../SchedulePage/SchedulePage.styles";
 import { localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
 import { ScaffoldNote, Title } from "./DashboardPage.styles";
 
@@ -60,11 +60,14 @@ const DashboardPage = () => {
   return (
     <SidebarLayout
       nav={
-        <ScheduleViewSwitcher
-          activeView={activeView}
-          basePath="/dashboard"
-          ariaLabel="Dashboard views"
-        />
+        <HeaderTimeframe>
+          {periodNav}
+          <ScheduleViewSwitcher
+            activeView={activeView}
+            basePath="/dashboard"
+            ariaLabel="Dashboard views"
+          />
+        </HeaderTimeframe>
       }
       action={
         <HeaderActions>
@@ -75,7 +78,6 @@ const DashboardPage = () => {
         </HeaderActions>
       }
     >
-      <PeriodHeader>{periodNav}</PeriodHeader>
       <SchedulePane>
         <Title>Dashboard</Title>
         <ScaffoldNote>

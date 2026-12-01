@@ -4,7 +4,7 @@ import styled from "styled-components";
 export const Bar = styled.header`
   position: relative;
   display: grid;
-  /* Brand | nav (flexible) | Today — nav keeps room so Prev/Date/Next stay apart */
+  /* Brand | timeframe (date + view tabs) | Today */
   grid-template-columns: minmax(0, auto) minmax(12rem, 1fr) minmax(0, auto);
   align-items: center;
   gap: 0.75rem 1rem;
@@ -18,7 +18,7 @@ export const Bar = styled.header`
   overflow: hidden;
 
   @media (max-width: 900px) {
-    /* Brand + Today on top; hamburger sits beside the date row under the logo. */
+    /* Brand + Today on top; hamburger beside date/tabs under the logo. */
     grid-template-columns: ${({ $hasLeading }) =>
       $hasLeading ? "auto minmax(0, 1fr) auto" : "minmax(0, 1fr) auto"};
     grid-template-areas: ${({ $hasLeading }) =>

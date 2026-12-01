@@ -78,11 +78,17 @@ describe("SchedulePage", () => {
     expect(api.fetchDay).toHaveBeenCalledWith("2026-11-28");
   });
 
-  it("keeps period navigation under the view switcher", async () => {
+  it("keeps the view switcher under the date in the header", async () => {
     renderSchedule();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
+    const previous = screen.getByRole("button", { name: "Previous" });
+    const next = screen.getByRole("button", { name: "Next" });
+    const tablist = screen.getByRole("tablist", { name: "Schedule views" });
+    expect(previous).toBeInTheDocument();
+    expect(next).toBeInTheDocument();
+    expect(previous.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveTextContent(/^Da/);
+    expect(screen.getByRole("tab", { name: "Weekly" })).toHaveTextContent(/^We/);
   });
 
   it("switches to weekly view from the top buttons only", async () => {
