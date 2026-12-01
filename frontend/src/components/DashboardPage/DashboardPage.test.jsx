@@ -4,52 +4,54 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
 import DashboardPage from "./DashboardPage";
 
-const mockUseAuth = jest.fn();
+jest.mock("@clerk/react", () => ({
+  UserButton: () => <div data-testid="clerk-user-button" />
+}));
 
-jest.mock("@clerk/react", () => {
-  const React = require("react");
-  return {
-    ClerkProvider: ({ children }) => children,
-    useAuth: () => mockUseAuth(),
-    useClerk: () => ({ signOut: jest.fn() })
-  };
-});
+const renderDashboard = (path = "/dashboard/daily") =>
+  renderWithTheme(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/dashboard/:view" element={<DashboardPage />} />
+        <Route path="/schedule" element={<p>Schedule hub</p>} />
+      </Routes>
+    </MemoryRouter>
+  );
 
 describe("DashboardPage", () => {
-  beforeEach(() => {
-    mockUseAuth.mockReturnValue({ isLoaded: true, isSignedIn: true });
-  });
+  it("scaffolds timeframe chrome with Daily|Weekly|Monthly|Agenda and date banner", () => {
+    renderDashboard();
 
-  it("shows only the Dashboard heading with sidebar daily button", () => {
-    renderWithTheme(
-      <MemoryRouter initialEntries={["/dashboard"]}>
-        <Routes>
-          <Route path="/dashboard" element={<DashboardPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
-
+    expect(screen.getByRole("tablist", { name: "Dashboard views" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Weekly" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Monthly" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Agenda" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Habit" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Today" })).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Daily main page — scaffold for trip. to build out.")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
   });
 
-  it("navigates to /daily from the sidebar button", async () => {
+  it("switches scaffold copy with the timeframe tabs", async () => {
     const user = userEvent.setup();
+    renderDashboard();
 
-    renderWithTheme(
-      <MemoryRouter initialEntries={["/dashboard"]}>
-        <Routes>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/daily" element={<p>Standalone daily route</p>} />
-        </Routes>
-      </MemoryRouter>
-    );
+    await user.click(screen.getByRole("tab", { name: "Weekly" }));
+    expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByText("Weekly main page — scaffold for trip. to build out.")
+    ).toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole("button", { name: "daily" }));
-
-    expect(screen.getByText("Standalone daily route")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Dashboard" })).not.toBeInTheDocument();
+  it("navigates to Schedule from the sidebar", async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+    await user.click(screen.getByRole("button", { name: "Schedule" }));
+    expect(screen.getByText("Schedule hub")).toBeInTheDocument();
   });
 });

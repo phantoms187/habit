@@ -1,10 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
 import SidebarLayout from "./SidebarLayout";
 
-const renderAppShell = (initialPath = "/dashboard") =>
+const renderAppShell = (initialPath = "/dashboard/daily") =>
   renderWithTheme(
     <MemoryRouter initialEntries={[initialPath]}>
       <Routes>
@@ -12,15 +12,15 @@ const renderAppShell = (initialPath = "/dashboard") =>
           path="/dashboard"
           element={
             <SidebarLayout>
-              <h1>Dashboard</h1>
+              <p>Dashboard hub</p>
             </SidebarLayout>
           }
         />
         <Route
-          path="/daily"
+          path="/dashboard/:view"
           element={
             <SidebarLayout>
-              <p>Daily content</p>
+              <p>Dashboard view content</p>
             </SidebarLayout>
           }
         />
@@ -28,39 +28,15 @@ const renderAppShell = (initialPath = "/dashboard") =>
           path="/schedule"
           element={
             <SidebarLayout>
-              <p>Daily schedule content</p>
+              <p>Schedule hub</p>
             </SidebarLayout>
           }
         />
         <Route
-          path="/weekly"
+          path="/schedule/:view"
           element={
             <SidebarLayout>
-              <p>Weekly content</p>
-            </SidebarLayout>
-          }
-        />
-        <Route
-          path="/weekly-schedule"
-          element={
-            <SidebarLayout>
-              <p>Weekly schedule content</p>
-            </SidebarLayout>
-          }
-        />
-        <Route
-          path="/monthly"
-          element={
-            <SidebarLayout>
-              <p>Monthly content</p>
-            </SidebarLayout>
-          }
-        />
-        <Route
-          path="/monthly-schedule"
-          element={
-            <SidebarLayout>
-              <p>Monthly schedule content</p>
+              <p>Schedule view content</p>
             </SidebarLayout>
           }
         />
@@ -69,58 +45,22 @@ const renderAppShell = (initialPath = "/dashboard") =>
   );
 
 describe("SidebarLayout", () => {
-  it("nests schedule under daily, weekly, and monthly, and keeps links across route swaps", async () => {
+  it("exposes Dashboard and Schedule tabs", async () => {
     const user = userEvent.setup();
+    renderAppShell("/dashboard/weekly");
 
-    renderAppShell();
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
+    expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
 
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Daily section" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Weekly section" })).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: "Monthly section" })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Daily section" })).getByRole("button", {
-        name: "schedule"
-      })
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Weekly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("navigation", { name: "Monthly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Schedule" }));
+    expect(screen.getByText("Schedule hub")).toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole("button", { name: "weekly" }));
-    expect(screen.getByText("Weekly content")).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Weekly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    );
-    expect(screen.getByText("Weekly schedule content")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "weekly" })).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Daily section" })).getByRole("button", {
-        name: "schedule"
-      })
-    );
-    expect(screen.getByText("Daily schedule content")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "monthly" }));
-    expect(screen.getByText("Monthly content")).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole("navigation", { name: "Monthly section" })).getByRole("button", {
-        name: "schedule"
-      })
-    );
-    expect(screen.getByText("Monthly schedule content")).toBeInTheDocument();
+  it("marks Schedule active on schedule routes", () => {
+    renderAppShell("/schedule/monthly");
+    expect(screen.getByText("Schedule view content")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
   });
 
   it("toggles the mobile nav drawer from the hamburger control", async () => {
@@ -143,8 +83,8 @@ describe("SidebarLayout", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Open navigation" }));
-    await user.click(screen.getByRole("button", { name: "daily" }));
-    expect(screen.getByText("Daily content")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    expect(screen.getByText("Dashboard hub")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Open navigation" })).toHaveAttribute(
       "aria-expanded",
       "false"

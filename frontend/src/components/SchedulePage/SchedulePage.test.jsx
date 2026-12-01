@@ -18,41 +18,65 @@ const payload = {
   bed_at: "00:11"
 };
 
+const renderSchedule = (path = "/schedule/daily") =>
+  renderWithTheme(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/schedule/:view" element={<SchedulePage />} />
+        <Route path="/dashboard" element={<p>Dashboard hub</p>} />
+      </Routes>
+    </MemoryRouter>
+  );
+
 describe("SchedulePage", () => {
   beforeEach(() => {
     api.fetchDay.mockResolvedValue(payload);
   });
 
-  it("loads today's schedule and keeps sidebar links", async () => {
-    renderWithTheme(
-      <MemoryRouter initialEntries={["/schedule"]}>
-        <Routes>
-          <Route path="/schedule" element={<SchedulePage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+  it("loads today's schedule with Schedule view switcher and dual sidebar tabs", async () => {
+    renderSchedule();
 
-    expect(screen.getByRole("button", { name: "daily" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "schedule" })).toHaveLength(3);
+    expect(screen.getByRole("tablist", { name: "Schedule views" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Weekly" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Monthly" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Agenda" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalled();
     });
   });
 
-  it("navigates to /daily from the sidebar", async () => {
+  it("keeps period navigation under the view switcher", async () => {
+    renderSchedule();
+    expect(await screen.findByText("Walk")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
+  });
+
+  it("switches to weekly view from the top buttons only", async () => {
     const user = userEvent.setup();
+    api.fetchDay.mockImplementation(async (date) => ({
+      date,
+      schedule_items: [],
+      notes: []
+    }));
 
-    renderWithTheme(
-      <MemoryRouter initialEntries={["/schedule"]}>
-        <Routes>
-          <Route path="/schedule" element={<SchedulePage />} />
-          <Route path="/daily" element={<p>Daily route</p>} />
-        </Routes>
-      </MemoryRouter>
-    );
+    renderSchedule();
+    await screen.findByText("Walk");
+    await user.click(screen.getByRole("tab", { name: "Weekly" }));
+    expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
+    await waitFor(() => {
+      expect(api.fetchDay.mock.calls.length).toBeGreaterThanOrEqual(7);
+    });
+  });
 
-    await user.click(screen.getByRole("button", { name: "daily" }));
-    expect(screen.getByText("Daily route")).toBeInTheDocument();
+  it("navigates to Dashboard from the sidebar", async () => {
+    const user = userEvent.setup();
+    renderSchedule();
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    expect(screen.getByText("Dashboard hub")).toBeInTheDocument();
   });
 });
