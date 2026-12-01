@@ -108,6 +108,8 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
               <DayAgenda
                 title={dayCardTitle(left.date)}
                 items={left.schedule_items || []}
+                wakeAt={left.wake_at || ""}
+                bedAt={left.bed_at || ""}
                 onDelete={(item) => run(() => deleteScheduleItem(item.id))}
               />
             </DaySlot>
@@ -115,6 +117,8 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
               <DayAgenda
                 title={dayCardTitle(right.date)}
                 items={right.schedule_items || []}
+                wakeAt={right.wake_at || ""}
+                bedAt={right.bed_at || ""}
                 onDelete={(item) => run(() => deleteScheduleItem(item.id))}
               />
             </DaySlot>
@@ -125,6 +129,8 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
             <DayAgenda
               title={dayCardTitle(saturday.date)}
               items={saturday.schedule_items || []}
+              wakeAt={saturday.wake_at || ""}
+              bedAt={saturday.bed_at || ""}
               onDelete={(item) => run(() => deleteScheduleItem(item.id))}
             />
           </DaySlot>

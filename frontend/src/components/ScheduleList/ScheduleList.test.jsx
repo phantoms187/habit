@@ -3,13 +3,16 @@ import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
 import ScheduleList, {
   boundsReady,
+  compressedOffsetMinutes,
+  coveredMinuteRanges,
   eventOffsetMinutes,
   eventWithinBounds,
   halfHourSlots,
   hourLabelBlockedByEvents,
   isHourLabel,
   layoutDayBlocks,
-  MAX_OVERLAP_COLS
+  MAX_OVERLAP_COLS,
+  visibleHalfHourSlots
 } from "./ScheduleList";
 
 const readyBounds = { wakeAt: "06:00", bedAt: "22:00" };
@@ -101,6 +104,23 @@ describe("halfHourSlots", () => {
     expect(eventWithinBounds("08:00", "08:30", "07:00", "22:00")).toBe(true);
     expect(eventWithinBounds("06:00", null, "07:00", "22:00")).toBe(false);
   });
+
+  it("collapses uncovered half-hours when gaps are minimized", () => {
+    const slots = halfHourSlots("08:45", "12:00");
+    const blocks = [
+      { id: 1, start: 9 * 60 + 15, end: 10 * 60 },
+      { id: 2, start: 11 * 60, end: 11 * 60 + 30 }
+    ];
+    expect(visibleHalfHourSlots(slots, "08:45", blocks, true)).toEqual(slots);
+    expect(visibleHalfHourSlots(slots, "08:45", blocks, false)).toEqual([
+      "09:00",
+      "09:30",
+      "11:00"
+    ]);
+    const covered = coveredMinuteRanges(blocks);
+    expect(compressedOffsetMinutes(11 * 60, 9 * 60, covered, false)).toBe(45);
+    expect(compressedOffsetMinutes(11 * 60, 9 * 60, covered, true)).toBe(120);
+  });
 });
 
 describe("ScheduleList", () => {
@@ -116,11 +136,11 @@ describe("ScheduleList", () => {
   it("prompts when wake or bed is unset", async () => {
     const user = userEvent.setup();
     renderWithTheme(<ScheduleList items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />);
-    await user.click(screen.getByRole("button", { name: "Add Event" }));
+    await user.click(screen.getByText("Add Event"));
     expect(
       screen.getByText("Set wake-up and bedtime before adding events.")
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Event" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add event" })).toBeDisabled();
   });
 
   it("adds a schedule block", async () => {
@@ -130,7 +150,7 @@ describe("ScheduleList", () => {
       <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
     );
 
-    await user.click(screen.getByRole("button", { name: "Add Event" }));
+    await user.click(screen.getByText("Add Event"));
     await user.type(screen.getByLabelText("Event title"), "Garden");
 
     await user.click(screen.getByRole("button", { name: "Choose Event start time" }));
@@ -147,7 +167,7 @@ describe("ScheduleList", () => {
     const endAm = within(endPicker).getByLabelText("AM (unchecked is PM)");
     if (!endAm.checked) await user.click(endAm);
 
-    await user.click(screen.getByRole("button", { name: "Add Event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     expect(onAdd).toHaveBeenCalledWith({
       title: "Garden",
@@ -166,7 +186,7 @@ describe("ScheduleList", () => {
       <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
     );
 
-    await user.click(screen.getByRole("button", { name: "Add Event" }));
+    await user.click(screen.getByText("Add Event"));
     await user.type(screen.getByLabelText("Event title"), "Studio");
     await user.click(screen.getByRole("button", { name: "music" }));
 
@@ -177,7 +197,7 @@ describe("ScheduleList", () => {
     const startAm = within(startPicker).getByLabelText("AM (unchecked is PM)");
     if (!startAm.checked) await user.click(startAm);
 
-    await user.click(screen.getByRole("button", { name: "Add Event" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
 
     expect(onAdd).toHaveBeenCalledWith({
       title: "Studio",
@@ -193,7 +213,7 @@ describe("ScheduleList", () => {
     renderWithTheme(
       <ScheduleList
         {...readyBounds}
-        items={[{ id: 1, title: "Walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]}
+        items={[{ id: 1, title: "Walk", starts_at: "08:00", ends_at: "09:00", category: "dogs" }]}
         onAdd={jest.fn()}
         onDelete={jest.fn()}
       />
@@ -218,7 +238,8 @@ describe("ScheduleList", () => {
     ).toBeInTheDocument();
   });
 
-  it("plots events on the wake→bed half-hour grid with hour-only labels", () => {
+  it("defaults gap time to minimized and expands from the wake-row toggle", async () => {
+    const user = userEvent.setup();
     renderWithTheme(
       <ScheduleList
         wakeAt="08:45"
@@ -231,6 +252,39 @@ describe("ScheduleList", () => {
         onDelete={jest.fn()}
       />
     );
+
+    const toggle = screen.getByRole("button", { name: "Expand gap time" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByLabelText("Half-hour schedule").querySelectorAll("[data-slot]")).toHaveLength(
+      3
+    );
+
+    await user.click(toggle);
+    expect(screen.getByRole("button", { name: "Minimize gap time" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    expect(screen.getByLabelText("Half-hour schedule").querySelectorAll("[data-slot]")).toHaveLength(
+      6
+    );
+  });
+
+  it("plots events on the wake→bed half-hour grid with hour-only labels", async () => {
+    const user = userEvent.setup();
+    renderWithTheme(
+      <ScheduleList
+        wakeAt="08:45"
+        bedAt="12:00"
+        items={[
+          { id: 1, title: "Walk", starts_at: "09:15", ends_at: "10:00", category: "dogs" },
+          { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30", category: "music" }
+        ]}
+        onAdd={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Expand gap time" }));
 
     const grid = screen.getByLabelText("Half-hour schedule");
     expect(within(grid).getByText("9am")).toBeInTheDocument();

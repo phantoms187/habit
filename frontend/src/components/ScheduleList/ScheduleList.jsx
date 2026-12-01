@@ -33,7 +33,9 @@ import {
   GridLane,
   GridRow,
   HourRail,
+  GapsToggle,
   Marker,
+  MarkerRow,
   MiniActions,
   OverflowFlag,
   Panel,
@@ -78,7 +80,7 @@ const byPackOrder = (a, b) =>
  * - Within a cluster each event gets its own column (no hole-reuse),
  *   ordered shortest→longest so Pro=1, Donnie=2, Mia=3.
  * - Cap at MAX_OVERLAP_COLS; if peak concurrent or cluster width exceeds
- *   that, set overflow and ask Dave — do not invent a 7th+ lane strategy.
+ *   that, set overflow and ask trip. — do not invent a 7th+ lane strategy.
  */
 export const layoutDayBlocks = (blocks) => {
   const sorted = [...blocks].sort(
@@ -148,6 +150,68 @@ export const halfHourSlots = (wakeAt, bedAt) => {
     slots.push(formatHHMM(t));
   }
   return slots;
+};
+
+/**
+ * Merged [start, end) minute ranges covered by scheduled blocks.
+ * Used to hide unassigned gap time when the schedule is minimized.
+ */
+export const coveredMinuteRanges = (blockRanges) => {
+  const sorted = [...(blockRanges || [])]
+    .filter((range) => range && range.end > range.start)
+    .sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged = [];
+  sorted.forEach((range) => {
+    const last = merged[merged.length - 1];
+    if (!last || range.start > last.end) {
+      merged.push({ start: range.start, end: range.end });
+      return;
+    }
+    last.end = Math.max(last.end, range.end);
+  });
+  return merged;
+};
+
+const overlapsCovered = (start, end, covered) =>
+  covered.some((range) => start < range.end && end > range.start);
+
+/** Half-hour ticks kept when gaps are minimized (only slots that touch events). */
+export const visibleHalfHourSlots = (slots, wakeAt, blockRanges, gapsExpanded) => {
+  if (gapsExpanded || !slots.length) return slots;
+  const covered = coveredMinuteRanges(blockRanges);
+  if (!covered.length) return [];
+  return slots.filter((hhmm) => {
+    const start = timelineMinutes(hhmm, wakeAt);
+    if (start == null) return false;
+    return overlapsCovered(start, start + 30, covered);
+  });
+};
+
+/**
+ * Map an absolute timeline minute onto the visible (possibly gap-collapsed) axis.
+ * Expanded: identity from gridOrigin. Minimized: skip uncovered gap durations.
+ */
+export const compressedOffsetMinutes = (absoluteMin, gridOrigin, covered, gapsExpanded) => {
+  if (absoluteMin == null || gridOrigin == null) return 0;
+  const fromOrigin = Math.max(0, absoluteMin - gridOrigin);
+  if (gapsExpanded) return fromOrigin;
+  let compressed = 0;
+  let cursor = gridOrigin;
+  const endAt = gridOrigin + fromOrigin;
+  covered.forEach((range) => {
+    const start = Math.max(range.start, gridOrigin);
+    const end = Math.min(range.end, endAt);
+    if (end <= cursor) return;
+    if (start > cursor) {
+      /* Skip the gap before this covered range. */
+      cursor = start;
+    }
+    if (end > cursor) {
+      compressed += end - cursor;
+      cursor = end;
+    }
+  });
+  return compressed;
 };
 
 /** Whole-hour grid labels only (9am, 10am…) — half-hour ticks stay unlabeled. */
@@ -268,6 +332,8 @@ const ScheduleList = ({
   const [openId, setOpenId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [formError, setFormError] = useState("");
+  /** Default minimized: unassigned gap rows stay collapsed until expanded. */
+  const [gapsExpanded, setGapsExpanded] = useState(false);
   const openEntryRef = useRef(null);
   const formRef = useRef(null);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
@@ -397,10 +463,10 @@ const ScheduleList = ({
     return "";
   };
 
-  const slots = halfHourSlots(wakeAt, bedAt);
-  const gridOrigin = slots.length ? timelineMinutes(slots[0], wakeAt) : null;
+  const allSlots = halfHourSlots(wakeAt, bedAt);
+  const gridOrigin = allSlots.length ? timelineMinutes(allSlots[0], wakeAt) : null;
   const gridEnd =
-    slots.length && gridOrigin != null ? gridOrigin + slots.length * 30 : null;
+    allSlots.length && gridOrigin != null ? gridOrigin + allSlots.length * 30 : null;
 
   const blockRanges = (() => {
     if (gridOrigin == null || gridEnd == null) return [];
@@ -420,10 +486,13 @@ const ScheduleList = ({
       .filter(Boolean);
   })();
 
+  const covered = coveredMinuteRanges(blockRanges);
+  const slots = visibleHalfHourSlots(allSlots, wakeAt, blockRanges, gapsExpanded);
+
   const { layout: columnLayout, overflow: overlapOverflow } = layoutDayBlocks(blockRanges);
 
   const blockGeometry = (range) => {
-    const topMin = Math.max(0, range.start - gridOrigin);
+    const topMin = compressedOffsetMinutes(range.start, gridOrigin, covered, gapsExpanded);
     /* Full start→end span (no artificial short cap); floor keeps a tap target. */
     const heightMin = Math.max(20, range.end - range.start);
     const { col = 0, cols = 1 } = columnLayout.get(range.id) || {};
@@ -445,6 +514,17 @@ const ScheduleList = ({
       compact
     };
   };
+
+  const gapsToggle = (
+    <GapsToggle
+      type="button"
+      aria-pressed={gapsExpanded}
+      aria-label={gapsExpanded ? "Minimize gap time" : "Expand gap time"}
+      onClick={() => setGapsExpanded((current) => !current)}
+    >
+      {gapsExpanded ? "Hide gaps" : "Show gaps"}
+    </GapsToggle>
+  );
 
   const compactTimeLabel = (item) => {
     if (!item.ends_at) return formatClock(item.starts_at);
@@ -576,9 +656,12 @@ const ScheduleList = ({
       }
     >
       <Timeline>
-        <Marker>
-          <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
-        </Marker>
+        <MarkerRow>
+          <Marker>
+            <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
+          </Marker>
+          {gapsToggle}
+        </MarkerRow>
         {items.length === 0 ? (
           <Panel>
             <Empty>Nothing scheduled yet.</Empty>
@@ -595,7 +678,9 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
               <HourRail>
                 {slots.map((time) => (
                   <SlotTime key={`label-${time}`}>
-                    {isHourLabel(time) ? formatHourLabel(time) : null}
+                    {isHourLabel(time) && !hourLabelBlockedByEvents(time, items, wakeAt)
+                      ? formatHourLabel(time)
+                      : null}
                   </SlotTime>
                 ))}
               </HourRail>

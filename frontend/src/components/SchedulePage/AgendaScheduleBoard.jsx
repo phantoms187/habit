@@ -90,6 +90,8 @@ const AgendaScheduleBoard = ({ weekStart }) => {
             key={day.date}
             title={dayTitle(day.date)}
             items={day.schedule_items || []}
+            wakeAt={day.wake_at || ""}
+            bedAt={day.bed_at || ""}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
         ))}

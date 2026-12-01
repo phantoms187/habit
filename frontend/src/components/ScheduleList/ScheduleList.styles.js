@@ -20,6 +20,14 @@ export const Timeline = styled.div`
   opacity: 0.69;
 `;
 
+export const MarkerRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+`;
+
 export const Marker = styled.p`
   position: relative;
   display: flex;
@@ -29,6 +37,26 @@ export const Marker = styled.p`
   color: ${({ theme }) => theme.colors.bark};
   font-size: 14px;
   font-weight: 700;
+`;
+
+export const GapsToggle = styled.button`
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: ${({ theme }) => theme.colors.forest};
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0.85;
+
+  &[aria-pressed="true"] {
+    opacity: 1;
+  }
 `;
 
 export const Square = styled.span`

@@ -12,3 +12,12 @@ export const Empty = styled.p`
   color: ${({ theme }) => theme.colors.muted};
   font-size: 0.95rem;
 `;
+
+export const GapBlock = styled.p`
+  margin: 0;
+  padding: 0.35rem 0.15rem;
+  color: ${({ theme }) => theme.colors.muted};
+  font-size: 0.8rem;
+  font-style: italic;
+  font-weight: 600;
+`;
