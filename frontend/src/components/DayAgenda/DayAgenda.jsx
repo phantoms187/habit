@@ -2,9 +2,9 @@ import PropTypes from "prop-types";
 import Card from "../Card";
 import { formatClock } from "../TimePicker/TimePicker";
 import { Marker } from "../ScheduleList/ScheduleList.styles";
-import { buildRoundedGaps, formatGapDuration } from "../../utils/gapRounding";
+import { buildEndCapGaps } from "../../utils/gapRounding";
 import DayAgendaEntry from "./DayAgendaEntry";
-import { Empty, GapBlock, Stack } from "./DayAgenda.styles";
+import { Empty, GapSpacer, Stack } from "./DayAgenda.styles";
 
 const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -14,11 +14,9 @@ const sortByStart = (items) =>
 const DayAgenda = ({ title, items, onDelete, wakeAt = "", bedAt = "" }) => {
   const sorted = sortByStart(items);
   const empty = sorted.length === 0;
-  const gaps = buildRoundedGaps(sorted, wakeAt, bedAt);
-  const gapsByBefore = new Map(
-    gaps.filter((gap) => gap.afterId != null).map((gap) => [gap.afterId, gap])
-  );
-  const trailingGap = gaps.find((gap) => gap.afterId == null);
+  const gaps = buildEndCapGaps(sorted, wakeAt, bedAt);
+  const hasBefore = gaps.some((gap) => gap.placement === "before-first");
+  const hasAfter = gaps.some((gap) => gap.placement === "after-last");
   const showWake = VALID_TIME.test(wakeAt || "");
 
   return (
@@ -28,21 +26,11 @@ const DayAgenda = ({ title, items, onDelete, wakeAt = "", bedAt = "" }) => {
         <Empty>Nothing scheduled.</Empty>
       ) : (
         <Stack>
+          {hasBefore ? <GapSpacer aria-hidden="true" data-gap="before-first" /> : null}
           {sorted.map((item) => (
-            <div key={item.id}>
-              {gapsByBefore.has(item.id) ? (
-                <GapBlock role="status">
-                  {formatGapDuration(gapsByBefore.get(item.id).minutes)} unassigned
-                </GapBlock>
-              ) : null}
-              <DayAgendaEntry item={item} onDelete={onDelete} />
-            </div>
+            <DayAgendaEntry key={item.id} item={item} onDelete={onDelete} />
           ))}
-          {trailingGap ? (
-            <GapBlock role="status">
-              {formatGapDuration(trailingGap.minutes)} unassigned
-            </GapBlock>
-          ) : null}
+          {hasAfter ? <GapSpacer aria-hidden="true" data-gap="after-last" /> : null}
         </Stack>
       )}
       {VALID_TIME.test(bedAt || "") ? (

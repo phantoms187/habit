@@ -241,8 +241,9 @@ describe("ScheduleList", () => {
     expect(within(grid).getByText("Walk")).toBeInTheDocument();
     expect(within(grid).getByText("9:15am – 10:00am")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
-    expect(within(grid).getByText("15m unassigned")).toBeInTheDocument();
-    expect(within(grid).getByText("1h unassigned")).toBeInTheDocument();
+    expect(grid.querySelector('[data-gap="before-first"]')).toBeInTheDocument();
+    expect(grid.querySelector('[data-gap="after-last"]')).toBeInTheDocument();
+    expect(within(grid).queryByText(/unassigned/i)).not.toBeInTheDocument();
   });
 
   it("opens an entry for edit from the pencil control", async () => {

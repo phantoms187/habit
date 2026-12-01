@@ -245,20 +245,14 @@ export const GridLane = styled.div`
     ${({ theme }) => `color-mix(in srgb, ${theme.colors.bark} 28%, transparent)`};
 `;
 
-/** Rounded unassigned gap label on the day grid. */
+/** Silent half-hour end-cap spacer on the day grid (no unassigned-time text). */
 export const GapOverlay = styled.div`
   position: absolute;
-  left: 0.35rem;
-  right: 0.35rem;
+  left: 0;
+  right: 0;
   top: ${({ $top }) => $top};
   height: ${({ $height }) => $height};
-  display: flex;
-  align-items: center;
   pointer-events: none;
-  color: ${({ theme }) => theme.colors.muted};
-  font-size: 0.75rem;
-  font-style: italic;
-  font-weight: 600;
   z-index: 1;
 `;
 

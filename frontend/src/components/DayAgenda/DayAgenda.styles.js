@@ -13,11 +13,8 @@ export const Empty = styled.p`
   font-size: 0.95rem;
 `;
 
-export const GapBlock = styled.p`
-  margin: 0;
-  padding: 0.35rem 0.15rem;
-  color: ${({ theme }) => theme.colors.muted};
-  font-size: 0.8rem;
-  font-style: italic;
-  font-weight: 600;
+/** Silent half-hour end-cap spacer (no unassigned-time text). */
+export const GapSpacer = styled.div`
+  height: 2.75rem;
+  min-height: 2.75rem;
 `;

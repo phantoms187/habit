@@ -33,8 +33,8 @@ describe("DayAgenda", () => {
     expect(screen.getByRole("dialog", { name: "Walk description" })).toHaveTextContent("Park loop");
   });
 
-  it("shows rounded unassigned gaps before/between items on week cards", () => {
-    renderWithTheme(
+  it("shows silent half-hour end-cap gaps before first and after last item", () => {
+    const { container } = renderWithTheme(
       <DayAgenda
         title="Sun, Nov 22"
         wakeAt="07:00"
@@ -48,7 +48,8 @@ describe("DayAgenda", () => {
     );
 
     expect(screen.getByText("7:00am - Wake Up")).toBeInTheDocument();
-    expect(screen.getByText("15m unassigned")).toBeInTheDocument();
-    expect(screen.getAllByText("1h unassigned").length).toBe(2);
+    expect(container.querySelector('[data-gap="before-first"]')).toBeInTheDocument();
+    expect(container.querySelector('[data-gap="after-last"]')).toBeInTheDocument();
+    expect(screen.queryByText(/unassigned/i)).not.toBeInTheDocument();
   });
 });
