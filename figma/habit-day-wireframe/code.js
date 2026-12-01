@@ -1,17 +1,18 @@
-/* Habit wireframe — matches main @ 658aea7 (sidebar, header timeframe, pickers, edit). */
-const forest = { r: 27 / 255, g: 67 / 255, b: 50 / 255 };
-const forestDeep = { r: 8 / 255, g: 28 / 255, b: 21 / 255 };
-const moss = { r: 45 / 255, g: 106 / 255, b: 79 / 255 };
-const sage = { r: 82 / 255, g: 183 / 255, b: 136 / 255 };
-const cream = { r: 244 / 255, g: 239 / 255, b: 230 / 255 };
-const parchment = { r: 232 / 255, g: 220 / 255, b: 200 / 255 };
-const sand = { r: 217 / 255, g: 199 / 255, b: 165 / 255 };
-const muted = { r: 92 / 255, g: 107 / 255, b: 99 / 255 };
-const paper = { r: 252 / 255, g: 250 / 255, b: 246 / 255 };
-const bark = { r: 111 / 255, g: 78 / 255, b: 55 / 255 };
-const placeholder = { r: 140 / 255, g: 132 / 255, b: 118 / 255 };
+/* Full-fidelity Habit wireframe — matches main @ 658aea7 theme + chrome. */
+const forest = { r: 0x1b / 255, g: 0x43 / 255, b: 0x32 / 255 };
+const forestDeep = { r: 0x08 / 255, g: 0x1c / 255, b: 0x15 / 255 };
+const moss = { r: 0x2d / 255, g: 0x6a / 255, b: 0x4f / 255 };
+const sage = { r: 0x52 / 255, g: 0xb7 / 255, b: 0x88 / 255 };
+const fern = { r: 0x95 / 255, g: 0xd5 / 255, b: 0xb2 / 255 };
+const cream = { r: 0xf4 / 255, g: 0xef / 255, b: 0xe6 / 255 };
+const parchment = { r: 0xe8 / 255, g: 0xdc / 255, b: 0xc8 / 255 };
+const sand = { r: 0xd9 / 255, g: 0xc7 / 255, b: 0xa5 / 255 };
+const bark = { r: 0x6f / 255, g: 0x4e / 255, b: 0x37 / 255 };
+const muted = { r: 0x5c / 255, g: 0x6b / 255, b: 0x63 / 255 };
+const ink = { r: 0x1a / 255, g: 0x24 / 255, b: 0x21 / 255 };
+const paper = { r: 0xfc / 255, g: 0xfa / 255, b: 0xf6 / 255 };
 const white = { r: 1, g: 1, b: 1 };
-const fern = { r: 216 / 255, g: 243 / 255, b: 220 / 255 };
+const placeholder = { r: 140 / 255, g: 132 / 255, b: 118 / 255 };
 
 const CATEGORY_FILLS = {
   work: { r: 238 / 255, g: 196 / 255, b: 214 / 255 },
@@ -20,7 +21,6 @@ const CATEGORY_FILLS = {
   health: { r: 240 / 255, g: 228 / 255, b: 168 / 255 },
   growth: { r: 184 / 255, g: 220 / 255, b: 176 / 255 }
 };
-
 const CATEGORY_DEEP = {
   work: { r: 217 / 255, g: 146 / 255, b: 176 / 255 },
   dogs: { r: 85 / 255, g: 40 / 255, b: 25 / 255 },
@@ -35,18 +35,19 @@ let body;
 let bodyBold;
 let bodyItalic;
 
+function rgb(color) {
+  return { r: color.r, g: color.g, b: color.b };
+}
+function rgba(color, a) {
+  return { r: color.r, g: color.g, b: color.b, a: a };
+}
 function solid(color) {
-  return [{ type: "SOLID", color }];
+  // SOLID paints require RGB only (no alpha on color).
+  return [{ type: "SOLID", color: rgb(color) }];
 }
-
-function withAlpha(color, a) {
-  return { r: color.r, g: color.g, b: color.b, a };
-}
-
 function inkFor(label) {
   return label === "dogs" ? white : forest;
 }
-
 function borderFor(label) {
   return label === "dogs" ? white : forest;
 }
@@ -57,7 +58,7 @@ async function loadFirst(candidates) {
       await figma.loadFontAsync(font);
       return font;
     } catch (error) {
-      // try next
+      // next
     }
   }
   throw new Error("Could not load a matching font");
@@ -68,10 +69,9 @@ function textNode(characters, size, font, color, options) {
   node.fontName = font;
   node.characters = characters;
   node.fontSize = size;
-  node.lineHeight = { unit: "PERCENT", value: 150 };
+  node.lineHeight = (options && options.lineHeight) || { unit: "PERCENT", value: 120 };
   node.fills = solid(color);
   if (options && options.letterSpacing) node.letterSpacing = options.letterSpacing;
-  if (options && options.lineHeight) node.lineHeight = options.lineHeight;
   node.textAutoResize = "WIDTH_AND_HEIGHT";
   return node;
 }
@@ -90,8 +90,6 @@ function frame(parent, name, x, y, w, h) {
   node.layoutMode = "NONE";
   node.resize(w, h);
   node.clipsContent = false;
-  node.fills = [];
-  // createFrame auto-appends to the current page; reparent when nested.
   if (parent) parent.appendChild(node);
   node.x = x;
   node.y = y;
@@ -104,57 +102,11 @@ function stroke(node, color, weight) {
   node.strokeAlign = "INSIDE";
 }
 
-function pill(parent, label, x, y, w, h, filled) {
-  const node = frame(parent, label, x, y, w, h);
-  node.cornerRadius = 999;
-  node.fills = filled ? solid(moss) : solid(forestDeep);
-  stroke(node, sage);
-  const labelNode = placeText(node, label, 0, 0, 14, bodyBold, white);
-  labelNode.x = (w - labelNode.width) / 2;
-  labelNode.y = (h - labelNode.height) / 2;
-  return node;
-}
-
-function button(parent, label, x, y, w, h, filled) {
-  const node = frame(parent, label, x, y, w, h);
-  node.cornerRadius = 999;
-  node.fills = filled ? solid(forest) : solid(paper);
-  if (!filled) stroke(node, sage);
-  const labelNode = placeText(node, label, 0, 0, 14, bodyBold, filled ? paper : forest);
-  labelNode.x = (w - labelNode.width) / 2;
-  labelNode.y = (h - labelNode.height) / 2;
-  return node;
-}
-
-function headerToday(parent, x, y) {
-  const node = frame(parent, "Today", x, y, 72, 34);
-  node.cornerRadius = 999;
-  node.fills = solid(forestDeep);
-  stroke(node, paper);
-  const labelNode = placeText(node, "Today", 0, 0, 14, bodyBold, paper);
-  labelNode.x = (72 - labelNode.width) / 2;
-  labelNode.y = (34 - labelNode.height) / 2;
-  return node;
-}
-
-function input(parent, name, placeholderText, x, y, w, h) {
-  const node = frame(parent, name, x, y, w, h);
-  node.fills = solid(paper);
-  node.cornerRadius = 14;
-  stroke(node, sand);
-  placeText(node, placeholderText, 14, (h - 22) / 2, 15, body, placeholder);
-  return node;
-}
-
-function card(parent, name, x, y, width, height) {
-  const node = frame(parent, name, x, y, width, height || 280);
-  node.fills = solid(paper);
-  node.cornerRadius = 22;
-  stroke(node, parchment);
+function softShadow(node) {
   node.effects = [
     {
       type: "DROP_SHADOW",
-      color: withAlpha(forest, 0.12),
+      color: rgba(forest, 0.12),
       offset: { x: 0, y: 10 },
       radius: 30,
       spread: 0,
@@ -162,21 +114,105 @@ function card(parent, name, x, y, width, height) {
       blendMode: "NORMAL"
     }
   ];
+}
+
+function pageBg(screen) {
+  screen.fills = [
+    {
+      type: "GRADIENT_RADIAL",
+      gradientTransform: [
+        [0.85, 0, 0.08],
+        [0, 1.1, -0.15]
+      ],
+      gradientStops: [
+        { position: 0, color: rgba(parchment, 1) },
+        { position: 0.42, color: rgba(cream, 1) },
+        { position: 1, color: rgba(sand, 1) }
+      ]
+    }
+  ];
+}
+
+function headerGradient(node) {
+  node.fills = [
+    {
+      type: "GRADIENT_LINEAR",
+      gradientTransform: [
+        [0.7, 0.7, -0.15],
+        [-0.7, 0.7, 0.45]
+      ],
+      gradientStops: [
+        { position: 0, color: rgba(forestDeep, 1) },
+        { position: 1, color: rgba(forest, 1) }
+      ]
+    }
+  ];
+}
+
+function sidebarGradient(node) {
+  node.fills = [
+    {
+      type: "GRADIENT_LINEAR",
+      gradientTransform: [
+        [0, 1, 0],
+        [-1, 0, 1]
+      ],
+      gradientStops: [
+        { position: 0, color: rgba(forestDeep, 1) },
+        { position: 1, color: rgba(forest, 1) }
+      ]
+    }
+  ];
+}
+
+function pillBtn(parent, label, x, y, w, h, active) {
+  const node = frame(parent, label, x, y, w, h);
+  node.cornerRadius = 999;
+  node.fills = active ? solid(moss) : [];
+  stroke(node, sage);
+  const t = placeText(node, label, 0, 0, 15.2, bodyBold, white);
+  t.x = (w - t.width) / 2;
+  t.y = (h - t.height) / 2;
   return node;
 }
 
-function cardHeading(node, title, subtitle) {
-  placeText(node, title, 22, 20, 22, displayBold, forest, {
-    letterSpacing: { unit: "PERCENT", value: -2 }
+function chevron(parent, name, x, y, dir) {
+  const node = frame(parent, name, x, y, 34, 34);
+  node.cornerRadius = 999;
+  node.fills = [];
+  stroke(node, sage);
+  const g = placeText(node, dir === "prev" ? "<" : ">", 0, 0, 16, bodyBold, white);
+  g.x = (34 - g.width) / 2;
+  g.y = (34 - g.height) / 2 - 1;
+  return node;
+}
+
+function card(parent, name, x, y, w, h) {
+  const node = frame(parent, name, x, y, w, h);
+  node.fills = solid(paper);
+  node.cornerRadius = 22;
+  stroke(node, parchment);
+  softShadow(node);
+  return node;
+}
+
+function cardTitle(parent, title, subtitle, x, y) {
+  const t = placeText(parent, title, x, y, 28, displayBold, forest, {
+    letterSpacing: { unit: "PERCENT", value: -2 },
+    lineHeight: { unit: "PIXELS", value: 34 }
   });
-  if (subtitle) placeText(node, subtitle, 22, 52, 14, body, muted);
+  if (subtitle) {
+    placeText(parent, subtitle, x, y + t.height + 6, 14, body, muted, {
+      lineHeight: { unit: "PIXELS", value: 21 }
+    });
+  }
+  return t;
 }
 
 function categoryTag(parent, label, x, y) {
-  const fill = CATEGORY_FILLS[label] || parchment;
   const tag = frame(parent, "Tag/" + label, x, y, 58, 22);
   tag.cornerRadius = 6;
-  tag.fills = solid(fill);
+  tag.fills = solid(CATEGORY_FILLS[label] || parchment);
   stroke(tag, borderFor(label));
   const t = placeText(tag, label, 0, 0, 11, bodyBold, inkFor(label));
   t.x = (58 - t.width) / 2;
@@ -184,7 +220,7 @@ function categoryTag(parent, label, x, y) {
   return tag;
 }
 
-function scheduleEntry(parent, title, time, category, x, y, w) {
+function scheduleBubble(parent, title, time, category, x, y, w) {
   const deep = CATEGORY_DEEP[category] || sand;
   const row = frame(parent, "Entry/" + category, x, y, w, 44);
   row.cornerRadius = 8;
@@ -196,388 +232,333 @@ function scheduleEntry(parent, title, time, category, x, y, w) {
         [0, 1, 0]
       ],
       gradientStops: [
-        { position: 0, color: withAlpha(deep, 1) },
-        { position: 0.5, color: withAlpha(paper, 0.55) },
-        { position: 1, color: withAlpha(deep, 1) }
+        { position: 0, color: rgba(deep, 1) },
+        { position: 0.5, color: rgba(paper, 0.55) },
+        { position: 1, color: rgba(deep, 1) }
       ]
     }
   ];
-  const ink = inkFor(category);
-  placeText(row, time, 12, 12, 13, bodyBold, ink);
-  placeText(row, title, 118, 11, 14, bodyBold, ink);
+  const color = inkFor(category);
+  placeText(row, time, 12, 12, 13, bodyBold, color);
+  placeText(row, title, 120, 11, 14, bodyBold, color);
   categoryTag(row, category, w - 78, 11);
   return row;
 }
 
-function arrowBtn(parent, name, x, y, dir) {
-  const node = frame(parent, name, x, y, 34, 34);
-  node.cornerRadius = 999;
-  node.fills = solid(forestDeep);
-  stroke(node, paper);
-  const glyph = placeText(node, dir === "prev" ? "<" : ">", 0, 0, 18, bodyBold, paper);
-  glyph.x = (34 - glyph.width) / 2;
-  glyph.y = (34 - glyph.height) / 2 - 1;
-  return node;
-}
+/** App shell: Header (brand | timeframe | Today) + Sidebar + Pane */
+function buildShell(screen, opts) {
+  pageBg(screen);
+  const W = screen.width;
+  const H = screen.height;
+  const headerH = 118;
+  const sideW = 168; // ~10.5rem
 
-function shellBackground(screen) {
-  screen.fills = [
-    {
-      type: "GRADIENT_RADIAL",
-      gradientTransform: [
-        [0.9, 0, 0.05],
-        [0, 1.15, -0.2]
-      ],
-      gradientStops: [
-        { position: 0, color: withAlpha(parchment, 1) },
-        { position: 0.42, color: withAlpha(cream, 1) },
-        { position: 1, color: withAlpha(sand, 1) }
-      ]
-    }
-  ];
-}
+  const header = frame(screen, "Header", 0, 0, W, headerH);
+  headerGradient(header);
 
-function buildSidebar(parent, active, editing) {
-  const sidebar = frame(parent, "Sidebar", 0, 107, 168, parent.height - 107);
-  sidebar.fills = [
-    {
-      type: "GRADIENT_LINEAR",
-      gradientTransform: [
-        [0, 1, 0],
-        [-1, 0, 1]
-      ],
-      gradientStops: [
-        { position: 0, color: withAlpha(forestDeep, 1) },
-        { position: 1, color: withAlpha(forest, 1) }
-      ]
-    }
-  ];
-
-  const dash = frame(sidebar, "Dashboard tab", 12, 16, 144, 36);
-  dash.cornerRadius = 999;
-  dash.fills = solid(active === "dashboard" ? moss : forestDeep);
-  stroke(dash, sage);
-  placeText(dash, "Dashboard", 14, 8, 14, bodyBold, white);
-
-  const pencil = frame(dash, "Pencil", 108, 4, 28, 28);
-  pencil.cornerRadius = 999;
-  pencil.fills = editing ? solid(white) : solid(moss);
-  const pencilGlyph = placeText(pencil, "edit", 0, 0, 9, bodyBold, editing ? moss : white);
-  pencilGlyph.x = (28 - pencilGlyph.width) / 2;
-  pencilGlyph.y = (28 - pencilGlyph.height) / 2;
-  placeText(sidebar, "pencil: circular hover only", 12, 58, 10, bodyItalic, fern);
-
-  const sched = frame(sidebar, "Schedule tab", 12, 88, 144, 36);
-  sched.cornerRadius = 999;
-  sched.fills = solid(active === "schedule" ? moss : forestDeep);
-  stroke(sched, sage);
-  placeText(sched, "Schedule", 14, 8, 14, bodyBold, white);
-  placeText(sidebar, "moss hover on nav", 12, 132, 10, bodyItalic, fern);
-
-  return sidebar;
-}
-
-function buildHeader(parent, opts) {
-  const header = frame(parent, "Header", 0, 0, parent.width, 107);
-  header.fills = [
-    {
-      type: "GRADIENT_LINEAR",
-      gradientTransform: [
-        [0.7, 0.7, -0.2],
-        [-0.7, 0.7, 0.5]
-      ],
-      gradientStops: [
-        { position: 0, color: withAlpha(forestDeep, 1) },
-        { position: 1, color: withAlpha(forest, 1) }
-      ]
-    }
-  ];
-
-  const mark = frame(header, "Mark", 28, 34, 38, 38);
+  // Brand
+  const mark = frame(header, "Mark", 28, 38, 38, 38);
   mark.fills = solid(moss);
   mark.cornerRadius = 12;
-  const markText = placeText(mark, "H", 0, 0, 16, displayBold, paper, {
+  const markT = placeText(mark, "H", 0, 0, 16, displayBold, white, {
     letterSpacing: { unit: "PERCENT", value: -2 }
   });
-  markText.x = (38 - markText.width) / 2;
-  markText.y = (38 - markText.height) / 2;
-  placeText(header, "Habit", 80, 24, 27, displayBold, paper, {
-    letterSpacing: { unit: "PERCENT", value: -2 }
+  markT.x = (38 - markT.width) / 2;
+  markT.y = (38 - markT.height) / 2;
+  placeText(header, "Habit", 78, 32, 27.2, displayBold, white, {
+    letterSpacing: { unit: "PERCENT", value: -2 },
+    lineHeight: { unit: "PIXELS", value: 33 }
   });
-  placeText(header, "Let's get going!", 80, 60, 15, body, sage);
+  placeText(header, "Let's get going!", 78, 68, 15, body, sage, {
+    lineHeight: { unit: "PIXELS", value: 22 }
+  });
 
-  const navX = 400;
-  const navY = 8;
+  // Center timeframe stack
+  const centerX = W / 2;
+  const activeView = opts.activeView || "Daily";
   if (opts.mode === "weekly") {
-    arrowBtn(header, "Prev", navX, navY + 6, "prev");
-    const week = placeText(header, "Week 49", navX + 50, navY, 28, displayBold, paper, {
+    chevron(header, "Prev", centerX - 230, 22, "prev");
+    const week = placeText(header, "Week 49", 0, 14, 28, displayBold, white, {
       lineHeight: { unit: "PIXELS", value: 34 }
     });
-    week.x = navX + 50 + (300 - week.width) / 2;
-    const range = placeText(
-      header,
-      "Sun, Nov 30 - Sat, Dec 6, 2026",
-      navX + 50,
-      navY + 34,
-      16,
-      displayBold,
-      paper,
-      { lineHeight: { unit: "PIXELS", value: 20 } }
-    );
-    range.x = navX + 50 + (300 - Math.min(range.width, 300)) / 2;
-    arrowBtn(header, "Next", navX + 370, navY + 6, "next");
+    week.x = centerX - week.width / 2;
+    const range = placeText(header, "Sun, Nov 30 - Sat, Dec 6, 2026", 0, 50, 16, displayBold, white, {
+      lineHeight: { unit: "PIXELS", value: 20 }
+    });
+    range.x = centerX - range.width / 2;
+    chevron(header, "Next", centerX + 196, 22, "next");
   } else if (opts.mode === "monthly") {
-    arrowBtn(header, "Prev", navX + 40, navY + 18, "prev");
-    const label = placeText(header, "December 2026", navX + 90, navY + 18, 28, displayBold, paper, {
+    chevron(header, "Prev", centerX - 180, 28, "prev");
+    const label = placeText(header, "December 2026", 0, 28, 28, displayBold, white, {
       lineHeight: { unit: "PIXELS", value: 34 }
     });
-    label.x = navX + 90 + (220 - label.width) / 2;
-    arrowBtn(header, "Next", navX + 330, navY + 18, "next");
+    label.x = centerX - label.width / 2;
+    chevron(header, "Next", centerX + 146, 28, "next");
   } else {
-    arrowBtn(header, "Prev", navX, navY + 18, "prev");
-    const label = placeText(
-      header,
-      opts.dateLabel || "Tuesday, December 1, 2026",
-      navX + 50,
-      navY + 18,
-      26,
-      displayBold,
-      paper,
-      { lineHeight: { unit: "PIXELS", value: 32 } }
-    );
-    label.x = navX + 50 + Math.max(0, (280 - label.width) / 2);
-    arrowBtn(header, "Next", navX + 350, navY + 18, "next");
+    chevron(header, "Prev", centerX - 250, 28, "prev");
+    const label = placeText(header, opts.dateLabel || "Tuesday, December 1, 2026", 0, 28, 28, displayBold, white, {
+      lineHeight: { unit: "PIXELS", value: 34 }
+    });
+    label.x = centerX - label.width / 2;
+    chevron(header, "Next", centerX + 216, 28, "next");
   }
 
-  const views = ["Daily", "Weekly", "Monthly", "Agenda"];
-  const activeView = opts.activeView || "Daily";
-  let vx = navX + 30;
-  views.forEach((view) => {
-    const w = view === "Monthly" ? 92 : view === "Weekly" ? 84 : view === "Agenda" ? 84 : 72;
-    pill(header, view, vx, 68, w, 28, view === activeView);
-    vx += w + 8;
+  const views = [
+    { label: "Daily", w: 72 },
+    { label: "Weekly", w: 84 },
+    { label: "Monthly", w: 92 },
+    { label: "Agenda", w: 84 }
+  ];
+  const viewsW = views.reduce((sum, v) => sum + v.w, 0) + 8 * (views.length - 1);
+  let vx = centerX - viewsW / 2;
+  views.forEach((v) => {
+    pillBtn(header, v.label, vx, 78, v.w, 28, v.label === activeView);
+    vx += v.w + 8;
   });
 
-  headerToday(header, parent.width - 100, 36);
-  return header;
+  // Today (header variant)
+  const today = frame(header, "Today", W - 168, 42, 72, 34);
+  today.cornerRadius = 999;
+  today.fills = [];
+  stroke(today, sage);
+  const tt = placeText(today, "Today", 0, 0, 14, bodyBold, white);
+  tt.x = (72 - tt.width) / 2;
+  tt.y = (34 - tt.height) / 2;
+
+  // Avatar stand-in
+  const avatar = frame(header, "User", W - 80, 40, 38, 38);
+  avatar.cornerRadius = 999;
+  avatar.fills = solid(moss);
+  const at = placeText(avatar, "D", 0, 0, 14, bodyBold, white);
+  at.x = (38 - at.width) / 2;
+  at.y = (38 - at.height) / 2;
+
+  // Sidebar
+  const sidebar = frame(screen, "Sidebar", 0, headerH, sideW, H - headerH);
+  sidebarGradient(sidebar);
+
+  const dash = frame(sidebar, "Dashboard tab", 12, 16, sideW - 24, 36);
+  dash.cornerRadius = 999;
+  dash.fills = opts.activeNav === "dashboard" ? solid(moss) : [];
+  stroke(dash, sage);
+  placeText(dash, "Dashboard", 14, 8, 15.2, bodyBold, white);
+  const pencil = frame(dash, "Pencil", sideW - 24 - 34, 4, 28, 28);
+  pencil.cornerRadius = 999;
+  pencil.fills = opts.editing ? solid(paper) : [];
+  // Pencil glyph: prefer unicode; fall back to ASCII if the loaded font rejects it.
+  let pg;
+  try {
+    pg = placeText(pencil, "\u270E", 0, 0, 14, bodyBold, opts.editing ? moss : white);
+  } catch (error) {
+    pg = placeText(pencil, "P", 0, 0, 13, bodyBold, opts.editing ? moss : white);
+  }
+  pg.x = (28 - pg.width) / 2;
+  pg.y = (28 - pg.height) / 2;
+
+  const sched = frame(sidebar, "Schedule tab", 12, 60, sideW - 24, 36);
+  sched.cornerRadius = 999;
+  sched.fills = opts.activeNav === "schedule" ? solid(moss) : [];
+  stroke(sched, sage);
+  placeText(sched, "Schedule", 14, 8, 15.2, bodyBold, white);
+
+  return { headerH, sideW, paneX: sideW + 28, paneY: headerH + 24, paneW: W - sideW - 56 };
 }
 
-function entryCard(parent, name, x, y, w, h, title, subtitle, emptyText, showAdd, sample) {
+function dashCard(parent, name, x, y, w, h, title, subtitle, editing, addLabel, sample) {
   const node = card(parent, name, x, y, w, h);
-  cardHeading(node, title, subtitle);
-  if (sample) {
-    placeText(node, sample, 22, subtitle ? 88 : 68, 15, bodyBold, forest);
-  } else if (emptyText) {
-    placeText(node, emptyText, 22, subtitle ? 88 : 68, 14, bodyItalic, muted);
-  }
-  if (showAdd) {
-    placeText(node, "Add field", 22, h - 92, 13, bodyBold, bark);
-    input(node, "field", "What's happening", 22, h - 68, w - 100, 40);
-    button(node, "+", w - 66, h - 66, 40, 36, true);
+  cardTitle(node, title, subtitle, 24, 22);
+  if (editing) {
+    placeText(node, addLabel || "Add", Math.max(24, w - 130), 18, 13, bodyBold, forest);
+    const plus = frame(node, "Add plus", Math.max(40, w - 40), 16, 19, 19);
+    plus.fills = [];
+    const p = placeText(plus, "+", 0, 0, 18, bodyBold, forest);
+    p.x = (19 - p.width) / 2;
+    p.y = (19 - p.height) / 2 - 2;
+  } else if (sample) {
+    placeText(node, sample, 24, subtitle ? 78 : 64, 15, body, ink, {
+      lineHeight: { unit: "PIXELS", value: 22 }
+    });
   }
   return node;
 }
 
-function buildDashboardDisplay(screen) {
-  shellBackground(screen);
-  buildHeader(screen, { mode: "daily", activeView: "Daily" });
-  buildSidebar(screen, "dashboard", false);
+function buildDashboard(screen, editing) {
+  const { paneX, paneY, paneW } = buildShell(screen, {
+    activeNav: "dashboard",
+    activeView: "Daily",
+    mode: "daily",
+    editing
+  });
+  const gap = 24;
+  const colW = (paneW - gap) / 2;
+  const row1H = 168;
+  const row2H = 168;
+  const notesH = 140;
 
-  const left = 188;
-  const right = 820;
-  const wideW = 600;
-
-  entryCard(
+  dashCard(
     screen,
     "Excitement",
-    left,
-    128,
-    wideW,
-    200,
+    paneX,
+    paneY,
+    colW,
+    row1H,
     "I'm Excited about:",
     null,
-    null,
-    false,
-    "Morning coffee walk"
+    editing,
+    "Add Excitement",
+    editing ? null : null
   );
-  entryCard(screen, "Exercise", right, 128, wideW, 200, "Exercise", "ripped yet?", null, false, "Push-ups");
-  entryCard(
+  dashCard(
     screen,
-    "Priorities",
-    left,
-    348,
-    wideW,
-    220,
-    "Priorities",
-    "What are we getting done today?",
-    null,
-    false,
-    "Ship Figma sync"
-  );
-
-  const todos = card(screen, "Todos", right, 348, wideW, 220);
-  cardHeading(todos, "Todo list", "Keep the list short enough to finish");
-  placeText(todos, "[ ] Reply to Sheila", 22, 88, 15, body, forest);
-
-  const notes = card(screen, "Notes", left, 588, 1232, 160);
-  cardHeading(notes, "Notes", "Leave a trail for tomorrow");
-  placeText(notes, "Capture: main tip 658aea7 matches wireframe.", 22, 88, 14, body, forest);
-  placeText(
-    screen,
-    "Display mode - saved content only; add controls hidden until pencil edit.",
-    left,
-    770,
-    13,
-    bodyItalic,
-    muted
-  );
-}
-
-function buildDashboardEdit(screen) {
-  shellBackground(screen);
-  buildHeader(screen, { mode: "daily", activeView: "Daily" });
-  buildSidebar(screen, "dashboard", true);
-
-  const left = 188;
-  const right = 820;
-  const wideW = 600;
-
-  entryCard(screen, "Excitement", left, 128, wideW, 200, "I'm Excited about:", null, "", true, null);
-  entryCard(screen, "Exercise", right, 128, wideW, 200, "Exercise", "ripped yet?", "", true, null);
-  entryCard(
-    screen,
-    "Priorities",
-    left,
-    348,
-    wideW,
-    220,
-    "Priorities",
-    "What are we getting done today?",
-    "",
-    true,
+    "Exercise",
+    paneX + colW + gap,
+    paneY,
+    colW,
+    row1H,
+    "Exercise",
+    "ripped yet?",
+    editing,
+    "Add Exercise",
     null
   );
-
-  const todos = card(screen, "Todos", right, 348, wideW, 220);
-  cardHeading(todos, "Todo list", "Keep the list short enough to finish");
-  placeText(todos, "New todo", 22, 100, 13, bodyBold, bark);
-  input(todos, "New todo field", "Write a letter, stretch, cook", 22, 124, 460, 40);
-  button(todos, "Add", 500, 126, 68, 36, true);
-
-  const notes = card(screen, "Notes", left, 588, 1232, 160);
-  cardHeading(notes, "Notes", "Leave a trail for tomorrow");
-  placeText(notes, "Title", 22, 88, 13, bodyBold, bark);
-  input(notes, "Title field", "Optional heading", 22, 110, 280, 36);
-  placeText(notes, "Note", 330, 88, 13, bodyBold, bark);
-  input(notes, "Note field", "What do you want to remember?", 330, 110, 420, 36);
-  placeText(
+  dashCard(
     screen,
-    "Edit mode - blank slate; add buttons only while pencil is pressed.",
-    left,
-    770,
-    13,
-    bodyItalic,
-    muted
+    "Priorities",
+    paneX,
+    paneY + row1H + gap,
+    colW,
+    row2H,
+    "Priorities",
+    "What are we getting done today?",
+    editing,
+    "Add Priority",
+    null
+  );
+  dashCard(
+    screen,
+    "Tasks",
+    paneX + colW + gap,
+    paneY + row1H + gap,
+    colW,
+    row2H,
+    "Tasks",
+    "Keep the list short enough to finish",
+    editing,
+    "Add Task",
+    null
+  );
+  dashCard(
+    screen,
+    "Notes",
+    paneX,
+    paneY + row1H + gap + row2H + gap,
+    paneW,
+    notesH,
+    "Notes",
+    "Leave a trail for tomorrow",
+    editing,
+    "Add Note",
+    null
   );
 }
 
 function buildScheduleDaily(screen) {
-  shellBackground(screen);
-  buildHeader(screen, { mode: "daily", activeView: "Daily" });
-  buildSidebar(screen, "schedule", false);
+  const { paneX, paneY, paneW } = buildShell(screen, {
+    activeNav: "schedule",
+    activeView: "Daily",
+    mode: "daily",
+    editing: false
+  });
+  const board = card(screen, "Today's Schedule", paneX, paneY, paneW, 620);
+  cardTitle(board, "Today's Schedule", "Let's Go!", 24, 22);
 
-  const board = card(screen, "Daily schedule", 188, 128, 1232, 620);
-  cardHeading(board, "Today's Schedule", "Let's Go!");
-  placeText(board, "7:00 AM - Wake Up", 22, 88, 14, bodyBold, bark);
-
-  const gapTop = frame(board, "Half-hour end-cap (wake to first)", 22, 116, 1188, 36);
+  placeText(board, "7:00 AM  Wake Up", 24, 88, 14, bodyBold, bark);
+  const gapTop = frame(board, "Half-hour end-cap wake", 24, 114, paneW - 48, 40);
   gapTop.fills = solid(parchment);
   gapTop.cornerRadius = 8;
-  placeText(gapTop, "half-hour end-cap gap (daily only)", 16, 8, 13, bodyItalic, muted);
+  placeText(gapTop, "half-hour end-cap (daily)", 14, 10, 13, bodyItalic, muted);
 
-  scheduleEntry(board, "Deep work", "9:00-10:30", "work", 22, 164, 1188);
-  scheduleEntry(board, "Walk the dogs", "11:00-11:30", "dogs", 22, 220, 1188);
-  scheduleEntry(board, "Practice", "2:00-3:00", "music", 22, 276, 1188);
+  const entryW = paneW - 48;
+  scheduleBubble(board, "Deep work", "9:00-10:30", "work", 24, 168, entryW);
+  scheduleBubble(board, "Walk the dogs", "11:00-11:30", "dogs", 24, 224, entryW);
+  scheduleBubble(board, "Practice", "2:00-3:00", "music", 24, 280, entryW);
 
-  const gapBot = frame(board, "Half-hour end-cap (last to bed)", 22, 332, 1188, 36);
+  const gapBot = frame(board, "Half-hour end-cap bed", 24, 336, paneW - 48, 40);
   gapBot.fills = solid(parchment);
   gapBot.cornerRadius = 8;
-  placeText(gapBot, "half-hour end-cap gap (daily only)", 16, 8, 13, bodyItalic, muted);
+  placeText(gapBot, "half-hour end-cap (daily)", 14, 10, 13, bodyItalic, muted);
 
-  placeText(board, "12:00 AM - Bed Time", 22, 384, 14, bodyBold, bark);
-  placeText(
-    board,
-    "No gap expand/minimize toggle on main (reverted).",
-    22,
-    420,
-    13,
-    bodyItalic,
-    muted
-  );
+  placeText(board, "12:00 AM  Bed Time", 24, 390, 14, bodyBold, bark);
 
-  placeText(board, "Event title", 22, 460, 13, bodyBold, bark);
-  input(board, "Event title field", "Walk, cook, rest", 22, 482, 420, 40);
-  button(board, "Add event", 456, 484, 110, 36, true);
+  placeText(board, "Add event", Math.max(24, paneW - 130), 24, 13, bodyBold, forest);
+  const plus = frame(board, "Add plus", Math.max(40, paneW - 48), 22, 19, 19);
+  plus.fills = [];
+  const p = placeText(plus, "+", 0, 0, 18, bodyBold, forest);
+  p.x = (19 - p.width) / 2;
+  p.y = (19 - p.height) / 2 - 2;
 }
 
 function buildScheduleWeekly(screen) {
-  shellBackground(screen);
-  buildHeader(screen, { mode: "weekly", activeView: "Weekly" });
-  buildSidebar(screen, "schedule", false);
-
-  const board = card(screen, "Weekly / Agenda gaps", 188, 128, 1232, 420);
-  cardHeading(board, "Week agenda", "15px below wake / above bed - not half-hour caps");
-  placeText(board, "7:00am - Wake Up", 22, 96, 15, bodyBold, bark);
-  const spacer1 = frame(board, "15px below wake", 22, 124, 200, 15);
-  spacer1.fills = solid(sage);
-  placeText(board, "Deep work - Mon 9:00", 22, 150, 14, body, forest);
-  placeText(board, "Practice - Wed 14:00", 22, 178, 14, body, forest);
-  const spacer2 = frame(board, "15px above bed", 22, 210, 200, 15);
-  spacer2.fills = solid(sage);
-  placeText(board, "12:00am - Bed Time", 22, 236, 15, bodyBold, bark);
-  placeText(
-    board,
-    "Weekly header: Week N at 28px over date range at 16px, centered between arrows.",
-    22,
-    290,
-    13,
-    bodyItalic,
-    muted
-  );
-  placeText(
-    board,
-    "Full words always: Daily / Weekly / Monthly / Agenda (no two-letter fan-out).",
-    22,
-    320,
-    13,
-    bodyItalic,
-    muted
-  );
+  const { paneX, paneY, paneW } = buildShell(screen, {
+    activeNav: "schedule",
+    activeView: "Weekly",
+    mode: "weekly",
+    editing: false
+  });
+  const board = card(screen, "Week agenda", paneX, paneY, paneW, 420);
+  cardTitle(board, "Week agenda", null, 24, 22);
+  placeText(board, "7:00am - Wake Up", 24, 78, 14, bodyBold, bark);
+  const sp1 = frame(board, "15px below wake", 24, 104, 180, 15);
+  sp1.fills = solid(sage);
+  placeText(board, "Deep work  Mon 9:00", 24, 132, 14, body, ink);
+  placeText(board, "Practice  Wed 14:00", 24, 160, 14, body, ink);
+  const sp2 = frame(board, "15px above bed", 24, 190, 180, 15);
+  sp2.fills = solid(sage);
+  placeText(board, "12:00am - Bed Time", 24, 216, 14, bodyBold, bark);
 }
 
 function monthGrid(parent, x, y, highlightWeek) {
-  const pop = card(parent, "Month grid", x, y, 320, 340);
-  const toolbar = frame(pop, "Toolbar", 12, 12, 296, 36);
-  toolbar.fills = [];
-  placeText(toolbar, "< Nov >", 8, 8, 14, bodyBold, forest);
-  placeText(toolbar, "< 2026 >", 190, 8, 14, bodyBold, forest);
+  const pop = frame(parent, highlightWeek ? "Week picker" : "Day picker", x, y, 296, 310);
+  pop.fills = solid(cream);
+  pop.cornerRadius = 14;
+  stroke(pop, bark);
+  softShadow(pop);
 
-  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  days.forEach((d, i) => placeText(pop, d, 18 + i * 42, 60, 11, bodyBold, muted));
+  // month left / year right toolbar
+  placeText(pop, "<", 12, 14, 14, bodyBold, forest);
+  placeText(pop, "December", 36, 14, 16, displayBold, forest);
+  placeText(pop, ">", 128, 14, 14, bodyBold, forest);
+  placeText(pop, "<", 180, 14, 14, bodyBold, forest);
+  placeText(pop, "2026", 204, 14, 16, displayBold, forest);
+  placeText(pop, ">", 260, 14, 14, bodyBold, forest);
+
+  const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  days.forEach((d, i) => {
+    const t = placeText(pop, d, 10 + i * 40, 48, 10, bodyBold, muted);
+    t.x = 10 + i * 40 + (36 - t.width) / 2;
+  });
 
   let day = 1;
   for (let row = 0; row < 5; row += 1) {
     for (let col = 0; col < 7; col += 1) {
-      if (day > 30) break;
-      const cx = 14 + col * 42;
-      const cy = 88 + row * 42;
-      const cell = frame(pop, "Day " + day, cx, cy, 36, 36);
+      if (day > 31) break;
+      const cx = 10 + col * 40;
+      const cy = 72 + row * 42;
+      const cell = frame(pop, "D" + day, cx, cy, 36, 36);
       cell.cornerRadius = 8;
-      const inWeek = highlightWeek && day >= 24 && day <= 30;
-      const hovered = highlightWeek && day >= 17 && day <= 23;
-      cell.fills = inWeek ? solid(moss) : hovered ? solid(parchment) : solid(paper);
-      if (inWeek || hovered) stroke(cell, sage);
-      const t = placeText(cell, String(day), 0, 0, 13, bodyBold, inWeek ? white : forest);
+      const inWeek = highlightWeek && day >= 29 && day <= 31;
+      const hovered = highlightWeek && day >= 22 && day <= 28;
+      const selected = !highlightWeek && day === 1;
+      if (selected || inWeek) {
+        cell.fills = solid(forest);
+        stroke(cell, forest);
+      } else if (hovered) {
+        cell.fills = solid(parchment);
+        stroke(cell, sage);
+      } else {
+        cell.fills = [];
+      }
+      const t = placeText(cell, String(day), 0, 0, 14, bodyBold, selected || inWeek ? paper : ink);
       t.x = (36 - t.width) / 2;
       t.y = (36 - t.height) / 2;
       day += 1;
@@ -587,13 +568,13 @@ function monthGrid(parent, x, y, highlightWeek) {
 }
 
 function buildPickers(screen) {
-  shellBackground(screen);
-  placeText(screen, "Calendar pickers (main)", 40, 36, 28, displayBold, forest, {
+  pageBg(screen);
+  placeText(screen, "Calendar pickers", 40, 36, 28, displayBold, forest, {
     letterSpacing: { unit: "PERCENT", value: -2 }
   });
   placeText(
     screen,
-    "Daily = full month grid (month left / year right). Monthly = month+year. Weekly/Agenda = month grid + whole-week highlight + hover week.",
+    "Daily: month grid (month left / year right). Monthly: month+year. Weekly/Agenda: whole-week highlight + hover week.",
     40,
     78,
     14,
@@ -601,35 +582,44 @@ function buildPickers(screen) {
     muted
   );
 
-  placeText(screen, "Daily picker", 40, 120, 18, displayBold, forest);
-  monthGrid(screen, 40, 150, false);
+  placeText(screen, "Daily", 40, 120, 16, displayBold, forest);
+  monthGrid(screen, 40, 148, false);
 
-  placeText(screen, "Weekly / Agenda picker", 400, 120, 18, displayBold, forest);
-  monthGrid(screen, 400, 150, true);
-  placeText(screen, "selected week = moss / hover week = parchment", 400, 510, 12, bodyItalic, muted);
+  placeText(screen, "Weekly / Agenda", 370, 120, 16, displayBold, forest);
+  monthGrid(screen, 370, 148, true);
 
-  const monthPop = card(screen, "Month+year picker", 760, 150, 280, 280);
-  placeText(monthPop, "< 2026 >", 96, 16, 16, bodyBold, forest);
+  placeText(screen, "Monthly", 700, 120, 16, displayBold, forest);
+  const monthPop = frame(screen, "Month+year picker", 700, 148, 280, 280);
+  monthPop.fills = solid(cream);
+  monthPop.cornerRadius = 14;
+  stroke(monthPop, bark);
+  softShadow(monthPop);
+  placeText(monthPop, "<  2026  >", 88, 16, 16, displayBold, forest);
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   months.forEach((m, i) => {
     const col = i % 3;
     const row = Math.floor(i / 3);
-    const cell = frame(monthPop, m, 20 + col * 84, 60 + row * 48, 72, 36);
-    cell.cornerRadius = 10;
-    cell.fills = m === "Dec" ? solid(moss) : solid(paper);
-    if (m === "Dec") stroke(cell, sage);
-    const t = placeText(cell, m, 0, 0, 14, bodyBold, m === "Dec" ? white : forest);
-    t.x = (72 - t.width) / 2;
-    t.y = (36 - t.height) / 2;
+    const cell = frame(monthPop, m, 16 + col * 86, 56 + row * 48, 78, 40);
+    cell.cornerRadius = 8;
+    const selected = m === "Dec";
+    cell.fills = solid(selected ? forest : paper);
+    stroke(cell, selected ? forest : sand);
+    const t = placeText(cell, m, 0, 0, 14, bodyBold, selected ? paper : bark);
+    t.x = (78 - t.width) / 2;
+    t.y = (40 - t.height) / 2;
   });
-  placeText(screen, "Monthly picker", 760, 120, 18, displayBold, forest);
 }
 
 function makeScreen(name, w, h, builder) {
   const screen = frame(null, name, 0, 0, w, h);
   screen.clipsContent = true;
-  builder(screen);
-  return screen;
+  try {
+    builder(screen);
+    return screen;
+  } catch (error) {
+    screen.remove();
+    throw error;
+  }
 }
 
 async function main() {
@@ -660,17 +650,18 @@ async function main() {
   figma.currentPage.children
     .filter(
       (node) =>
-        node.name === "Schedule slot" ||
-        (node.type === "FRAME" &&
-          (node.name.indexOf("Habit /") === 0 || node.name.indexOf("Calendar pickers") === 0))
+        node.type === "FRAME" &&
+        (node.name.indexOf("Habit /") === 0 ||
+          node.name.indexOf("Calendar pickers") === 0 ||
+          node.name.indexOf(" ERROR") !== -1)
     )
     .forEach((node) => node.remove());
 
   const specs = [
-    ["Habit / Dashboard / Daily display", 1440, 820, buildDashboardDisplay],
-    ["Habit / Dashboard / Daily edit", 1440, 820, buildDashboardEdit],
-    ["Habit / Schedule / Daily gaps", 1440, 820, buildScheduleDaily],
-    ["Habit / Schedule / Weekly header", 1440, 620, buildScheduleWeekly],
+    ["Habit / Dashboard / Daily display", 1440, 900, (s) => buildDashboard(s, false)],
+    ["Habit / Dashboard / Daily edit", 1440, 900, (s) => buildDashboard(s, true)],
+    ["Habit / Schedule / Daily gaps", 1440, 900, buildScheduleDaily],
+    ["Habit / Schedule / Weekly header", 1440, 700, buildScheduleWeekly],
     ["Calendar pickers (main)", 1100, 560, buildPickers]
   ];
 
@@ -680,7 +671,6 @@ async function main() {
   specs.forEach((spec) => {
     try {
       const screen = makeScreen(spec[0], spec[1], spec[2], spec[3]);
-      // Root frames stay on the page from createFrame; just position them.
       screen.x = x;
       screen.y = 80;
       x += screen.width + 80;
@@ -691,18 +681,19 @@ async function main() {
       const failed = frame(figma.currentPage, spec[0] + " ERROR", x, 80, 900, 200);
       failed.fills = solid(paper);
       placeText(failed, message, 24, 80, 16, bodyBold, bark);
-      x += failed.width + 80;
+      x += 980;
       screens.push(failed);
     }
   });
 
   figma.currentPage.selection = screens;
   figma.viewport.scrollAndZoomIntoView(screens);
-  figma.closePlugin(
-    errors.length
-      ? "Wireframe partial: " + errors.join(" | ")
-      : "Habit wireframe refreshed to match main (sidebar, timeframe words, pickers, edit, gaps)."
-  );
+  if (errors.length) {
+    // Surface the first failure clearly for desktop capture.
+    figma.closePlugin("FIDELITY ERROR: " + errors[0]);
+    return;
+  }
+  figma.closePlugin("Full-fidelity Habit wireframe synced to main render.");
 }
 
 main().catch((error) => {
