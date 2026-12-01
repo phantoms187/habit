@@ -10,6 +10,10 @@ export const localIsoDate = (date = new Date()) => {
   return `${y}-${m}-${d}`;
 };
 
+/** True for a calendar YYYY-MM-DD string (does not check calendar validity). */
+export const isLocalIsoDate = (value) =>
+  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
 /** Parse YYYY-MM-DD as local midnight (avoids UTC parse of bare ISO dates). */
 export const parseLocalIsoDate = (isoDate) => {
   const [y, m, d] = isoDate.split("-").map(Number);

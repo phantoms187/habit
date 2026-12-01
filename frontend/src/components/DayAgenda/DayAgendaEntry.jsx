@@ -29,11 +29,17 @@ const entryTint = (item) => {
 const formatRange = (startsAt, endsAt) =>
   endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt);
 
-const DayAgendaEntry = ({ item, onDelete }) => {
+const DayAgendaEntry = ({ item, onDelete, expandOnClick = true }) => {
   const { requestDelete, dialog } = useConfirmDelete();
   const [open, setOpen] = useState(false);
   const tint = entryTint(item);
   const timeLabel = formatRange(item.starts_at, item.ends_at);
+
+  const toggleExpand = (event) => {
+    if (!expandOnClick) return;
+    event.stopPropagation();
+    setOpen((current) => !current);
+  };
 
   return (
     <>
@@ -45,8 +51,9 @@ const DayAgendaEntry = ({ item, onDelete }) => {
         <EntryChrome>
           <TitleToggle
             type="button"
-            aria-expanded={open}
-            onClick={() => setOpen((current) => !current)}
+            aria-expanded={expandOnClick ? open : undefined}
+            tabIndex={expandOnClick ? undefined : -1}
+            onClick={toggleExpand}
           >
             {item.title}
           </TitleToggle>
@@ -54,7 +61,10 @@ const DayAgendaEntry = ({ item, onDelete }) => {
             <Button
               variant="remove"
               aria-label={`Remove ${item.title}`}
-              onClick={() => requestDelete(item.title, () => onDelete(item))}
+              onClick={(event) => {
+                event.stopPropagation();
+                requestDelete(item.title, () => onDelete(item));
+              }}
             >
               ×
             </Button>
@@ -63,8 +73,9 @@ const DayAgendaEntry = ({ item, onDelete }) => {
         <EntryMeta>
           <EntryTime
             type="button"
-            aria-expanded={open}
-            onClick={() => setOpen((current) => !current)}
+            aria-expanded={expandOnClick ? open : undefined}
+            tabIndex={expandOnClick ? undefined : -1}
+            onClick={toggleExpand}
           >
             {timeLabel}
           </EntryTime>
@@ -95,7 +106,9 @@ DayAgendaEntry.propTypes = {
     category: PropTypes.string,
     category_color: PropTypes.string
   }).isRequired,
-  onDelete: PropTypes.func.isRequired
+  onDelete: PropTypes.func.isRequired,
+  /** When false, title/time clicks bubble (e.g. monthly cell → day schedule). */
+  expandOnClick: PropTypes.bool
 };
 
 export default DayAgendaEntry;

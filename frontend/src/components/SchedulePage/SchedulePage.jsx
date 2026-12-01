@@ -1,6 +1,6 @@
 import { UserButton } from "@clerk/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "../Button";
 import { HeaderActions } from "../Header/Header.styles";
 import ScheduleList from "../ScheduleList";
@@ -14,7 +14,7 @@ import {
   updateDay,
   updateScheduleItem
 } from "../../api/client";
-import { localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
+import { isLocalIsoDate, localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
 import AgendaScheduleBoard from "./AgendaScheduleBoard";
 import { renderPeriodNav } from "./periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
@@ -32,12 +32,33 @@ const SchedulePage = () => {
   const { view: viewParam } = useParams();
   const activeView = viewParam || "daily";
   const today = localIsoDate();
-  const [date, setDate] = useState(today);
-  const [weekStart, setWeekStart] = useState(() => startOfWeekSunday(today));
-  const [monthStart, setMonthStart] = useState(() => startOfMonth(today));
+  const [searchParams, setSearchParams] = useSearchParams();
+  const dateParam = searchParams.get("date");
+  const dateFromQuery = isLocalIsoDate(dateParam) ? dateParam : null;
+  const [date, setDateState] = useState(() => dateFromQuery || today);
+  const [weekStart, setWeekStart] = useState(() => startOfWeekSunday(dateFromQuery || today));
+  const [monthStart, setMonthStart] = useState(() => startOfMonth(dateFromQuery || today));
   const [day, setDay] = useState(emptyScheduleDay);
   const [status, setStatus] = useState("Loading your schedule...");
   const [error, setError] = useState("");
+
+  const setDate = useCallback(
+    (nextDate) => {
+      setDateState(nextDate);
+      if (!isLocalIsoDate(nextDate) || nextDate === today) {
+        setSearchParams({}, { replace: true });
+        return;
+      }
+      setSearchParams({ date: nextDate }, { replace: true });
+    },
+    [setSearchParams, today]
+  );
+
+  useEffect(() => {
+    if (!dateFromQuery || dateFromQuery === date) return undefined;
+    setDateState(dateFromQuery);
+    return undefined;
+  }, [date, dateFromQuery]);
 
   const loadDay = useCallback(async (nextDate) => {
     setStatus("Loading your schedule...");
@@ -88,7 +109,7 @@ const SchedulePage = () => {
         setWeekStart,
         setMonthStart
       }),
-    [activeView, date, monthStart, today, weekStart]
+    [activeView, date, monthStart, setDate, today, weekStart]
   );
 
   if (!VALID_VIEWS.has(activeView)) {

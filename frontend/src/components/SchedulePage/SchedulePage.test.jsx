@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
+import { localIsoDate } from "../../utils/localDate";
 import SchedulePage from "./SchedulePage";
 import * as api from "../../api/client";
 
@@ -45,8 +46,30 @@ describe("SchedulePage", () => {
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
     await waitFor(() => {
-      expect(api.fetchDay).toHaveBeenCalled();
+      expect(api.fetchDay).toHaveBeenCalledWith(localIsoDate());
     });
+  });
+
+  it("loads the date from ?date= and shows Google-imported items", async () => {
+    api.fetchDay.mockImplementation(async (date) => ({
+      ...payload,
+      date,
+      schedule_items: [
+        {
+          id: 21,
+          title: "Imported standup",
+          starts_at: "10:00",
+          ends_at: "10:30",
+          category_color: "#5484ED",
+          sync_origin: "google"
+        }
+      ]
+    }));
+
+    renderSchedule("/schedule/daily?date=2026-11-28");
+
+    expect(await screen.findByText("Imported standup")).toBeInTheDocument();
+    expect(api.fetchDay).toHaveBeenCalledWith("2026-11-28");
   });
 
   it("keeps period navigation under the view switcher", async () => {
@@ -58,14 +81,13 @@ describe("SchedulePage", () => {
 
   it("switches to weekly view from the top buttons only", async () => {
     const user = userEvent.setup();
+    renderSchedule();
+    await screen.findByText("Walk");
     api.fetchDay.mockImplementation(async (date) => ({
       date,
       schedule_items: [],
       notes: []
     }));
-
-    renderSchedule();
-    await screen.findByText("Walk");
     await user.click(screen.getByRole("tab", { name: "Weekly" }));
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
     await waitFor(() => {

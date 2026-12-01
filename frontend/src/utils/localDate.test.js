@@ -8,6 +8,7 @@ import {
   formatMonthLabel,
   formatWeekRangeLabel,
   isoWeekNumber,
+  isLocalIsoDate,
   isSameMonth,
   localIsoDate,
   parseLocalIsoDate,
@@ -49,6 +50,13 @@ describe("localDate", () => {
     expect(d.getMonth()).toBe(10);
     expect(d.getDate()).toBe(27);
     expect(d.getHours()).toBe(0);
+  });
+
+  it("recognizes YYYY-MM-DD calendar strings", () => {
+    expect(isLocalIsoDate("2026-11-27")).toBe(true);
+    expect(isLocalIsoDate("2026-11-27T08:00")).toBe(false);
+    expect(isLocalIsoDate("")).toBe(false);
+    expect(isLocalIsoDate(null)).toBe(false);
   });
 
   it("formats with locale options", () => {

@@ -50,6 +50,21 @@ export const DayCell = styled.section`
   box-shadow: ${({ theme, $outside }) => ($outside ? "none" : theme.shadows.soft)};
   opacity: ${({ $outside }) => ($outside ? 0.45 : 1)};
   overflow: hidden;
+  cursor: ${({ $clickable }) => ($clickable ? "pointer" : "default")};
+  transition: border-color 0.15s ease;
+
+  ${({ $clickable, theme }) =>
+    $clickable
+      ? `
+    &:hover {
+      border-color: ${theme.colors.forest};
+    }
+    &:focus-visible {
+      outline: 2px solid ${theme.colors.forest};
+      outline-offset: 2px;
+    }
+  `
+      : ""}
 `;
 
 export const DayNumber = styled.p`
