@@ -1,12 +1,67 @@
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { formatMonthLabel, shiftMonth } from "../../utils/localDate";
+import { formatMonthLabel, localIsoDate, parseLocalIsoDate, shiftMonth, startOfMonth } from "../../utils/localDate";
 import Button from "../Button";
-import { Controls, DateLabel, HeaderNavButton } from "../DayPicker/DayPicker.styles";
+import {
+  Controls,
+  DateLabelButton,
+  HeaderNavButton,
+  LabelAnchor,
+  MonthCellButton,
+  MonthGrid,
+  PickerNavButton,
+  PickerPopover,
+  PickerToolbar,
+  PickerToolbarLabel
+} from "../DayPicker/DayPicker.styles";
 import { HeaderNextArrow, HeaderPrevArrow } from "../DayPicker/headerNavArrows";
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+];
 
 const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   const onHeader = variant === "header";
   const label = formatMonthLabel(monthStart);
+  const selectedMonth = parseLocalIsoDate(startOfMonth(monthStart));
+  const [open, setOpen] = useState(false);
+  const [viewYear, setViewYear] = useState(() => selectedMonth.getFullYear());
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    setViewYear(parseLocalIsoDate(startOfMonth(monthStart)).getFullYear());
+  }, [monthStart]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeOnClickAway = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeOnClickAway);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnClickAway);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   const prev = onHeader ? (
     <HeaderNavButton
@@ -36,10 +91,66 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
     </Button>
   );
 
+  const selectMonth = (monthIndex) => {
+    onChange(localIsoDate(new Date(viewYear, monthIndex, 1)));
+    setOpen(false);
+  };
+
   return (
-    <Controls>
+    <Controls ref={rootRef}>
       {prev}
-      <DateLabel $onHeader={onHeader}>{label}</DateLabel>
+      <LabelAnchor>
+        <DateLabelButton
+          type="button"
+          $onHeader={onHeader}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={`Choose month, currently ${label}`}
+          onClick={() => setOpen((current) => !current)}
+        >
+          {label}
+        </DateLabelButton>
+        {open ? (
+          <PickerPopover role="dialog" aria-label="Choose a month">
+            <PickerToolbar>
+              <PickerNavButton
+                type="button"
+                aria-label="Previous year"
+                onClick={() => setViewYear((current) => current - 1)}
+              >
+                <HeaderPrevArrow />
+              </PickerNavButton>
+              <PickerToolbarLabel>{viewYear}</PickerToolbarLabel>
+              <PickerNavButton
+                type="button"
+                aria-label="Next year"
+                onClick={() => setViewYear((current) => current + 1)}
+              >
+                <HeaderNextArrow />
+              </PickerNavButton>
+            </PickerToolbar>
+            <MonthGrid role="listbox" aria-label={`Months in ${viewYear}`}>
+              {MONTH_NAMES.map((monthName, monthIndex) => {
+                const selected =
+                  selectedMonth.getFullYear() === viewYear && selectedMonth.getMonth() === monthIndex;
+                return (
+                  <MonthCellButton
+                    key={monthName}
+                    type="button"
+                    role="option"
+                    aria-selected={selected}
+                    aria-label={`${monthName} ${viewYear}`}
+                    $selected={selected}
+                    onClick={() => selectMonth(monthIndex)}
+                  >
+                    {monthName.slice(0, 3)}
+                  </MonthCellButton>
+                );
+              })}
+            </MonthGrid>
+          </PickerPopover>
+        ) : null}
+      </LabelAnchor>
       {next}
     </Controls>
   );

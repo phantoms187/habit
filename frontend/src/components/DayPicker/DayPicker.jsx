@@ -1,8 +1,34 @@
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { formatLocalIsoDate, shiftLocalIsoDate } from "../../utils/localDate";
+import {
+  daysOfMonthGrid,
+  formatLocalIsoDate,
+  formatMonthLabel,
+  isSameMonth,
+  localIsoDate,
+  parseLocalIsoDate,
+  shiftLocalIsoDate,
+  shiftMonth,
+  startOfMonth
+} from "../../utils/localDate";
 import Button from "../Button";
-import { Controls, DateLabel, HeaderNavButton } from "./DayPicker.styles";
+import {
+  Controls,
+  DateLabelButton,
+  DayCellButton,
+  DayGrid,
+  HeaderNavButton,
+  LabelAnchor,
+  PickerNavButton,
+  PickerPopover,
+  PickerToolbar,
+  PickerToolbarLabel,
+  WeekdayLabel,
+  WeekdayRow
+} from "./DayPicker.styles";
 import { HeaderNextArrow, HeaderPrevArrow } from "./headerNavArrows";
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const formatDate = (isoDate) =>
   formatLocalIsoDate(isoDate, {
@@ -12,8 +38,36 @@ const formatDate = (isoDate) =>
     year: "numeric"
   });
 
-const DayPicker = ({ date, onChange, variant = "page" }) => {
+const DayPicker = ({ date, onChange, today: todayProp, variant = "page" }) => {
   const onHeader = variant === "header";
+  const today = todayProp || localIsoDate();
+  const [open, setOpen] = useState(false);
+  const [viewMonth, setViewMonth] = useState(() => startOfMonth(date));
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    setViewMonth(startOfMonth(date));
+  }, [date]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const closeOnClickAway = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeOnClickAway);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnClickAway);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   const prev = onHeader ? (
     <HeaderNavButton
@@ -43,10 +97,95 @@ const DayPicker = ({ date, onChange, variant = "page" }) => {
     </Button>
   );
 
+  const viewYear = parseLocalIsoDate(viewMonth).getFullYear();
+  const monthName = parseLocalIsoDate(viewMonth).toLocaleDateString("en-US", { month: "long" });
+  const gridDates = daysOfMonthGrid(viewMonth);
+
+  const selectDay = (nextDate) => {
+    onChange(nextDate);
+    setOpen(false);
+  };
+
   return (
-    <Controls>
+    <Controls ref={rootRef}>
       {prev}
-      <DateLabel $onHeader={onHeader}>{formatDate(date)}</DateLabel>
+      <LabelAnchor>
+        <DateLabelButton
+          type="button"
+          $onHeader={onHeader}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={`Choose date, currently ${formatDate(date)}`}
+          onClick={() => setOpen((current) => !current)}
+        >
+          {formatDate(date)}
+        </DateLabelButton>
+        {open ? (
+          <PickerPopover role="dialog" aria-label="Choose a date">
+            <PickerToolbar>
+              <PickerNavButton
+                type="button"
+                aria-label="Previous month"
+                onClick={() => setViewMonth((current) => shiftMonth(current, -1))}
+              >
+                <HeaderPrevArrow />
+              </PickerNavButton>
+              <PickerToolbarLabel>{monthName}</PickerToolbarLabel>
+              <PickerNavButton
+                type="button"
+                aria-label="Next month"
+                onClick={() => setViewMonth((current) => shiftMonth(current, 1))}
+              >
+                <HeaderNextArrow />
+              </PickerNavButton>
+            </PickerToolbar>
+            <PickerToolbar>
+              <PickerNavButton
+                type="button"
+                aria-label="Previous year"
+                onClick={() => setViewMonth((current) => shiftMonth(current, -12))}
+              >
+                <HeaderPrevArrow />
+              </PickerNavButton>
+              <PickerToolbarLabel>{viewYear}</PickerToolbarLabel>
+              <PickerNavButton
+                type="button"
+                aria-label="Next year"
+                onClick={() => setViewMonth((current) => shiftMonth(current, 12))}
+              >
+                <HeaderNextArrow />
+              </PickerNavButton>
+            </PickerToolbar>
+            <WeekdayRow>
+              {WEEKDAYS.map((weekday) => (
+                <WeekdayLabel key={weekday}>{weekday}</WeekdayLabel>
+              ))}
+            </WeekdayRow>
+            <DayGrid role="grid" aria-label={formatMonthLabel(viewMonth)}>
+              {gridDates.map((gridDate) => {
+                const dayNumber = parseLocalIsoDate(gridDate).getDate();
+                const selected = gridDate === date;
+                const outside = !isSameMonth(gridDate, viewMonth);
+                return (
+                  <DayCellButton
+                    key={gridDate}
+                    type="button"
+                    aria-label={formatDate(gridDate)}
+                    aria-current={gridDate === today ? "date" : undefined}
+                    aria-pressed={selected}
+                    $selected={selected}
+                    $today={gridDate === today}
+                    $outside={outside}
+                    onClick={() => selectDay(gridDate)}
+                  >
+                    {dayNumber}
+                  </DayCellButton>
+                );
+              })}
+            </DayGrid>
+          </PickerPopover>
+        ) : null}
+      </LabelAnchor>
       {next}
     </Controls>
   );
