@@ -3,6 +3,8 @@ import styled from "styled-components";
 
 export const Bar = styled.header`
   position: relative;
+  /* Above page pane chrome so date-picker popovers are not covered/clipped. */
+  z-index: 100;
   display: grid;
   /* Brand | timeframe (date + view tabs) | Today */
   grid-template-columns: minmax(0, auto) minmax(12rem, 1fr) minmax(0, auto);
@@ -15,7 +17,7 @@ export const Bar = styled.header`
     ${({ theme }) => theme.colors.forest}
   );
   color: ${({ theme }) => theme.colors.fern};
-  overflow: hidden;
+  overflow: visible;
 
   @media (max-width: 900px) {
     /* Brand + Today on top; hamburger beside date/tabs under the logo. */
@@ -72,6 +74,7 @@ export const NavSlot = styled.div`
   max-width: 100%;
   position: relative;
   z-index: 2;
+  overflow: visible;
 
   @media (max-width: 900px) {
     grid-area: nav;

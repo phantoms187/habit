@@ -53,7 +53,74 @@ export const WeekLabelStack = styled.div`
   min-width: 0;
   max-width: 100%;
   min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: center;
+  cursor: ${({ $clickable }) => ($clickable ? "pointer" : "inherit")};
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: ${({ $clickable }) => ($clickable ? "underline" : "none")};
+    text-underline-offset: 0.18em;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.sage};
+    outline-offset: 3px;
+  }
+`;
+
+/** Clickable period label that opens a calendar / month-year picker. */
+export const DateLabelButton = styled.button`
+  margin: 0;
+  padding: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-family: ${({ theme }) => theme.fonts.display};
+  font-size: ${({ $onHeader }) => ($onHeader ? "28px" : "1.2rem")};
+  font-weight: 700;
+  color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: ${({ $onHeader }) => ($onHeader ? 1.2 : "inherit")};
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.sage};
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 720px) {
+    font-size: ${({ $onHeader }) => ($onHeader ? "28px" : "1.1rem")};
+  }
+`;
+
+/** Positions the popover under the period label. */
+export const LabelAnchor = styled.div`
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
 `;
 
 /**
@@ -72,6 +139,7 @@ export const Controls = styled.div`
   min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
   box-sizing: border-box;
   margin: 0 auto;
+  overflow: visible;
 
   > button {
     flex: 0 0 auto;
@@ -87,6 +155,8 @@ export const Controls = styled.div`
     }
 
     > ${DateLabel},
+    > ${DateLabelButton},
+    > ${LabelAnchor},
     > ${WeekLabelStack} {
       order: 0;
       flex: 1 0 100%;
@@ -124,5 +194,177 @@ export const HeaderNavButton = styled.button`
   &:hover:not(:disabled),
   &:focus-visible:not(:disabled) {
     background: ${({ theme }) => theme.colors.moss};
+  }
+`;
+
+/** Floating calendar / month-year panel under the period label. */
+export const PickerPopover = styled.div`
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 50%;
+  /* Above header slots, schedule bubbles, and mobile sidebar chrome. */
+  z-index: 300;
+  width: min(18.5rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme }) => theme.colors.cream};
+  box-shadow: ${({ theme }) => theme.shadows.soft};
+  color: ${({ theme }) => theme.colors.ink};
+  transform: translateX(-50%);
+`;
+
+export const PickerToolbar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-bottom: 0.55rem;
+`;
+
+/** Week picker: month controls left, year controls right, one row. */
+export const PickerToolbarSplit = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  margin-bottom: 0.55rem;
+`;
+
+export const PickerToolbarGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+`;
+
+export const PickerToolbarLabel = styled.p`
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-family: ${({ theme }) => theme.fonts.display};
+  font-size: 1rem;
+  font-weight: 700;
+  color: ${({ theme }) => theme.colors.forest};
+  white-space: nowrap;
+
+  ${PickerToolbarGroup} & {
+    flex: 0 1 auto;
+    padding: 0 0.15rem;
+  }
+`;
+
+export const PickerNavButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0.25rem;
+  min-width: 1.85rem;
+  min-height: 1.85rem;
+  border: 1px solid ${({ theme }) => theme.colors.sand};
+  border-radius: ${({ theme }) => theme.radii.pill};
+  background: ${({ theme }) => theme.colors.white};
+  color: ${({ theme }) => theme.colors.forest};
+  cursor: pointer;
+
+  svg {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
+    background: ${({ theme }) => theme.colors.parchment};
+  }
+`;
+
+export const WeekdayRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.15rem;
+  margin-bottom: 0.25rem;
+`;
+
+export const WeekdayLabel = styled.span`
+  text-align: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: ${({ theme }) => theme.colors.muted};
+`;
+
+export const DayGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.15rem;
+`;
+
+export const DayCellButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 1px solid
+    ${({ $selected, $weekSelected, $weekHovered, $today, theme }) => {
+      if ($selected || $weekSelected) return theme.colors.forest;
+      if ($weekHovered) return theme.colors.sage;
+      if ($today) return theme.colors.sage;
+      return "transparent";
+    }};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ $selected, $weekSelected, $weekHovered, theme }) => {
+    if ($selected || $weekSelected) return theme.colors.forest;
+    if ($weekHovered) return theme.colors.parchment;
+    return "transparent";
+  }};
+  color: ${({ $selected, $weekSelected, $outside, theme }) => {
+    if ($selected || $weekSelected) return theme.colors.white;
+    if ($outside) return theme.colors.muted;
+    return theme.colors.ink;
+  }};
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: ${({ $selected, $weekSelected, $weekHovered, $today }) =>
+    $selected || $weekSelected || $weekHovered || $today ? 700 : 600};
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ $selected, $weekSelected, $weekHovered, theme }) => {
+      if ($selected || $weekSelected) return theme.colors.moss;
+      if ($weekHovered) return theme.colors.parchment;
+      return theme.colors.parchment;
+    }};
+  }
+`;
+
+export const MonthGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+`;
+
+export const MonthCellButton = styled.button`
+  margin: 0;
+  padding: 0.55rem 0.35rem;
+  border: 1px solid
+    ${({ $selected, theme }) => ($selected ? theme.colors.forest : theme.colors.sand)};
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: ${({ $selected, theme }) => ($selected ? theme.colors.forest : theme.colors.white)};
+  color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.bark)};
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ $selected, theme }) => ($selected ? theme.colors.moss : theme.colors.parchment)};
+    color: ${({ $selected, theme }) => ($selected ? theme.colors.white : theme.colors.forest)};
   }
 `;

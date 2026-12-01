@@ -1,13 +1,39 @@
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { shiftWeekSunday, weekRangeLabelParts } from "../../utils/localDate";
+import {
+  daysOfMonthGrid,
+  formatLocalIsoDate,
+  formatMonthLabel,
+  formatWeekRangeLabel,
+  isSameMonth,
+  localIsoDate,
+  parseLocalIsoDate,
+  shiftMonth,
+  shiftWeekSunday,
+  startOfMonth,
+  startOfWeekSunday,
+  weekRangeLabelParts
+} from "../../utils/localDate";
 import Button from "../Button";
 import {
   Controls,
   DateLabel,
+  DayCellButton,
+  DayGrid,
   HeaderNavButton,
+  LabelAnchor,
+  PickerNavButton,
+  PickerPopover,
+  PickerToolbarGroup,
+  PickerToolbarLabel,
+  PickerToolbarSplit,
+  WeekdayLabel,
+  WeekdayRow,
   WeekLabelStack
 } from "../DayPicker/DayPicker.styles";
 import { HeaderNextArrow, HeaderPrevArrow } from "../DayPicker/headerNavArrows";
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const OrdinalDate = ({ weekday, month, day, suffix }) => (
   <>
@@ -23,9 +49,42 @@ OrdinalDate.propTypes = {
   suffix: PropTypes.string.isRequired
 };
 
-const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
+const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" }) => {
   const onHeader = variant === "header";
+  const today = todayProp || localIsoDate();
+  const selectedWeekStart = startOfWeekSunday(weekStart);
   const { week, year, start, end } = weekRangeLabelParts(weekStart);
+  const [open, setOpen] = useState(false);
+  const [viewMonth, setViewMonth] = useState(() => startOfMonth(selectedWeekStart));
+  const [hoveredWeekStart, setHoveredWeekStart] = useState(null);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    setViewMonth(startOfMonth(startOfWeekSunday(weekStart)));
+  }, [weekStart]);
+
+  useEffect(() => {
+    if (!open) {
+      setHoveredWeekStart(null);
+      return undefined;
+    }
+
+    const closeOnClickAway = (event) => {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeOnClickAway);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnClickAway);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   const prev = onHeader ? (
     <HeaderNavButton
@@ -55,18 +114,123 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
     </Button>
   );
 
+  const viewYear = parseLocalIsoDate(viewMonth).getFullYear();
+  const monthName = parseLocalIsoDate(viewMonth).toLocaleDateString("en-US", { month: "long" });
+  const gridDates = daysOfMonthGrid(viewMonth);
+  const weekLabel = `Week ${week}`;
+  const rangeLabel = formatWeekRangeLabel(weekStart);
+
+  const selectWeek = (isoDate) => {
+    onChange(startOfWeekSunday(isoDate));
+    setOpen(false);
+  };
+
   return (
-    <Controls>
+    <Controls ref={rootRef}>
       {prev}
-      <WeekLabelStack>
-        <DateLabel $onHeader={onHeader}>{`Week ${week}`}</DateLabel>
-        <DateLabel $onHeader={onHeader} $allowWrap $tone="weekRange">
-          <OrdinalDate {...start} />
-          {" - "}
-          <OrdinalDate {...end} />
-          {`, ${year}`}
-        </DateLabel>
-      </WeekLabelStack>
+      <LabelAnchor>
+        <WeekLabelStack
+          as="button"
+          type="button"
+          $clickable
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={`Choose week, currently ${rangeLabel}`}
+          onClick={() => setOpen((current) => !current)}
+        >
+          <DateLabel as="span" $onHeader={onHeader}>
+            {weekLabel}
+          </DateLabel>
+          <DateLabel as="span" $onHeader={onHeader} $allowWrap $tone="weekRange">
+            <OrdinalDate {...start} />
+            {" - "}
+            <OrdinalDate {...end} />
+            {`, ${year}`}
+          </DateLabel>
+        </WeekLabelStack>
+        {open ? (
+          <PickerPopover role="dialog" aria-label="Choose a week">
+            <PickerToolbarSplit>
+              <PickerToolbarGroup role="group" aria-label="Month">
+                <PickerNavButton
+                  type="button"
+                  aria-label="Previous month"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, -1))}
+                >
+                  <HeaderPrevArrow />
+                </PickerNavButton>
+                <PickerToolbarLabel>{monthName}</PickerToolbarLabel>
+                <PickerNavButton
+                  type="button"
+                  aria-label="Next month"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, 1))}
+                >
+                  <HeaderNextArrow />
+                </PickerNavButton>
+              </PickerToolbarGroup>
+              <PickerToolbarGroup role="group" aria-label="Year">
+                <PickerNavButton
+                  type="button"
+                  aria-label="Previous year"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, -12))}
+                >
+                  <HeaderPrevArrow />
+                </PickerNavButton>
+                <PickerToolbarLabel>{viewYear}</PickerToolbarLabel>
+                <PickerNavButton
+                  type="button"
+                  aria-label="Next year"
+                  onClick={() => setViewMonth((current) => shiftMonth(current, 12))}
+                >
+                  <HeaderNextArrow />
+                </PickerNavButton>
+              </PickerToolbarGroup>
+            </PickerToolbarSplit>
+            <WeekdayRow>
+              {WEEKDAYS.map((weekday) => (
+                <WeekdayLabel key={weekday}>{weekday}</WeekdayLabel>
+              ))}
+            </WeekdayRow>
+            <DayGrid
+              role="grid"
+              aria-label={formatMonthLabel(viewMonth)}
+              onMouseLeave={() => setHoveredWeekStart(null)}
+            >
+              {gridDates.map((gridDate) => {
+                const dayNumber = parseLocalIsoDate(gridDate).getDate();
+                const cellWeekStart = startOfWeekSunday(gridDate);
+                const weekSelected = cellWeekStart === selectedWeekStart;
+                const weekHovered = Boolean(
+                  hoveredWeekStart && cellWeekStart === hoveredWeekStart && !weekSelected
+                );
+                const outside = !isSameMonth(gridDate, viewMonth);
+                return (
+                  <DayCellButton
+                    key={gridDate}
+                    type="button"
+                    aria-label={`Select week of ${formatLocalIsoDate(cellWeekStart, {
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric"
+                    })}`}
+                    aria-current={gridDate === today ? "date" : undefined}
+                    aria-pressed={weekSelected}
+                    $weekSelected={weekSelected}
+                    $weekHovered={weekHovered}
+                    $today={gridDate === today}
+                    $outside={outside}
+                    onMouseEnter={() => setHoveredWeekStart(cellWeekStart)}
+                    onFocus={() => setHoveredWeekStart(cellWeekStart)}
+                    onClick={() => selectWeek(gridDate)}
+                  >
+                    {dayNumber}
+                  </DayCellButton>
+                );
+              })}
+            </DayGrid>
+          </PickerPopover>
+        ) : null}
+      </LabelAnchor>
       {next}
     </Controls>
   );
@@ -75,6 +239,7 @@ const WeekPicker = ({ weekStart, onChange, variant = "page" }) => {
 WeekPicker.propTypes = {
   weekStart: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
+  today: PropTypes.string,
   variant: PropTypes.oneOf(["page", "header"])
 };
 

@@ -21,6 +21,7 @@ export const HeaderTimeframe = styled.div`
   gap: 0.45rem;
   width: 100%;
   min-width: 0;
+  overflow: visible;
 `;
 
 export const ViewSwitcher = styled.div`
