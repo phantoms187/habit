@@ -24,10 +24,10 @@ describe("Dashboard", () => {
     api.createTodo.mockResolvedValue({});
   });
 
-  it("loads the day and can add a todo via + rotate", async () => {
+  it("loads the day and can add a todo via + rotate in edit mode", async () => {
     const user = userEvent.setup();
     renderWithTheme(
-      <MemoryRouter initialEntries={["/daily"]}>
+      <MemoryRouter initialEntries={["/dashboard/daily"]}>
         <Dashboard />
       </MemoryRouter>
     );
@@ -39,7 +39,13 @@ describe("Dashboard", () => {
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
     expect(screen.queryByText("Walk")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Dashboard" })).toHaveLength(1);
+    expect(screen.queryByText("Add Task")).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole("button", { name: "Edit Dashboard" }));
+    expect(screen.getByRole("button", { name: "Done editing Dashboard" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
 
     await user.click(screen.getByText("Add Task"));
     await user.type(screen.getByLabelText("New todo"), "Write");

@@ -20,7 +20,7 @@ import {
 
 const emptyForm = { title: "", body: "" };
 
-const NoteList = ({ notes, onAdd, onDelete }) => {
+const NoteList = ({ notes, onAdd, onDelete, showAdd = true }) => {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState(emptyForm);
   const titleRef = useRef(null);
@@ -33,6 +33,13 @@ const NoteList = ({ notes, onAdd, onDelete }) => {
     setForm(emptyForm);
     setAdding(false);
   };
+
+  useEffect(() => {
+    if (!showAdd) {
+      setForm(emptyForm);
+      setAdding(false);
+    }
+  }, [showAdd]);
 
   const toggleAdd = () => {
     if (adding) closeAdd();
@@ -58,37 +65,39 @@ const NoteList = ({ notes, onAdd, onDelete }) => {
       titleBump
       empty={notes.length === 0 && !adding}
       headerAction={
-        <AddAction>
-          <AddLabel
-            type="button"
-            $hidden={adding}
-            tabIndex={adding ? -1 : 0}
-            aria-hidden={adding || undefined}
-            onClick={toggleAdd}
-          >
-            Add Note
-          </AddLabel>
-          <CloseLabel
-            type="button"
-            $hidden={!adding}
-            tabIndex={adding ? 0 : -1}
-            aria-hidden={!adding || undefined}
-            onClick={toggleAdd}
-          >
-            close
-          </CloseLabel>
-          <AddToggleWrap $open={adding}>
-            <Button
+        showAdd ? (
+          <AddAction>
+            <AddLabel
               type="button"
-              variant="icon"
-              aria-label={adding ? "close" : "Add Note"}
-              aria-expanded={adding}
+              $hidden={adding}
+              tabIndex={adding ? -1 : 0}
+              aria-hidden={adding || undefined}
               onClick={toggleAdd}
             >
-              +
-            </Button>
-          </AddToggleWrap>
-        </AddAction>
+              Add Note
+            </AddLabel>
+            <CloseLabel
+              type="button"
+              $hidden={!adding}
+              tabIndex={adding ? 0 : -1}
+              aria-hidden={!adding || undefined}
+              onClick={toggleAdd}
+            >
+              close
+            </CloseLabel>
+            <AddToggleWrap $open={adding}>
+              <Button
+                type="button"
+                variant="icon"
+                aria-label={adding ? "close" : "Add Note"}
+                aria-expanded={adding}
+                onClick={toggleAdd}
+              >
+                +
+              </Button>
+            </AddToggleWrap>
+          </AddAction>
+        ) : null
       }
     >
       {notes.length === 0 ? <Empty>No notes yet. Capture something small.</Empty> : null}
@@ -140,7 +149,8 @@ NoteList.propTypes = {
     })
   ).isRequired,
   onAdd: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired
+  onDelete: PropTypes.func.isRequired,
+  showAdd: PropTypes.bool
 };
 
 export default NoteList;

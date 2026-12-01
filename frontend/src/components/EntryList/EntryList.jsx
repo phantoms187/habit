@@ -27,7 +27,8 @@ const EntryList = ({
   placeholder,
   items,
   onAdd,
-  onDelete
+  onDelete,
+  showAdd = true
 }) => {
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState("");
@@ -42,6 +43,13 @@ const EntryList = ({
     setValue("");
     setAdding(false);
   };
+
+  useEffect(() => {
+    if (!showAdd) {
+      setValue("");
+      setAdding(false);
+    }
+  }, [showAdd]);
 
   const toggleAdd = () => {
     if (adding) closeAdd();
@@ -64,37 +72,39 @@ const EntryList = ({
         titleBump
         empty={items.length === 0 && !adding}
         headerAction={
-          <AddAction>
-            <AddLabel
-              type="button"
-              $hidden={adding}
-              tabIndex={adding ? -1 : 0}
-              aria-hidden={adding || undefined}
-              onClick={toggleAdd}
-            >
-              {addLabel}
-            </AddLabel>
-            <CloseLabel
-              type="button"
-              $hidden={!adding}
-              tabIndex={adding ? 0 : -1}
-              aria-hidden={!adding || undefined}
-              onClick={toggleAdd}
-            >
-              close
-            </CloseLabel>
-            <AddToggleWrap $open={adding}>
-              <Button
+          showAdd ? (
+            <AddAction>
+              <AddLabel
                 type="button"
-                variant="icon"
-                aria-label={adding ? "close" : addLabel}
-                aria-expanded={adding}
+                $hidden={adding}
+                tabIndex={adding ? -1 : 0}
+                aria-hidden={adding || undefined}
                 onClick={toggleAdd}
               >
-                +
-              </Button>
-            </AddToggleWrap>
-          </AddAction>
+                {addLabel}
+              </AddLabel>
+              <CloseLabel
+                type="button"
+                $hidden={!adding}
+                tabIndex={adding ? 0 : -1}
+                aria-hidden={!adding || undefined}
+                onClick={toggleAdd}
+              >
+                close
+              </CloseLabel>
+              <AddToggleWrap $open={adding}>
+                <Button
+                  type="button"
+                  variant="icon"
+                  aria-label={adding ? "close" : addLabel}
+                  aria-expanded={adding}
+                  onClick={toggleAdd}
+                >
+                  +
+                </Button>
+              </AddToggleWrap>
+            </AddAction>
+          ) : null
         }
       >
         {items.length === 0 ? <Empty>{empty}</Empty> : null}
@@ -156,7 +166,8 @@ EntryList.propTypes = {
     })
   ).isRequired,
   onAdd: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired
+  onDelete: PropTypes.func.isRequired,
+  showAdd: PropTypes.bool
 };
 
 export default EntryList;

@@ -1,15 +1,19 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Shell } from "../AppLayout/AppLayout.styles";
 import Header from "../Header";
+import { DashboardEditContext } from "./DashboardEditContext";
 import {
   MenuButton,
   NavBackdrop,
   PageBody,
   Pane,
   Sidebar,
-  SidebarButton
+  SidebarButton,
+  SidebarDashLabel,
+  SidebarDashPencil,
+  SidebarDashTab
 } from "./SidebarLayout.styles";
 
 const MenuIcon = ({ open }) =>
@@ -44,12 +48,17 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
   const { pathname } = useLocation();
   const navId = useId();
   const [navOpen, setNavOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const onDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const onSchedule = pathname === "/schedule" || pathname.startsWith("/schedule/");
 
   useEffect(() => {
     setNavOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!onDashboard) setEditing(false);
+  }, [onDashboard]);
 
   useEffect(() => {
     if (!navOpen) return undefined;
@@ -65,36 +74,61 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
     navigate(path);
   };
 
+  const editValue = useMemo(
+    () => ({
+      editing,
+      toggleEditing: () => setEditing((current) => !current)
+    }),
+    [editing]
+  );
+
   return (
-    <Shell>
-      <Header
-        leading={
-          <MenuButton
-            type="button"
-            aria-label={navOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={navOpen}
-            aria-controls={navId}
-            onClick={() => setNavOpen((open) => !open)}
-          >
-            <MenuIcon open={navOpen} />
-          </MenuButton>
-        }
-        nav={nav}
-        action={action}
-      />
-      <PageBody>
-        <NavBackdrop $open={navOpen} onClick={() => setNavOpen(false)} aria-hidden="true" />
-        <Sidebar id={navId} aria-label="App navigation" $open={navOpen}>
-          <SidebarButton type="button" $active={onDashboard} onClick={() => go("/dashboard")}>
-            Dashboard
-          </SidebarButton>
-          <SidebarButton type="button" $active={onSchedule} onClick={() => go("/schedule")}>
-            Schedule
-          </SidebarButton>
-        </Sidebar>
-        <Pane>{children}</Pane>
-      </PageBody>
-    </Shell>
+    <DashboardEditContext.Provider value={editValue}>
+      <Shell>
+        <Header
+          leading={
+            <MenuButton
+              type="button"
+              aria-label={navOpen ? "Close navigation" : "Open navigation"}
+              aria-expanded={navOpen}
+              aria-controls={navId}
+              onClick={() => setNavOpen((open) => !open)}
+            >
+              <MenuIcon open={navOpen} />
+            </MenuButton>
+          }
+          nav={nav}
+          action={action}
+        />
+        <PageBody>
+          <NavBackdrop $open={navOpen} onClick={() => setNavOpen(false)} aria-hidden="true" />
+          <Sidebar id={navId} aria-label="App navigation" $open={navOpen}>
+            <SidebarDashTab $active={onDashboard}>
+              <SidebarDashLabel type="button" onClick={() => go("/dashboard")}>
+                Dashboard
+              </SidebarDashLabel>
+              <SidebarDashPencil
+                type="button"
+                data-sidebar-pencil
+                aria-label={editing ? "Done editing Dashboard" : "Edit Dashboard"}
+                aria-pressed={editing}
+                title={editing ? "Done editing Dashboard" : "Edit Dashboard"}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setEditing((current) => !current);
+                }}
+              >
+                ✎
+              </SidebarDashPencil>
+            </SidebarDashTab>
+            <SidebarButton type="button" $active={onSchedule} onClick={() => go("/schedule")}>
+              Schedule
+            </SidebarButton>
+          </Sidebar>
+          <Pane>{children}</Pane>
+        </PageBody>
+      </Shell>
+    </DashboardEditContext.Provider>
   );
 };
 
