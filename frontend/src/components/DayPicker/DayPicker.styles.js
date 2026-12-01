@@ -113,12 +113,14 @@ export const DateLabelButton = styled.button`
 /** Positions the popover under the period label. */
 export const LabelAnchor = styled.div`
   position: relative;
+  z-index: 1;
   display: flex;
   flex: 0 1 auto;
   align-items: center;
   justify-content: center;
   min-width: 0;
   max-width: 100%;
+  overflow: visible;
 `;
 
 /**
@@ -137,6 +139,7 @@ export const Controls = styled.div`
   min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
   box-sizing: border-box;
   margin: 0 auto;
+  overflow: visible;
 
   > button {
     flex: 0 0 auto;
@@ -199,7 +202,8 @@ export const PickerPopover = styled.div`
   position: absolute;
   top: calc(100% + 0.45rem);
   left: 50%;
-  z-index: 50;
+  /* Above header slots, schedule bubbles, and mobile sidebar chrome. */
+  z-index: 300;
   width: min(18.5rem, calc(100vw - 2rem));
   padding: 0.75rem;
   border: 1px solid ${({ theme }) => theme.colors.bark};
