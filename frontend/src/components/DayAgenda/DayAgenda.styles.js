@@ -12,3 +12,9 @@ export const Empty = styled.p`
   color: ${({ theme }) => theme.colors.muted};
   font-size: 0.95rem;
 `;
+
+/** Silent half-hour end-cap spacer (no unassigned-time text). */
+export const GapSpacer = styled.div`
+  height: 2.75rem;
+  min-height: 2.75rem;
+`;
