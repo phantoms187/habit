@@ -54,6 +54,28 @@ describe("DashboardPage", () => {
     expect(screen.queryByText(/scaffold for trip/i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
+    expect(screen.queryByText("Add Excitement")).not.toBeInTheDocument();
+    expect(screen.queryByText("Add Task")).not.toBeInTheDocument();
+    expect(screen.queryByText("Add Note")).not.toBeInTheDocument();
+  });
+
+  it("shows add buttons only after the Dashboard pencil enters edit mode", async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByText("I'm Excited about:");
+
+    expect(screen.queryByText("Add Priority")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit Dashboard" }));
+    expect(screen.getByText("Add Excitement")).toBeInTheDocument();
+    expect(screen.getByText("Add Exercise")).toBeInTheDocument();
+    expect(screen.getByText("Add Priority")).toBeInTheDocument();
+    expect(screen.getByText("Add Task")).toBeInTheDocument();
+    expect(screen.getByText("Add Note")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Done editing Dashboard" }));
+    expect(screen.queryByText("Add Task")).not.toBeInTheDocument();
+    expect(screen.queryByText("Add Note")).not.toBeInTheDocument();
   });
 
   it("keeps non-daily views as scaffolds", async () => {

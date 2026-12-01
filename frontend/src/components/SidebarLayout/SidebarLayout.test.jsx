@@ -50,13 +50,25 @@ describe("SidebarLayout", () => {
     renderAppShell("/dashboard/weekly");
 
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Dashboard" })).toHaveTextContent("✎");
+    const pencil = screen.getByRole("button", { name: "Edit Dashboard" });
+    expect(pencil).toHaveTextContent("✎");
+    expect(pencil).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).not.toHaveTextContent("✎");
     expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
 
+    await user.click(pencil);
+    expect(screen.getByRole("button", { name: "Done editing Dashboard" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
     await user.click(screen.getByRole("button", { name: "Schedule" }));
     expect(screen.getByText("Schedule hub")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Dashboard" })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
   });
 
   it("marks Schedule active on schedule routes", () => {

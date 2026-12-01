@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useCallback, useEffect, useState } from "react";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
+import { useDashboardEdit } from "../SidebarLayout/DashboardEditContext";
 import TodoList from "../TodoList";
 import {
   createFocusItem,
@@ -37,6 +38,7 @@ const emptyDay = {
 const SPINNER_DELAY_MS = 3000;
 
 const DailyBoard = ({ date }) => {
+  const { editing } = useDashboardEdit();
   const [day, setDay] = useState(emptyDay);
   const [loading, setLoading] = useState(true);
   const [showSpinner, setShowSpinner] = useState(false);
@@ -105,6 +107,7 @@ const DailyBoard = ({ date }) => {
               items={day.excitements || []}
               onAdd={addFocus("excitement")}
               onDelete={removeFocus}
+              showAdd={editing}
             />
           </ExcitementSlot>
           <ExerciseSlot>
@@ -120,6 +123,7 @@ const DailyBoard = ({ date }) => {
               items={day.exercises || []}
               onAdd={addFocus("exercise")}
               onDelete={removeFocus}
+              showAdd={editing}
             />
           </ExerciseSlot>
         </CardRow>
@@ -137,6 +141,7 @@ const DailyBoard = ({ date }) => {
               items={day.priorities || []}
               onAdd={addFocus("priority")}
               onDelete={removeFocus}
+              showAdd={editing}
             />
           </PrioritiesSlot>
           <TodosSlot>
@@ -146,6 +151,7 @@ const DailyBoard = ({ date }) => {
               onAdd={(title) => run(() => createTodo(date, { title }))}
               onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
+              showAdd={editing}
             />
           </TodosSlot>
         </CardRow>
@@ -155,6 +161,7 @@ const DailyBoard = ({ date }) => {
             notes={day.notes}
             onAdd={(note) => run(() => createNote(date, note))}
             onDelete={(note) => run(() => deleteNote(note.id))}
+            showAdd={editing}
           />
         </NotesSlot>
       </Board>
