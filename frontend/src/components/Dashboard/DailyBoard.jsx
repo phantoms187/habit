@@ -14,6 +14,7 @@ import {
   fetchDay,
   updateTodo
 } from "../../api/client";
+import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
   Board,
   CardRow,
@@ -62,7 +63,7 @@ const DailyBoard = ({ date }) => {
       setDay({ ...emptyDay, ...payload });
     } catch (loadError) {
       setDay(emptyDay);
-      setError(loadError.message);
+      setError(statusErrorMessage(loadError));
     } finally {
       setLoading(false);
     }
@@ -111,7 +112,7 @@ const DailyBoard = ({ date }) => {
       await action();
       await loadDay(date);
     } catch (actionError) {
-      setError(actionError.message);
+      setError(statusErrorMessage(actionError));
     }
   };
 
