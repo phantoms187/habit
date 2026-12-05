@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { formatMonthLabel, localIsoDate, parseLocalIsoDate, shiftMonth, startOfMonth } from "../../utils/localDate";
 import Button from "../Button";
+import AnchoredPickerPopover from "../DayPicker/AnchoredPickerPopover";
 import {
   Controls,
   DateLabelButton,
@@ -10,7 +11,6 @@ import {
   MonthCellButton,
   MonthGrid,
   PickerNavButton,
-  PickerPopover,
   PickerToolbar,
   PickerToolbarLabel
 } from "../DayPicker/DayPicker.styles";
@@ -38,6 +38,7 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(() => selectedMonth.getFullYear());
   const rootRef = useRef(null);
+  const anchorRef = useRef(null);
 
   useEffect(() => {
     setViewYear(parseLocalIsoDate(startOfMonth(monthStart)).getFullYear());
@@ -47,9 +48,10 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
     if (!open) return undefined;
 
     const closeOnClickAway = (event) => {
-      if (rootRef.current && !rootRef.current.contains(event.target)) {
-        setOpen(false);
-      }
+      const target = event.target;
+      if (rootRef.current?.contains(target)) return;
+      if (target?.closest?.('[data-picker-popover="true"]')) return;
+      setOpen(false);
     };
     const closeOnEscape = (event) => {
       if (event.key === "Escape") setOpen(false);
@@ -99,7 +101,7 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   return (
     <Controls ref={rootRef}>
       {prev}
-      <LabelAnchor>
+      <LabelAnchor ref={anchorRef}>
         <DateLabelButton
           type="button"
           $onHeader={onHeader}
@@ -110,46 +112,50 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
         >
           {label}
         </DateLabelButton>
-        {open ? (
-          <PickerPopover role="dialog" aria-label="Choose a month">
-            <PickerToolbar>
-              <PickerNavButton
-                type="button"
-                aria-label="Previous year"
-                onClick={() => setViewYear((current) => current - 1)}
-              >
-                <HeaderPrevArrow />
-              </PickerNavButton>
-              <PickerToolbarLabel>{viewYear}</PickerToolbarLabel>
-              <PickerNavButton
-                type="button"
-                aria-label="Next year"
-                onClick={() => setViewYear((current) => current + 1)}
-              >
-                <HeaderNextArrow />
-              </PickerNavButton>
-            </PickerToolbar>
-            <MonthGrid role="listbox" aria-label={`Months in ${viewYear}`}>
-              {MONTH_NAMES.map((monthName, monthIndex) => {
-                const selected =
-                  selectedMonth.getFullYear() === viewYear && selectedMonth.getMonth() === monthIndex;
-                return (
-                  <MonthCellButton
-                    key={monthName}
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    aria-label={`${monthName} ${viewYear}`}
-                    $selected={selected}
-                    onClick={() => selectMonth(monthIndex)}
-                  >
-                    {monthName.slice(0, 3)}
-                  </MonthCellButton>
-                );
-              })}
-            </MonthGrid>
-          </PickerPopover>
-        ) : null}
+        <AnchoredPickerPopover
+          anchorRef={anchorRef}
+          open={open}
+          role="dialog"
+          aria-label="Choose a month"
+          data-picker-popover="true"
+        >
+          <PickerToolbar>
+            <PickerNavButton
+              type="button"
+              aria-label="Previous year"
+              onClick={() => setViewYear((current) => current - 1)}
+            >
+              <HeaderPrevArrow />
+            </PickerNavButton>
+            <PickerToolbarLabel>{viewYear}</PickerToolbarLabel>
+            <PickerNavButton
+              type="button"
+              aria-label="Next year"
+              onClick={() => setViewYear((current) => current + 1)}
+            >
+              <HeaderNextArrow />
+            </PickerNavButton>
+          </PickerToolbar>
+          <MonthGrid role="listbox" aria-label={`Months in ${viewYear}`}>
+            {MONTH_NAMES.map((monthName, monthIndex) => {
+              const selected =
+                selectedMonth.getFullYear() === viewYear && selectedMonth.getMonth() === monthIndex;
+              return (
+                <MonthCellButton
+                  key={monthName}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  aria-label={`${monthName} ${viewYear}`}
+                  $selected={selected}
+                  onClick={() => selectMonth(monthIndex)}
+                >
+                  {monthName.slice(0, 3)}
+                </MonthCellButton>
+              );
+            })}
+          </MonthGrid>
+        </AnchoredPickerPopover>
       </LabelAnchor>
       {next}
     </Controls>

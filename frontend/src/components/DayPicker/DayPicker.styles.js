@@ -197,14 +197,18 @@ export const HeaderNavButton = styled.button`
   }
 `;
 
-/** Floating calendar / month-year panel under the period label. */
+/** Above loading overlay (10000) / dialogs so the period picker stays fully visible on mobile. */
+export const PICKER_POPOVER_Z_INDEX = 20000;
+
+/** Floating calendar / month-year panel — portaled fixed below header when `$portal`. */
 export const PickerPopover = styled.div`
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  left: 50%;
-  /* Above header slots, schedule bubbles, and mobile sidebar chrome. */
-  z-index: 300;
+  position: ${({ $portal }) => ($portal ? "fixed" : "absolute")};
+  top: ${({ $portal }) => ($portal ? "0" : "calc(100% + 0.45rem)")};
+  left: ${({ $portal }) => ($portal ? "0" : "50%")};
+  /* Inline style sets top/left when portaled; transform keeps horizontal centering. */
+  z-index: ${PICKER_POPOVER_Z_INDEX};
   width: min(18.5rem, calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
   padding: 0.75rem;
   border: 1px solid ${({ theme }) => theme.colors.bark};
   border-radius: ${({ theme }) => theme.radii.md};
@@ -212,6 +216,15 @@ export const PickerPopover = styled.div`
   box-shadow: ${({ theme }) => theme.shadows.soft};
   color: ${({ theme }) => theme.colors.ink};
   transform: translateX(-50%);
+  box-sizing: border-box;
+  /* Keep dialog fully on-screen horizontally on narrow phones. */
+  ${({ $portal }) =>
+    $portal
+      ? `
+    max-height: calc(100vh - 1rem);
+    overflow-y: auto;
+  `
+      : ""}
 `;
 
 export const PickerToolbar = styled.div`
