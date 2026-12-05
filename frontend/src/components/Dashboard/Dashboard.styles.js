@@ -37,7 +37,27 @@ export const CardRow = styled.div`
   }
 `;
 
-export const PrioritiesSlot = styled.div``;
+export const PrioritiesSlot = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 100%;
+
+  /* Beat CardRow > * > * stretch/clip so Recordings sits under Priorities naturally. */
+  && > * {
+    flex: 0 0 auto;
+    overflow: visible;
+    height: auto;
+    max-width: 100%;
+    min-width: 0;
+  }
+`;
+
+export const RecordingsSlot = styled.div`
+  min-width: 0;
+  max-width: 100%;
+`;
 
 export const TodosSlot = styled.div``;
 

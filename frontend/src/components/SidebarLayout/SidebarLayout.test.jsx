@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
@@ -45,63 +45,65 @@ const renderAppShell = (initialPath = "/dashboard/daily") =>
   );
 
 describe("SidebarLayout", () => {
-  it("exposes Dashboard label + pencil hit targets and Schedule tab", async () => {
+  it("exposes mobile bottom tabs for Dashboard, Schedule, and Edit", async () => {
     const user = userEvent.setup();
     renderAppShell("/dashboard/weekly");
 
+    expect(screen.getByRole("navigation", { name: "Primary" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
-    const pencil = screen.getByRole("button", { name: "Edit Dashboard" });
-    expect(pencil).toHaveTextContent("✎");
-    expect(pencil).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Schedule" })).not.toHaveTextContent("✎");
+    const edit = screen.getByRole("button", { name: "Edit" });
+    expect(edit).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open navigation" })).not.toBeInTheDocument();
 
-    await user.click(pencil);
-    expect(screen.getByRole("button", { name: "Done editing Dashboard" })).toHaveAttribute(
+    await user.click(edit);
+    expect(screen.getByRole("button", { name: "Done editing" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );
 
     await user.click(screen.getByRole("button", { name: "Schedule" }));
-    expect(screen.getByText("Schedule hub")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Dashboard" })).toHaveAttribute(
-      "aria-pressed",
-      "false"
-    );
+    expect(screen.getByText("Schedule view content")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("marks Schedule active on schedule routes", () => {
     renderAppShell("/schedule/monthly");
     expect(screen.getByText("Schedule view content")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Schedule" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
   });
 
-  it("toggles the mobile nav drawer from the hamburger control", async () => {
-    const user = userEvent.setup();
-    renderAppShell();
+  it("swipes left/right between dashboard and schedule", () => {
+    renderAppShell("/dashboard/daily");
+    const pane = screen.getByText("Dashboard view content").parentElement;
 
-    const menu = screen.getByRole("button", { name: "Open navigation" });
-    expect(menu).toHaveAttribute("aria-expanded", "false");
+    fireEvent.touchStart(pane, { touches: [{ clientX: 200, clientY: 120 }] });
+    fireEvent.touchEnd(pane, { changedTouches: [{ clientX: 80, clientY: 125 }] });
+    expect(screen.getByText("Schedule view content")).toBeInTheDocument();
 
-    await user.click(menu);
-    expect(screen.getByRole("button", { name: "Close navigation" })).toHaveAttribute(
-      "aria-expanded",
+    fireEvent.touchStart(pane, { touches: [{ clientX: 80, clientY: 120 }] });
+    fireEvent.touchEnd(pane, { changedTouches: [{ clientX: 220, clientY: 118 }] });
+    expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
+  });
+
+  it("long-press on Edit forces edit mode on", () => {
+    jest.useFakeTimers();
+    renderAppShell("/dashboard/daily");
+    const edit = screen.getByRole("button", { name: "Edit" });
+
+    fireEvent.touchStart(edit);
+    act(() => {
+      jest.advanceTimersByTime(450);
+    });
+    expect(screen.getByRole("button", { name: "Done editing" })).toHaveAttribute(
+      "aria-pressed",
       "true"
     );
-
-    await user.keyboard("{Escape}");
-    expect(screen.getByRole("button", { name: "Open navigation" })).toHaveAttribute(
-      "aria-expanded",
-      "false"
-    );
-
-    await user.click(screen.getByRole("button", { name: "Open navigation" }));
-    await user.click(screen.getByRole("button", { name: "Dashboard" }));
-    expect(screen.getByText("Dashboard hub")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open navigation" })).toHaveAttribute(
-      "aria-expanded",
-      "false"
-    );
+    fireEvent.touchEnd(edit);
+    jest.useRealTimers();
   });
 });
