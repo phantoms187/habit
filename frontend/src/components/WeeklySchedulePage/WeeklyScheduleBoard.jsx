@@ -10,6 +10,7 @@ import {
 } from "../../api/client";
 import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
+import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
   daysOfWeekSunday,
   formatLocalIsoDate
@@ -72,7 +73,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
         setDays(daysFromRange(dates, payloads));
       } catch (loadError) {
         setDays(dates.map((date) => ({ date, ...emptyDay })));
-        setError(loadError.message);
+        setError(statusErrorMessage(loadError));
       } finally {
         setLoading(false);
       }
@@ -104,7 +105,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
       await action();
       await loadWeek(weekStart, { force: true });
     } catch (actionError) {
-      setError(actionError.message);
+      setError(statusErrorMessage(actionError));
     }
   };
 

@@ -14,6 +14,7 @@ import {
   updateDay,
   updateScheduleItem
 } from "../../api/client";
+import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { isLocalIsoDate, localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
 import AgendaScheduleBoard from "./AgendaScheduleBoard";
 import { renderPeriodNav } from "./periodNav";
@@ -69,7 +70,7 @@ const SchedulePage = () => {
       setStatus("");
     } catch (loadError) {
       setDay(emptyScheduleDay);
-      setError(loadError.message);
+      setError(statusErrorMessage(loadError));
     }
   }, []);
 
@@ -86,7 +87,7 @@ const SchedulePage = () => {
       await action();
       await loadDay(date);
     } catch (actionError) {
-      setError(actionError.message);
+      setError(statusErrorMessage(actionError));
     }
   };
 

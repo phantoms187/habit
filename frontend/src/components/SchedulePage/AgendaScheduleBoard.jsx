@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useCallback, useEffect, useState } from "react";
 import DayAgenda from "../DayAgenda";
 import { deleteScheduleItem, fetchDay } from "../../api/client";
+import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { daysOfWeekSunday, formatLocalIsoDate } from "../../utils/localDate";
 import {
   LoadingOverlay,
@@ -46,7 +47,7 @@ const AgendaScheduleBoard = ({ weekStart }) => {
       );
     } catch (loadError) {
       setDays(dates.map((date) => ({ date, ...emptyDay })));
-      setError(loadError.message);
+      setError(statusErrorMessage(loadError));
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,7 @@ const AgendaScheduleBoard = ({ weekStart }) => {
       await action();
       await loadWeek(weekStart);
     } catch (actionError) {
-      setError(actionError.message);
+      setError(statusErrorMessage(actionError));
     }
   };
 

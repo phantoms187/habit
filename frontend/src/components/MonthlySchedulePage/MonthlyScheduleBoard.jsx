@@ -6,6 +6,7 @@ import DayAgendaEntry from "../DayAgenda/DayAgendaEntry";
 import { deleteScheduleItem } from "../../api/client";
 import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
+import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
   daysOfMonth,
   daysOfMonthGrid,
@@ -86,7 +87,7 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
           next[date] = { date, ...emptyDay };
         });
         setDaysByDate(next);
-        setError(loadError.message);
+        setError(statusErrorMessage(loadError));
       } finally {
         setLoading(false);
       }
@@ -111,7 +112,7 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
       await action();
       await loadMonth(monthStart, { force: true });
     } catch (actionError) {
-      setError(actionError.message);
+      setError(statusErrorMessage(actionError));
     }
   };
 
