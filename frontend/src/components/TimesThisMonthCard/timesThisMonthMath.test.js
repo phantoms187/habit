@@ -1,5 +1,6 @@
 import {
   applyMonthReset,
+  decrementCount,
   incrementCount,
   isMonthKey,
   monthKeyFromIso
@@ -17,6 +18,13 @@ describe("timesThisMonthMath", () => {
     expect(incrementCount(0)).toBe(1);
     expect(incrementCount(4)).toBe(5);
     expect(incrementCount(undefined)).toBe(1);
+  });
+
+  it("decrements counters by 1 and floors at 0", () => {
+    expect(decrementCount(4)).toBe(3);
+    expect(decrementCount(1)).toBe(0);
+    expect(decrementCount(0)).toBe(0);
+    expect(decrementCount(undefined)).toBe(0);
   });
 
   it("resets all counts to 0 when the month key changes", () => {

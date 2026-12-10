@@ -137,26 +137,86 @@ export const Line = styled.p`
   min-width: 0;
 `;
 
-export const CountButton = styled.button`
-  margin: 0;
-  padding: 0.2rem 0.55rem;
-  min-width: 2.1rem;
+export const CountControl = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
   border: 1px solid ${({ theme }) => theme.colors.parchment};
   border-radius: ${({ theme }) => theme.radii.md};
   background: ${({ theme }) => theme.colors.cream};
+  padding: 0.1rem 0.2rem;
+`;
+
+export const CountValue = styled.span`
+  min-width: 1.6rem;
+  text-align: center;
   color: ${({ theme }) => theme.colors.forest};
-  font: inherit;
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.2;
-  cursor: pointer;
-  flex-shrink: 0;
+  user-select: none;
+`;
 
-  &:hover,
-  &:focus-visible {
-    border-color: ${({ theme }) => theme.colors.forest};
+export const ArrowButton = styled.button`
+  margin: 0;
+  padding: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  min-width: 1.35rem;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radii.sm};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.forest};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.85;
+
+  svg {
+    width: 0.85rem;
+    height: 0.85rem;
+    display: block;
+  }
+
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
+    opacity: 1;
+    background: ${({ theme }) => theme.colors.parchment};
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
   }
 `;
+
+export const DownArrow = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="M6 9l6 6 6-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+export const UpArrow = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="M6 15l6-6 6 6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 export const RowActions = styled.div`
   display: inline-flex;

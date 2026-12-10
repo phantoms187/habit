@@ -31,3 +31,9 @@ export const incrementCount = (count) => {
   const n = Number.isFinite(count) ? count : 0;
   return n + 1;
 };
+
+/** Decrement a counter by 1, never below 0. */
+export const decrementCount = (count) => {
+  const n = Number.isFinite(count) ? count : 0;
+  return Math.max(0, n - 1);
+};

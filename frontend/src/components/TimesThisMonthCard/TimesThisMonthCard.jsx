@@ -5,22 +5,26 @@ import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { Input } from "../TextInput/TextInput.styles";
 import { isLocalIsoDate, localIsoDate } from "../../utils/localDate";
-import { incrementCount } from "./timesThisMonthMath";
+import { decrementCount, incrementCount } from "./timesThisMonthMath";
 import { loadTimesThisMonthEntries, saveTimesThisMonthEntries } from "./timesThisMonthStorage";
 import {
   AddAction,
   AddLabel,
   AddToggleWrap,
+  ArrowButton,
   CloseLabel,
   Control,
-  CountButton,
+  CountControl,
+  CountValue,
+  DownArrow,
   EditButton,
   Empty,
   FadeForm,
   Line,
   Row,
   RowActions,
-  Stack
+  Stack,
+  UpArrow
 } from "./TimesThisMonthCard.styles";
 
 const DEFAULT_EMPTY = "No monthly trackers yet.";
@@ -114,11 +118,14 @@ const TimesThisMonthCard = ({
     if (editingId === entry.id) closeForm();
   };
 
-  const bumpCount = (entry) => {
+  const bumpCount = (entry, direction) => {
     persist((current) =>
-      current.map((item) =>
-        item.id === entry.id ? { ...item, count: incrementCount(item.count) } : item
-      )
+      current.map((item) => {
+        if (item.id !== entry.id) return item;
+        const count =
+          direction === "down" ? decrementCount(item.count) : incrementCount(item.count);
+        return { ...item, count };
+      })
     );
   };
 
@@ -170,13 +177,26 @@ const TimesThisMonthCard = ({
             {entries.map((entry) => (
               <Row key={entry.id}>
                 <Line>{entry.title}</Line>
-                <CountButton
-                  type="button"
-                  aria-label={`Mark ${entry.title} done (${entry.count} this month)`}
-                  onClick={() => bumpCount(entry)}
-                >
-                  {entry.count}
-                </CountButton>
+                <CountControl>
+                  <ArrowButton
+                    type="button"
+                    aria-label={`Decrease ${entry.title} (${entry.count} this month)`}
+                    disabled={entry.count <= 0}
+                    onClick={() => bumpCount(entry, "down")}
+                  >
+                    <DownArrow />
+                  </ArrowButton>
+                  <CountValue aria-label={`${entry.title}: ${entry.count} this month`}>
+                    {entry.count}
+                  </CountValue>
+                  <ArrowButton
+                    type="button"
+                    aria-label={`Increase ${entry.title} (${entry.count} this month)`}
+                    onClick={() => bumpCount(entry, "up")}
+                  >
+                    <UpArrow />
+                  </ArrowButton>
+                </CountControl>
                 {showAdd ? (
                   <RowActions>
                     <EditButton type="button" onClick={() => openEdit(entry)}>
