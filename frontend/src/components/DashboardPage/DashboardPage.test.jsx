@@ -49,6 +49,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Priorities")).toBeInTheDocument();
     expect(screen.getByText("Recordings")).toBeInTheDocument();
     expect(screen.getByText("Exercise")).toBeInTheDocument();
+    expect(await screen.findByText("Days until")).toBeInTheDocument();
     expect(screen.getByText("Sunshine")).toBeInTheDocument();
     expect(screen.getByText("Ship it")).toBeInTheDocument();
     expect(screen.getByText("Make tea")).toBeInTheDocument();

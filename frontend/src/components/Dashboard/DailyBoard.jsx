@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useRef, useState } from "react";
+import DaysUntilCard from "../DaysUntilCard";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
 import RecordingsList from "../RecordingsList";
@@ -16,9 +17,11 @@ import {
   updateTodo
 } from "../../api/client";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { localIsoDate } from "../../utils/localDate";
 import {
   Board,
   CardRow,
+  DaysUntilSlot,
   ExcitementSlot,
   ExerciseSlot,
   LoadingOverlay,
@@ -27,7 +30,8 @@ import {
   PrioritiesSlot,
   RecordingsSlot,
   Status,
-  TodosSlot
+  TodosSlot,
+  TopRightSplit
 } from "./Dashboard.styles";
 
 const emptyDay = {
@@ -160,20 +164,31 @@ const DailyBoard = ({ date }) => {
             />
           </ExcitementSlot>
           <ExerciseSlot>
-            <EntryList
-              key={`exercise-${date}`}
-              id="exercise"
-              title="Exercise"
-              subtitle="ripped yet?"
-              empty={blankEdit ? "" : "No exercise chosen yet."}
-              fieldLabel="Exercise for the day"
-              addLabel="Add Exercise"
-              placeholder="What's happening"
-              items={exercises}
-              onAdd={addFocus("exercise")}
-              onDelete={removeFocus}
-              showAdd={editing}
-            />
+            <TopRightSplit>
+              <div>
+                <EntryList
+                  key={`exercise-${date}`}
+                  id="exercise"
+                  title="Exercise"
+                  subtitle="ripped yet?"
+                  empty={blankEdit ? "" : "No exercise chosen yet."}
+                  fieldLabel="Exercise for the day"
+                  addLabel="Add Exercise"
+                  placeholder="What's happening"
+                  items={exercises}
+                  onAdd={addFocus("exercise")}
+                  onDelete={removeFocus}
+                  showAdd={editing}
+                />
+              </div>
+              <DaysUntilSlot>
+                <DaysUntilCard
+                  fromDate={localIsoDate()}
+                  showAdd={editing}
+                  empty={blankEdit ? "" : undefined}
+                />
+              </DaysUntilSlot>
+            </TopRightSplit>
           </ExerciseSlot>
         </CardRow>
         <CardRow>
