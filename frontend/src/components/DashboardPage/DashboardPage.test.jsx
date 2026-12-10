@@ -50,6 +50,8 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Recordings")).toBeInTheDocument();
     expect(screen.getByText("Exercise")).toBeInTheDocument();
     expect(await screen.findByText("Days until")).toBeInTheDocument();
+    expect(screen.getByText("Dogs")).toBeInTheDocument();
+    expect(screen.getByText("Times this month")).toBeInTheDocument();
     expect(screen.getByText("Sunshine")).toBeInTheDocument();
     expect(screen.getByText("Ship it")).toBeInTheDocument();
     expect(screen.getByText("Make tea")).toBeInTheDocument();
@@ -77,6 +79,9 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Add Priority")).toBeInTheDocument();
     expect(screen.getByText("Add Task")).toBeInTheDocument();
     expect(screen.getByText("Add Note")).toBeInTheDocument();
+    expect(screen.getByText("Add activity")).toBeInTheDocument();
+    expect(screen.getByText("Add countdown")).toBeInTheDocument();
+    expect(screen.getByText("Add tracker")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upload audio" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start recording" })).toBeInTheDocument();
 
