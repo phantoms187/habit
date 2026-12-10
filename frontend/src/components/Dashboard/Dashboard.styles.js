@@ -61,7 +61,7 @@ export const RecordingsSlot = styled.div`
 
 export const TodosSlot = styled.div``;
 
-/** Top-right cluster: Exercise + Days until as equal side-by-side cards. */
+/** Top-right cluster: Exercise + Days until + Times this month as equal slots. */
 export const ExerciseSlot = styled.div`
   min-width: 0;
   max-width: 100%;
@@ -69,13 +69,17 @@ export const ExerciseSlot = styled.div`
 
 export const TopRightSplit = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   min-width: 0;
   max-width: 100%;
   align-items: stretch;
   flex: 1 1 auto;
   height: 100%;
+
+  @media (min-width: 900px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 
   > * {
     min-width: 0;
@@ -94,6 +98,8 @@ export const TopRightSplit = styled.div`
 `;
 
 export const DaysUntilSlot = styled.div``;
+
+export const TimesThisMonthSlot = styled.div``;
 
 export const ExcitementSlot = styled.div``;
 

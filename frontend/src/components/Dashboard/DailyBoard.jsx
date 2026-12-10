@@ -5,6 +5,7 @@ import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
 import RecordingsList from "../RecordingsList";
 import { useDashboardEdit } from "../SidebarLayout/DashboardEditContext";
+import TimesThisMonthCard from "../TimesThisMonthCard";
 import TodoList from "../TodoList";
 import {
   createFocusItem,
@@ -30,6 +31,7 @@ import {
   PrioritiesSlot,
   RecordingsSlot,
   Status,
+  TimesThisMonthSlot,
   TodosSlot,
   TopRightSplit
 } from "./Dashboard.styles";
@@ -188,6 +190,13 @@ const DailyBoard = ({ date }) => {
                   empty={blankEdit ? "" : undefined}
                 />
               </DaysUntilSlot>
+              <TimesThisMonthSlot>
+                <TimesThisMonthCard
+                  fromDate={localIsoDate()}
+                  showAdd={editing}
+                  empty={blankEdit ? "" : undefined}
+                />
+              </TimesThisMonthSlot>
             </TopRightSplit>
           </ExerciseSlot>
         </CardRow>
