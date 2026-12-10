@@ -41,8 +41,8 @@ describe("Dashboard", () => {
     expect(screen.getAllByRole("button", { name: "Dashboard" })).toHaveLength(1);
     expect(screen.queryByText("Add Task")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Edit Dashboard" }));
-    expect(screen.getByRole("button", { name: "Done editing Dashboard" })).toHaveAttribute(
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("button", { name: "Done editing" })).toHaveAttribute(
       "aria-pressed",
       "true"
     );

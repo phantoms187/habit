@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
+import RecordingsList from "../RecordingsList";
 import { useDashboardEdit } from "../SidebarLayout/DashboardEditContext";
 import TodoList from "../TodoList";
 import {
@@ -23,6 +24,7 @@ import {
   LoadingSpinner,
   NotesSlot,
   PrioritiesSlot,
+  RecordingsSlot,
   Status,
   TodosSlot
 } from "./Dashboard.styles";
@@ -189,6 +191,14 @@ const DailyBoard = ({ date }) => {
               onDelete={removeFocus}
               showAdd={editing}
             />
+            <RecordingsSlot>
+              <RecordingsList
+                key={`recordings-${date}`}
+                date={date}
+                showAdd={editing}
+                empty={blankEdit ? "" : undefined}
+              />
+            </RecordingsSlot>
           </PrioritiesSlot>
           <TodosSlot>
             <TodoList
