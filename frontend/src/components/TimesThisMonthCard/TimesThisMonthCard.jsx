@@ -5,6 +5,7 @@ import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { Input } from "../TextInput/TextInput.styles";
 import { isLocalIsoDate, localIsoDate } from "../../utils/localDate";
+import { DownArrow, UpArrow } from "./countArrows";
 import { decrementCount, incrementCount } from "./timesThisMonthMath";
 import { loadTimesThisMonthEntries, saveTimesThisMonthEntries } from "./timesThisMonthStorage";
 import {
@@ -16,15 +17,13 @@ import {
   Control,
   CountControl,
   CountValue,
-  DownArrow,
   EditButton,
   Empty,
   FadeForm,
   Line,
   Row,
   RowActions,
-  Stack,
-  UpArrow
+  Stack
 } from "./TimesThisMonthCard.styles";
 
 const DEFAULT_EMPTY = "No monthly trackers yet.";
