@@ -1,8 +1,21 @@
+import { createDog, deleteDog, fetchDogs, updateDog } from "../../api/client";
+
 const STORAGE_KEY = "habit.dogs";
 
-const nextId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const normalize = (item) => {
+  if (!item || typeof item !== "object") return null;
+  const title = typeof item.title === "string" ? item.title.trim() : "";
+  if (!title) return null;
+  return { id: item.id, title };
+};
 
-const readRaw = () => {
+const sortEntries = (entries) =>
+  (entries || [])
+    .map(normalize)
+    .filter(Boolean)
+    .sort((a, b) => a.title.localeCompare(b.title));
+
+const readLegacy = () => {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
@@ -13,28 +26,38 @@ const readRaw = () => {
   }
 };
 
-const normalize = (item) => {
-  if (!item || typeof item !== "object") return null;
-  const title = typeof item.title === "string" ? item.title.trim() : "";
-  if (!title) return null;
-  return {
-    id: item.id || nextId(),
-    title
-  };
+const importLegacy = async (remote) => {
+  if (remote.length > 0) return remote;
+  const legacy = sortEntries(readLegacy());
+  if (legacy.length === 0) return remote;
+  const created = [];
+  for (const entry of legacy) {
+    created.push(await createDog({ title: entry.title }));
+  }
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage access failures after a successful import.
+  }
+  return created;
 };
 
-/** Global (not per-day) dog activity titles — same localStorage pattern as Days until. */
-export const loadDogsEntries = () =>
-  readRaw()
-    .map(normalize)
-    .filter(Boolean)
-    .sort((a, b) => a.title.localeCompare(b.title));
+/** Global (not per-day) dog activity titles, stored for the signed-in user. */
+export const loadDogsEntries = async () => {
+  const remote = await fetchDogs();
+  if (!Array.isArray(remote)) return [];
+  return sortEntries(await importLegacy(remote));
+};
 
-export const saveDogsEntries = (entries) => {
-  const payload = (entries || [])
-    .map(normalize)
-    .filter(Boolean)
-    .sort((a, b) => a.title.localeCompare(b.title));
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  return payload;
+export const createDogsEntry = (entry) => createDog({ title: entry.title });
+
+export const updateDogsEntry = (id, entry) => updateDog(id, { title: entry.title });
+
+export const removeDogsEntry = (id) => deleteDog(id);
+
+export const dogsApiStorage = {
+  load: loadDogsEntries,
+  create: createDogsEntry,
+  update: updateDogsEntry,
+  remove: removeDogsEntry
 };

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_102000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -23,6 +23,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_102000) do
     t.bigint "user_id"
     t.index ["user_id", "date"], name: "index_days_on_user_id_and_date", unique: true
     t.index ["user_id"], name: "index_days_on_user_id"
+  end
+
+  create_table "days_until_entries", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "title", null: false
+    t.date "target_date", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "target_date"], name: "index_days_until_entries_on_user_id_and_target_date"
+    t.index ["user_id"], name: "index_days_until_entries_on_user_id"
+  end
+
+  create_table "dogs", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "title", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_dogs_on_user_id"
   end
 
   create_table "focus_items", force: :cascade do |t|
@@ -78,6 +96,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_102000) do
     t.index ["google_event_id"], name: "index_schedule_items_on_google_event_id_unique", unique: true, where: "(google_event_id IS NOT NULL)"
   end
 
+  create_table "times_this_month_entries", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "title", null: false
+    t.integer "count", default: 0, null: false
+    t.string "month", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_times_this_month_entries_on_user_id"
+    t.check_constraint "count >= 0", name: "times_this_month_entries_count_non_negative"
+  end
+
   create_table "todos", force: :cascade do |t|
     t.bigint "day_id", null: false
     t.string "title", null: false
@@ -97,9 +126,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_102000) do
   end
 
   add_foreign_key "days", "users"
+  add_foreign_key "days_until_entries", "users"
+  add_foreign_key "dogs", "users"
   add_foreign_key "focus_items", "days"
   add_foreign_key "google_calendar_connections", "users"
   add_foreign_key "notes", "days"
   add_foreign_key "schedule_items", "days"
+  add_foreign_key "times_this_month_entries", "users"
   add_foreign_key "todos", "days"
 end

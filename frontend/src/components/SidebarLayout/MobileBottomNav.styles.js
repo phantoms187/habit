@@ -6,7 +6,7 @@ export const MOBILE_NAV_MAX = "900px";
 /** Thumb-zone bar — visible by default (mobile/tests); hidden on desktop. */
 export const BottomNav = styled.nav`
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   position: fixed;
   left: 0;
   right: 0;

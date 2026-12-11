@@ -59,70 +59,31 @@ describe("DashboardPage", () => {
     expect(screen.queryByText(/scaffold for trip\./i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
-    expect(screen.queryByText("Add Excitement")).not.toBeInTheDocument();
-    expect(screen.queryByText("Add Task")).not.toBeInTheDocument();
-    expect(screen.queryByText("Add Note")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Upload audio" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Start recording" })).not.toBeInTheDocument();
-  });
-
-  it("shows add buttons only after the Dashboard pencil enters edit mode", async () => {
-    const user = userEvent.setup();
-    renderDashboard();
-    await screen.findByText("I'm Excited about:");
-
-    expect(screen.queryByText("Add Priority")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByText("Add Excitement")).toBeInTheDocument();
-    expect(screen.getByText("Add Exercise")).toBeInTheDocument();
-    expect(screen.getByText("Add Priority")).toBeInTheDocument();
     expect(screen.getByText("Add Task")).toBeInTheDocument();
     expect(screen.getByText("Add Note")).toBeInTheDocument();
-    expect(screen.getByText("Add activity")).toBeInTheDocument();
     expect(screen.getByText("Add countdown")).toBeInTheDocument();
+    expect(screen.getByText("Add activity")).toBeInTheDocument();
     expect(screen.getByText("Add tracker")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upload audio" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start recording" })).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Done editing" }));
-    expect(screen.queryByText("Add Task")).not.toBeInTheDocument();
-    expect(screen.queryByText("Add Note")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Upload audio" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Start recording" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Dashboard" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
   });
 
-  it("starts edit mode as a blank slate and restores content in display mode", async () => {
-    const user = userEvent.setup();
+  it("keeps daily entries visible with inline add controls", async () => {
     renderDashboard();
     await screen.findByText("Sunshine");
 
     expect(screen.getByText("Ship it")).toBeInTheDocument();
     expect(screen.getByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-
-    expect(screen.queryByText("Sunshine")).not.toBeInTheDocument();
-    expect(screen.queryByText("Ship it")).not.toBeInTheDocument();
-    expect(screen.queryByText("Make tea")).not.toBeInTheDocument();
-    expect(screen.queryByText("Go slowly.")).not.toBeInTheDocument();
-    expect(screen.queryByText("No excitement yet.")).not.toBeInTheDocument();
-    expect(screen.queryByText("No priorities yet.")).not.toBeInTheDocument();
-    expect(screen.queryByText(/No todos yet/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/No notes yet/)).not.toBeInTheDocument();
     expect(screen.getByText("Add Excitement")).toBeInTheDocument();
     expect(screen.getByText("Add Exercise")).toBeInTheDocument();
     expect(screen.getByText("Add Priority")).toBeInTheDocument();
     expect(screen.getByText("Add Task")).toBeInTheDocument();
     expect(screen.getByText("Add Note")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Done editing" }));
-
-    expect(screen.getByText("Sunshine")).toBeInTheDocument();
-    expect(screen.getByText("Ship it")).toBeInTheDocument();
-    expect(screen.getByText("Make tea")).toBeInTheDocument();
-    expect(screen.getByText("Go slowly.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Done editing" })).not.toBeInTheDocument();
   });
 
   it("keeps non-daily views as scaffolds", async () => {

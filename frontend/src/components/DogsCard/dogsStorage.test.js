@@ -1,34 +1,51 @@
-import { loadDogsEntries, saveDogsEntries } from "./dogsStorage";
+import * as api from "../../api/client";
+import { loadDogsEntries, createDogsEntry, updateDogsEntry, removeDogsEntry } from "./dogsStorage";
+
+jest.mock("../../api/client");
 
 describe("dogsStorage", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    jest.clearAllMocks();
   });
 
-  it("persists entries under habit.dogs", () => {
-    const saved = saveDogsEntries([
-      { id: "1", title: "Morning walk" },
-      { id: "2", title: "  Fetch  " }
+  it("loads dog activities from the API", async () => {
+    api.fetchDogs.mockResolvedValue([
+      { id: 2, title: "Morning walk" },
+      { id: 1, title: "Fetch" }
     ]);
 
-    expect(saved).toEqual([
-      { id: "2", title: "Fetch" },
-      { id: "1", title: "Morning walk" }
+    await expect(loadDogsEntries()).resolves.toEqual([
+      { id: 1, title: "Fetch" },
+      { id: 2, title: "Morning walk" }
     ]);
-    const raw = JSON.parse(window.localStorage.getItem("habit.dogs"));
-    expect(raw).toEqual(saved);
-    expect(loadDogsEntries()).toEqual(saved);
+    expect(api.createDog).not.toHaveBeenCalled();
   });
 
-  it("drops blank titles and repairs missing ids", () => {
+  it("imports habit.dogs once when the signed-in user has no rows yet", async () => {
     window.localStorage.setItem(
       "habit.dogs",
-      JSON.stringify([{ title: "Sit" }, { id: "x", title: "   " }, null])
+      JSON.stringify([{ id: "local", title: "Sit" }, { id: "blank", title: "  " }])
     );
+    api.fetchDogs.mockResolvedValue([]);
+    api.createDog.mockResolvedValue({ id: 9, title: "Sit" });
 
-    const loaded = loadDogsEntries();
-    expect(loaded).toHaveLength(1);
-    expect(loaded[0].title).toBe("Sit");
-    expect(loaded[0].id).toBeTruthy();
+    await expect(loadDogsEntries()).resolves.toEqual([{ id: 9, title: "Sit" }]);
+    expect(api.createDog).toHaveBeenCalledWith({ title: "Sit" });
+    expect(window.localStorage.getItem("habit.dogs")).toBeNull();
+  });
+
+  it("creates, updates, and removes through the API", async () => {
+    api.createDog.mockResolvedValue({ id: 3, title: "Park" });
+    api.updateDog.mockResolvedValue({ id: 3, title: "Yard" });
+    api.deleteDog.mockResolvedValue(null);
+
+    await createDogsEntry({ title: "Park" });
+    await updateDogsEntry(3, { title: "Yard" });
+    await removeDogsEntry(3);
+
+    expect(api.createDog).toHaveBeenCalledWith({ title: "Park" });
+    expect(api.updateDog).toHaveBeenCalledWith(3, { title: "Yard" });
+    expect(api.deleteDog).toHaveBeenCalledWith(3);
   });
 });

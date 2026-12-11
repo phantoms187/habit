@@ -22,6 +22,8 @@ describe("TimesThisMonthCard", () => {
     expect(screen.getByRole("button", { name: /Decrease Gym/ })).toBeEnabled();
     expect(screen.getByRole("button", { name: /Decrease Read/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Increase Gym/ })).toBeEnabled();
+    expect(screen.getByText("Add tracker")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Gym" })).toBeInTheDocument();
   });
 
   it("increments and decrements via arrows in display mode and floors at 0", async () => {
@@ -37,7 +39,7 @@ describe("TimesThisMonthCard", () => {
 
     renderWithTheme(<TimesThisMonthCard fromDate="2026-12-09" storage={storage} />);
 
-    await user.click(screen.getByRole("button", { name: /Increase Gym \(1 this month\)/ }));
+    await user.click(await screen.findByRole("button", { name: /Increase Gym \(1 this month\)/ }));
     await waitFor(() => {
       expect(storage.save).toHaveBeenCalled();
     });
@@ -63,7 +65,7 @@ describe("TimesThisMonthCard", () => {
     };
 
     renderWithTheme(
-      <TimesThisMonthCard fromDate="2026-12-09" showAdd storage={storage} empty="" />
+      <TimesThisMonthCard fromDate="2026-12-09" storage={storage} empty="" />
     );
 
     await user.click(screen.getByText("Add tracker"));
@@ -77,7 +79,7 @@ describe("TimesThisMonthCard", () => {
     expect(screen.getByLabelText("Meditate: 0 this month")).toHaveTextContent("0");
   });
 
-  it("edits and removes an existing entry in edit mode", async () => {
+  it("edits and removes an existing entry inline", async () => {
     const user = userEvent.setup();
     let saved = [{ id: "1", title: "Gym", count: 4 }];
     const storage = {
@@ -89,7 +91,7 @@ describe("TimesThisMonthCard", () => {
     };
 
     renderWithTheme(
-      <TimesThisMonthCard fromDate="2026-12-09" showAdd storage={storage} empty="" />
+      <TimesThisMonthCard fromDate="2026-12-09" storage={storage} empty="" />
     );
 
     expect(await screen.findByText("Gym")).toBeInTheDocument();

@@ -4,7 +4,7 @@ import Button from "../Button";
 import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { Input } from "../TextInput/TextInput.styles";
-import { loadDogsEntries, saveDogsEntries } from "./dogsStorage";
+import { dogsApiStorage } from "./dogsStorage";
 import {
   AddAction,
   AddLabel,
@@ -21,11 +21,11 @@ import {
 } from "./DogsCard.styles";
 
 const DEFAULT_EMPTY = "No dog activities yet.";
-const DEFAULT_STORAGE = { load: loadDogsEntries, save: saveDogsEntries };
+const DEFAULT_STORAGE = dogsApiStorage;
 
 const nextId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const DogsCard = ({ showAdd = false, empty = DEFAULT_EMPTY, storage = DEFAULT_STORAGE }) => {
+const DogsCard = ({ empty = DEFAULT_EMPTY, storage = DEFAULT_STORAGE }) => {
   const titleRef = useRef(null);
   const { requestDelete, dialog } = useConfirmDelete();
   const [entries, setEntries] = useState([]);
@@ -33,17 +33,25 @@ const DogsCard = ({ showAdd = false, empty = DEFAULT_EMPTY, storage = DEFAULT_ST
   const [editingId, setEditingId] = useState(null);
   const [title, setTitle] = useState("");
 
-  useEffect(() => {
-    setEntries(storage.load());
-  }, [storage]);
+  const applyLoaded = (next) => setEntries(Array.isArray(next) ? next : []);
+
+  const reload = async () => {
+    applyLoaded(await storage.load());
+  };
 
   useEffect(() => {
-    if (!showAdd) {
-      setFormOpen(false);
-      setEditingId(null);
-      setTitle("");
-    }
-  }, [showAdd]);
+    let cancelled = false;
+    Promise.resolve(storage.load())
+      .then((next) => {
+        if (!cancelled) applyLoaded(next);
+      })
+      .catch(() => {
+        if (!cancelled) setEntries([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storage]);
 
   useEffect(() => {
     if (formOpen) titleRef.current?.focus();
@@ -52,9 +60,16 @@ const DogsCard = ({ showAdd = false, empty = DEFAULT_EMPTY, storage = DEFAULT_ST
   const persist = (updater) => {
     setEntries((current) => {
       const next = typeof updater === "function" ? updater(current) : updater;
-      return storage.save(next);
+      const saved = storage.save(next);
+      if (saved && typeof saved.then === "function") {
+        saved.then((resolved) => applyLoaded(resolved)).catch(() => {});
+        return current;
+      }
+      return saved;
     });
   };
+
+  const usesApi = typeof storage.create === "function";
 
   const closeForm = () => {
     setFormOpen(false);
@@ -79,26 +94,43 @@ const DogsCard = ({ showAdd = false, empty = DEFAULT_EMPTY, storage = DEFAULT_ST
     else openAdd();
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const nextTitle = title.trim();
     if (!nextTitle) return;
 
-    if (editingId) {
-      persist((current) =>
-        current.map((entry) =>
-          entry.id === editingId ? { ...entry, title: nextTitle } : entry
-        )
-      );
-    } else {
-      persist((current) => [...current, { id: nextId(), title: nextTitle }]);
+    try {
+      if (usesApi) {
+        if (editingId) await storage.update(editingId, { title: nextTitle });
+        else await storage.create({ title: nextTitle });
+        await reload();
+      } else if (editingId) {
+        persist((current) =>
+          current.map((entry) =>
+            entry.id === editingId ? { ...entry, title: nextTitle } : entry
+          )
+        );
+      } else {
+        persist((current) => [...current, { id: nextId(), title: nextTitle }]);
+      }
+      closeForm();
+    } catch {
+      // Keep the form open when the API write fails.
     }
-    closeForm();
   };
 
-  const removeEntry = (entry) => {
-    persist((current) => current.filter((item) => item.id !== entry.id));
-    if (editingId === entry.id) closeForm();
+  const removeEntry = async (entry) => {
+    try {
+      if (usesApi) {
+        await storage.remove(entry.id);
+        await reload();
+      } else {
+        persist((current) => current.filter((item) => item.id !== entry.id));
+      }
+      if (editingId === entry.id) closeForm();
+    } catch {
+      // Leave the row in place when the API delete fails.
+    }
   };
 
   return (
@@ -108,39 +140,37 @@ const DogsCard = ({ showAdd = false, empty = DEFAULT_EMPTY, storage = DEFAULT_ST
         titleBump
         empty={entries.length === 0 && !formOpen}
         headerAction={
-          showAdd ? (
-            <AddAction>
-              <AddLabel
+          <AddAction>
+            <AddLabel
+              type="button"
+              $hidden={formOpen}
+              tabIndex={formOpen ? -1 : 0}
+              aria-hidden={formOpen || undefined}
+              onClick={openAdd}
+            >
+              Add activity
+            </AddLabel>
+            <CloseLabel
+              type="button"
+              $hidden={!formOpen}
+              tabIndex={formOpen ? 0 : -1}
+              aria-hidden={!formOpen || undefined}
+              onClick={closeForm}
+            >
+              close
+            </CloseLabel>
+            <AddToggleWrap $open={formOpen}>
+              <Button
                 type="button"
-                $hidden={formOpen}
-                tabIndex={formOpen ? -1 : 0}
-                aria-hidden={formOpen || undefined}
-                onClick={openAdd}
+                variant="icon"
+                aria-label={formOpen ? "close" : "Add activity"}
+                aria-expanded={formOpen}
+                onClick={toggleAdd}
               >
-                Add activity
-              </AddLabel>
-              <CloseLabel
-                type="button"
-                $hidden={!formOpen}
-                tabIndex={formOpen ? 0 : -1}
-                aria-hidden={!formOpen || undefined}
-                onClick={closeForm}
-              >
-                close
-              </CloseLabel>
-              <AddToggleWrap $open={formOpen}>
-                <Button
-                  type="button"
-                  variant="icon"
-                  aria-label={formOpen ? "close" : "Add activity"}
-                  aria-expanded={formOpen}
-                  onClick={toggleAdd}
-                >
-                  +
-                </Button>
-              </AddToggleWrap>
-            </AddAction>
-          ) : null
+                +
+              </Button>
+            </AddToggleWrap>
+          </AddAction>
         }
       >
         {entries.length === 0 && empty ? <Empty>{empty}</Empty> : null}
@@ -149,20 +179,18 @@ const DogsCard = ({ showAdd = false, empty = DEFAULT_EMPTY, storage = DEFAULT_ST
             {entries.map((entry) => (
               <Row key={entry.id}>
                 <Line>{entry.title}</Line>
-                {showAdd ? (
-                  <RowActions>
-                    <EditButton type="button" onClick={() => openEdit(entry)}>
-                      Edit
-                    </EditButton>
-                    <Button
-                      variant="remove"
-                      aria-label={`Remove ${entry.title}`}
-                      onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
-                    >
-                      ×
-                    </Button>
-                  </RowActions>
-                ) : null}
+                <RowActions>
+                  <EditButton type="button" onClick={() => openEdit(entry)}>
+                    Edit
+                  </EditButton>
+                  <Button
+                    variant="remove"
+                    aria-label={`Remove ${entry.title}`}
+                    onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
+                  >
+                    ×
+                  </Button>
+                </RowActions>
               </Row>
             ))}
           </Stack>
@@ -195,11 +223,13 @@ const DogsCard = ({ showAdd = false, empty = DEFAULT_EMPTY, storage = DEFAULT_ST
 };
 
 DogsCard.propTypes = {
-  showAdd: PropTypes.bool,
   empty: PropTypes.string,
   storage: PropTypes.shape({
     load: PropTypes.func.isRequired,
-    save: PropTypes.func.isRequired
+    save: PropTypes.func,
+    create: PropTypes.func,
+    update: PropTypes.func,
+    remove: PropTypes.func
   })
 };
 

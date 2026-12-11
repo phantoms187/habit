@@ -7,7 +7,7 @@ import { Input } from "../TextInput/TextInput.styles";
 import { isLocalIsoDate, localIsoDate } from "../../utils/localDate";
 import { DownArrow, UpArrow } from "./countArrows";
 import { decrementCount, incrementCount } from "./timesThisMonthMath";
-import { loadTimesThisMonthEntries, saveTimesThisMonthEntries } from "./timesThisMonthStorage";
+import { timesThisMonthApiStorage } from "./timesThisMonthStorage";
 import {
   AddAction,
   AddLabel,
@@ -27,16 +27,12 @@ import {
 } from "./TimesThisMonthCard.styles";
 
 const DEFAULT_EMPTY = "No monthly trackers yet.";
-const DEFAULT_STORAGE = {
-  load: loadTimesThisMonthEntries,
-  save: saveTimesThisMonthEntries
-};
+const DEFAULT_STORAGE = timesThisMonthApiStorage;
 
 const nextId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const TimesThisMonthCard = ({
   fromDate,
-  showAdd = false,
   empty = DEFAULT_EMPTY,
   storage = DEFAULT_STORAGE
 }) => {
@@ -49,17 +45,25 @@ const TimesThisMonthCard = ({
 
   const today = fromDate && isLocalIsoDate(fromDate) ? fromDate : localIsoDate();
 
-  useEffect(() => {
-    setEntries(storage.load(today));
-  }, [storage, today]);
+  const applyLoaded = (next) => setEntries(Array.isArray(next) ? next : []);
+
+  const reload = async () => {
+    applyLoaded(await storage.load(today));
+  };
 
   useEffect(() => {
-    if (!showAdd) {
-      setFormOpen(false);
-      setEditingId(null);
-      setTitle("");
-    }
-  }, [showAdd]);
+    let cancelled = false;
+    Promise.resolve(storage.load(today))
+      .then((next) => {
+        if (!cancelled) applyLoaded(next);
+      })
+      .catch(() => {
+        if (!cancelled) setEntries([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storage, today]);
 
   useEffect(() => {
     if (formOpen) titleRef.current?.focus();
@@ -68,9 +72,16 @@ const TimesThisMonthCard = ({
   const persist = (updater) => {
     setEntries((current) => {
       const next = typeof updater === "function" ? updater(current) : updater;
-      return storage.save(next, today);
+      const saved = storage.save(next, today);
+      if (saved && typeof saved.then === "function") {
+        saved.then((resolved) => applyLoaded(resolved)).catch(() => {});
+        return current;
+      }
+      return saved;
     });
   };
+
+  const usesApi = typeof storage.create === "function";
 
   const closeForm = () => {
     setFormOpen(false);
@@ -95,37 +106,60 @@ const TimesThisMonthCard = ({
     else openAdd();
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const nextTitle = title.trim();
     if (!nextTitle) return;
 
-    if (editingId) {
-      persist((current) =>
-        current.map((entry) =>
-          entry.id === editingId ? { ...entry, title: nextTitle } : entry
-        )
-      );
-    } else {
-      persist((current) => [...current, { id: nextId(), title: nextTitle, count: 0 }]);
+    try {
+      if (usesApi) {
+        if (editingId) await storage.update(editingId, { title: nextTitle }, today);
+        else await storage.create({ title: nextTitle, count: 0 }, today);
+        await reload();
+      } else if (editingId) {
+        persist((current) =>
+          current.map((entry) =>
+            entry.id === editingId ? { ...entry, title: nextTitle } : entry
+          )
+        );
+      } else {
+        persist((current) => [...current, { id: nextId(), title: nextTitle, count: 0 }]);
+      }
+      closeForm();
+    } catch {
+      // Keep the form open when the API write fails.
     }
-    closeForm();
   };
 
-  const removeEntry = (entry) => {
-    persist((current) => current.filter((item) => item.id !== entry.id));
-    if (editingId === entry.id) closeForm();
+  const removeEntry = async (entry) => {
+    try {
+      if (usesApi) {
+        await storage.remove(entry.id);
+        await reload();
+      } else {
+        persist((current) => current.filter((item) => item.id !== entry.id));
+      }
+      if (editingId === entry.id) closeForm();
+    } catch {
+      // Leave the row in place when the API delete fails.
+    }
   };
 
-  const bumpCount = (entry, direction) => {
-    persist((current) =>
-      current.map((item) => {
-        if (item.id !== entry.id) return item;
-        const count =
-          direction === "down" ? decrementCount(item.count) : incrementCount(item.count);
-        return { ...item, count };
-      })
-    );
+  const bumpCount = async (entry, direction) => {
+    const count =
+      direction === "down" ? decrementCount(entry.count) : incrementCount(entry.count);
+    try {
+      if (usesApi) {
+        await storage.update(entry.id, { count }, today);
+        await reload();
+      } else {
+        persist((current) =>
+          current.map((item) => (item.id === entry.id ? { ...item, count } : item))
+        );
+      }
+    } catch {
+      // Keep the previous count when the API write fails.
+    }
   };
 
   return (
@@ -135,39 +169,37 @@ const TimesThisMonthCard = ({
         titleBump
         empty={entries.length === 0 && !formOpen}
         headerAction={
-          showAdd ? (
-            <AddAction>
-              <AddLabel
+          <AddAction>
+            <AddLabel
+              type="button"
+              $hidden={formOpen}
+              tabIndex={formOpen ? -1 : 0}
+              aria-hidden={formOpen || undefined}
+              onClick={openAdd}
+            >
+              Add tracker
+            </AddLabel>
+            <CloseLabel
+              type="button"
+              $hidden={!formOpen}
+              tabIndex={formOpen ? 0 : -1}
+              aria-hidden={!formOpen || undefined}
+              onClick={closeForm}
+            >
+              close
+            </CloseLabel>
+            <AddToggleWrap $open={formOpen}>
+              <Button
                 type="button"
-                $hidden={formOpen}
-                tabIndex={formOpen ? -1 : 0}
-                aria-hidden={formOpen || undefined}
-                onClick={openAdd}
+                variant="icon"
+                aria-label={formOpen ? "close" : "Add tracker"}
+                aria-expanded={formOpen}
+                onClick={toggleAdd}
               >
-                Add tracker
-              </AddLabel>
-              <CloseLabel
-                type="button"
-                $hidden={!formOpen}
-                tabIndex={formOpen ? 0 : -1}
-                aria-hidden={!formOpen || undefined}
-                onClick={closeForm}
-              >
-                close
-              </CloseLabel>
-              <AddToggleWrap $open={formOpen}>
-                <Button
-                  type="button"
-                  variant="icon"
-                  aria-label={formOpen ? "close" : "Add tracker"}
-                  aria-expanded={formOpen}
-                  onClick={toggleAdd}
-                >
-                  +
-                </Button>
-              </AddToggleWrap>
-            </AddAction>
-          ) : null
+                +
+              </Button>
+            </AddToggleWrap>
+          </AddAction>
         }
       >
         {entries.length === 0 && empty ? <Empty>{empty}</Empty> : null}
@@ -196,20 +228,18 @@ const TimesThisMonthCard = ({
                     <UpArrow />
                   </ArrowButton>
                 </CountControl>
-                {showAdd ? (
-                  <RowActions>
-                    <EditButton type="button" onClick={() => openEdit(entry)}>
-                      Edit
-                    </EditButton>
-                    <Button
-                      variant="remove"
-                      aria-label={`Remove ${entry.title}`}
-                      onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
-                    >
-                      ×
-                    </Button>
-                  </RowActions>
-                ) : null}
+                <RowActions>
+                  <EditButton type="button" onClick={() => openEdit(entry)}>
+                    Edit
+                  </EditButton>
+                  <Button
+                    variant="remove"
+                    aria-label={`Remove ${entry.title}`}
+                    onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
+                  >
+                    ×
+                  </Button>
+                </RowActions>
               </Row>
             ))}
           </Stack>
@@ -244,11 +274,13 @@ const TimesThisMonthCard = ({
 TimesThisMonthCard.propTypes = {
   /** Local YYYY-MM-DD used for month-key reset (defaults to today). */
   fromDate: PropTypes.string,
-  showAdd: PropTypes.bool,
   empty: PropTypes.string,
   storage: PropTypes.shape({
     load: PropTypes.func.isRequired,
-    save: PropTypes.func.isRequired
+    save: PropTypes.func,
+    create: PropTypes.func,
+    update: PropTypes.func,
+    remove: PropTypes.func
   })
 };
 

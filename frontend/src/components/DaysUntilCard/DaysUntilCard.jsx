@@ -6,7 +6,7 @@ import { useConfirmDelete } from "../ConfirmDialog";
 import { Input } from "../TextInput/TextInput.styles";
 import { isLocalIsoDate, localIsoDate } from "../../utils/localDate";
 import { calendarDaysUntil, formatDaysUntilLine } from "./daysUntilMath";
-import { loadDaysUntilEntries, saveDaysUntilEntries } from "./daysUntilStorage";
+import { daysUntilApiStorage } from "./daysUntilStorage";
 import {
   AddAction,
   AddLabel,
@@ -23,13 +23,12 @@ import {
 } from "./DaysUntilCard.styles";
 
 const DEFAULT_EMPTY = "No countdown dates yet.";
-const DEFAULT_STORAGE = { load: loadDaysUntilEntries, save: saveDaysUntilEntries };
+const DEFAULT_STORAGE = daysUntilApiStorage;
 
 const nextId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const DaysUntilCard = ({
   fromDate,
-  showAdd = false,
   empty = DEFAULT_EMPTY,
   storage = DEFAULT_STORAGE
 }) => {
@@ -43,18 +42,25 @@ const DaysUntilCard = ({
 
   const today = fromDate && isLocalIsoDate(fromDate) ? fromDate : localIsoDate();
 
-  useEffect(() => {
-    setEntries(storage.load());
-  }, [storage]);
+  const applyLoaded = (next) => setEntries(Array.isArray(next) ? next : []);
+
+  const reload = async () => {
+    applyLoaded(await storage.load());
+  };
 
   useEffect(() => {
-    if (!showAdd) {
-      setFormOpen(false);
-      setEditingId(null);
-      setTitle("");
-      setDate("");
-    }
-  }, [showAdd]);
+    let cancelled = false;
+    Promise.resolve(storage.load())
+      .then((next) => {
+        if (!cancelled) applyLoaded(next);
+      })
+      .catch(() => {
+        if (!cancelled) setEntries([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storage]);
 
   useEffect(() => {
     if (formOpen) titleRef.current?.focus();
@@ -63,9 +69,16 @@ const DaysUntilCard = ({
   const persist = (updater) => {
     setEntries((current) => {
       const next = typeof updater === "function" ? updater(current) : updater;
-      return storage.save(next);
+      const saved = storage.save(next);
+      if (saved && typeof saved.then === "function") {
+        saved.then((resolved) => applyLoaded(resolved)).catch(() => {});
+        return current;
+      }
+      return saved;
     });
   };
+
+  const usesApi = typeof storage.create === "function";
 
   const closeForm = () => {
     setFormOpen(false);
@@ -94,27 +107,44 @@ const DaysUntilCard = ({
     else openAdd();
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const nextTitle = title.trim();
     const nextDate = date.trim();
     if (!nextTitle || !isLocalIsoDate(nextDate)) return;
 
-    if (editingId) {
-      persist((current) =>
-        current.map((entry) =>
-          entry.id === editingId ? { ...entry, title: nextTitle, date: nextDate } : entry
-        )
-      );
-    } else {
-      persist((current) => [...current, { id: nextId(), title: nextTitle, date: nextDate }]);
+    try {
+      if (usesApi) {
+        if (editingId) await storage.update(editingId, { title: nextTitle, date: nextDate });
+        else await storage.create({ title: nextTitle, date: nextDate });
+        await reload();
+      } else if (editingId) {
+        persist((current) =>
+          current.map((entry) =>
+            entry.id === editingId ? { ...entry, title: nextTitle, date: nextDate } : entry
+          )
+        );
+      } else {
+        persist((current) => [...current, { id: nextId(), title: nextTitle, date: nextDate }]);
+      }
+      closeForm();
+    } catch {
+      // Keep the form open when the API write fails.
     }
-    closeForm();
   };
 
-  const removeEntry = (entry) => {
-    persist((current) => current.filter((item) => item.id !== entry.id));
-    if (editingId === entry.id) closeForm();
+  const removeEntry = async (entry) => {
+    try {
+      if (usesApi) {
+        await storage.remove(entry.id);
+        await reload();
+      } else {
+        persist((current) => current.filter((item) => item.id !== entry.id));
+      }
+      if (editingId === entry.id) closeForm();
+    } catch {
+      // Leave the row in place when the API delete fails.
+    }
   };
 
   return (
@@ -124,39 +154,37 @@ const DaysUntilCard = ({
         titleBump
         empty={entries.length === 0 && !formOpen}
         headerAction={
-          showAdd ? (
-            <AddAction>
-              <AddLabel
+          <AddAction>
+            <AddLabel
+              type="button"
+              $hidden={formOpen}
+              tabIndex={formOpen ? -1 : 0}
+              aria-hidden={formOpen || undefined}
+              onClick={openAdd}
+            >
+              Add countdown
+            </AddLabel>
+            <CloseLabel
+              type="button"
+              $hidden={!formOpen}
+              tabIndex={formOpen ? 0 : -1}
+              aria-hidden={!formOpen || undefined}
+              onClick={closeForm}
+            >
+              close
+            </CloseLabel>
+            <AddToggleWrap $open={formOpen}>
+              <Button
                 type="button"
-                $hidden={formOpen}
-                tabIndex={formOpen ? -1 : 0}
-                aria-hidden={formOpen || undefined}
-                onClick={openAdd}
+                variant="icon"
+                aria-label={formOpen ? "close" : "Add countdown"}
+                aria-expanded={formOpen}
+                onClick={toggleAdd}
               >
-                Add countdown
-              </AddLabel>
-              <CloseLabel
-                type="button"
-                $hidden={!formOpen}
-                tabIndex={formOpen ? 0 : -1}
-                aria-hidden={!formOpen || undefined}
-                onClick={closeForm}
-              >
-                close
-              </CloseLabel>
-              <AddToggleWrap $open={formOpen}>
-                <Button
-                  type="button"
-                  variant="icon"
-                  aria-label={formOpen ? "close" : "Add countdown"}
-                  aria-expanded={formOpen}
-                  onClick={toggleAdd}
-                >
-                  +
-                </Button>
-              </AddToggleWrap>
-            </AddAction>
-          ) : null
+                +
+              </Button>
+            </AddToggleWrap>
+          </AddAction>
         }
       >
         {entries.length === 0 && empty ? <Empty>{empty}</Empty> : null}
@@ -168,20 +196,18 @@ const DaysUntilCard = ({
               return (
                 <Row key={entry.id}>
                   <Line>{line}</Line>
-                  {showAdd ? (
-                    <RowActions>
-                      <EditButton type="button" onClick={() => openEdit(entry)}>
-                        Edit
-                      </EditButton>
-                      <Button
-                        variant="remove"
-                        aria-label={`Remove ${entry.title}`}
-                        onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
-                      >
-                        ×
-                      </Button>
-                    </RowActions>
-                  ) : null}
+                  <RowActions>
+                    <EditButton type="button" onClick={() => openEdit(entry)}>
+                      Edit
+                    </EditButton>
+                    <Button
+                      variant="remove"
+                      aria-label={`Remove ${entry.title}`}
+                      onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
+                    >
+                      ×
+                    </Button>
+                  </RowActions>
                 </Row>
               );
             })}
@@ -227,11 +253,13 @@ const DaysUntilCard = ({
 DaysUntilCard.propTypes = {
   /** Local YYYY-MM-DD to count from (defaults to today). */
   fromDate: PropTypes.string,
-  showAdd: PropTypes.bool,
   empty: PropTypes.string,
   storage: PropTypes.shape({
     load: PropTypes.func.isRequired,
-    save: PropTypes.func.isRequired
+    save: PropTypes.func,
+    create: PropTypes.func,
+    update: PropTypes.func,
+    remove: PropTypes.func
   })
 };
 
