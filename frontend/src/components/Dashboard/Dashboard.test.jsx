@@ -24,7 +24,7 @@ describe("Dashboard", () => {
     api.createTodo.mockResolvedValue({});
   });
 
-  it("loads the day and can add a todo via + rotate in edit mode", async () => {
+  it("loads the day and can add a todo inline", async () => {
     const user = userEvent.setup();
     renderWithTheme(
       <MemoryRouter initialEntries={["/dashboard/daily"]}>
@@ -39,15 +39,8 @@ describe("Dashboard", () => {
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
     expect(screen.queryByText("Walk")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Dashboard" })).toHaveLength(1);
-    expect(screen.queryByText("Add Task")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-    expect(screen.getByRole("button", { name: "Done editing" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    expect(screen.queryByText("Make tea")).not.toBeInTheDocument();
-    expect(screen.queryByText("Go slowly.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.getByText("Add Task")).toBeInTheDocument();
 
     api.fetchDay.mockResolvedValue({
       ...payload,
@@ -66,6 +59,6 @@ describe("Dashboard", () => {
       expect(api.fetchDay.mock.calls.length).toBeGreaterThan(1);
     });
     expect(await screen.findByText("Write")).toBeInTheDocument();
-    expect(screen.queryByText("Make tea")).not.toBeInTheDocument();
+    expect(screen.getByText("Make tea")).toBeInTheDocument();
   });
 });

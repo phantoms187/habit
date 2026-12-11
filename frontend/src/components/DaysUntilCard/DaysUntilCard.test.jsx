@@ -17,6 +17,9 @@ describe("DaysUntilCard", () => {
 
     expect(await screen.findByText("Birthday — 12 days until")).toBeInTheDocument();
     expect(screen.getByText("Trip — -1 days until")).toBeInTheDocument();
+    expect(screen.getByText("Add countdown")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Remove Birthday" })).toBeInTheDocument();
   });
 
   it("adds an entry and persists through storage.save", async () => {
@@ -31,7 +34,7 @@ describe("DaysUntilCard", () => {
     };
 
     renderWithTheme(
-      <DaysUntilCard fromDate="2026-12-09" showAdd storage={storage} empty="" />
+      <DaysUntilCard fromDate="2026-12-09" storage={storage} empty="" />
     );
 
     await user.click(screen.getByText("Add countdown"));
@@ -47,7 +50,7 @@ describe("DaysUntilCard", () => {
     expect(await screen.findByText("Launch — 10 days until")).toBeInTheDocument();
   });
 
-  it("edits and removes an existing entry in edit mode", async () => {
+  it("edits and removes an existing entry inline", async () => {
     const user = userEvent.setup();
     let saved = [{ id: "1", title: "Birthday", date: "2026-12-21" }];
     const storage = {
@@ -59,7 +62,7 @@ describe("DaysUntilCard", () => {
     };
 
     renderWithTheme(
-      <DaysUntilCard fromDate="2026-12-09" showAdd storage={storage} empty="" />
+      <DaysUntilCard fromDate="2026-12-09" storage={storage} empty="" />
     );
 
     expect(await screen.findByText("Birthday — 12 days until")).toBeInTheDocument();

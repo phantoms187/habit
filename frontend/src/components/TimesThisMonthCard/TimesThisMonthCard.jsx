@@ -33,7 +33,6 @@ const nextId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const TimesThisMonthCard = ({
   fromDate,
-  showAdd = false,
   empty = DEFAULT_EMPTY,
   storage = DEFAULT_STORAGE
 }) => {
@@ -65,14 +64,6 @@ const TimesThisMonthCard = ({
       cancelled = true;
     };
   }, [storage, today]);
-
-  useEffect(() => {
-    if (!showAdd) {
-      setFormOpen(false);
-      setEditingId(null);
-      setTitle("");
-    }
-  }, [showAdd]);
 
   useEffect(() => {
     if (formOpen) titleRef.current?.focus();
@@ -178,39 +169,37 @@ const TimesThisMonthCard = ({
         titleBump
         empty={entries.length === 0 && !formOpen}
         headerAction={
-          showAdd ? (
-            <AddAction>
-              <AddLabel
+          <AddAction>
+            <AddLabel
+              type="button"
+              $hidden={formOpen}
+              tabIndex={formOpen ? -1 : 0}
+              aria-hidden={formOpen || undefined}
+              onClick={openAdd}
+            >
+              Add tracker
+            </AddLabel>
+            <CloseLabel
+              type="button"
+              $hidden={!formOpen}
+              tabIndex={formOpen ? 0 : -1}
+              aria-hidden={!formOpen || undefined}
+              onClick={closeForm}
+            >
+              close
+            </CloseLabel>
+            <AddToggleWrap $open={formOpen}>
+              <Button
                 type="button"
-                $hidden={formOpen}
-                tabIndex={formOpen ? -1 : 0}
-                aria-hidden={formOpen || undefined}
-                onClick={openAdd}
+                variant="icon"
+                aria-label={formOpen ? "close" : "Add tracker"}
+                aria-expanded={formOpen}
+                onClick={toggleAdd}
               >
-                Add tracker
-              </AddLabel>
-              <CloseLabel
-                type="button"
-                $hidden={!formOpen}
-                tabIndex={formOpen ? 0 : -1}
-                aria-hidden={!formOpen || undefined}
-                onClick={closeForm}
-              >
-                close
-              </CloseLabel>
-              <AddToggleWrap $open={formOpen}>
-                <Button
-                  type="button"
-                  variant="icon"
-                  aria-label={formOpen ? "close" : "Add tracker"}
-                  aria-expanded={formOpen}
-                  onClick={toggleAdd}
-                >
-                  +
-                </Button>
-              </AddToggleWrap>
-            </AddAction>
-          ) : null
+                +
+              </Button>
+            </AddToggleWrap>
+          </AddAction>
         }
       >
         {entries.length === 0 && empty ? <Empty>{empty}</Empty> : null}
@@ -239,20 +228,18 @@ const TimesThisMonthCard = ({
                     <UpArrow />
                   </ArrowButton>
                 </CountControl>
-                {showAdd ? (
-                  <RowActions>
-                    <EditButton type="button" onClick={() => openEdit(entry)}>
-                      Edit
-                    </EditButton>
-                    <Button
-                      variant="remove"
-                      aria-label={`Remove ${entry.title}`}
-                      onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
-                    >
-                      ×
-                    </Button>
-                  </RowActions>
-                ) : null}
+                <RowActions>
+                  <EditButton type="button" onClick={() => openEdit(entry)}>
+                    Edit
+                  </EditButton>
+                  <Button
+                    variant="remove"
+                    aria-label={`Remove ${entry.title}`}
+                    onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
+                  >
+                    ×
+                  </Button>
+                </RowActions>
               </Row>
             ))}
           </Stack>
@@ -287,7 +274,6 @@ const TimesThisMonthCard = ({
 TimesThisMonthCard.propTypes = {
   /** Local YYYY-MM-DD used for month-key reset (defaults to today). */
   fromDate: PropTypes.string,
-  showAdd: PropTypes.bool,
   empty: PropTypes.string,
   storage: PropTypes.shape({
     load: PropTypes.func.isRequired,

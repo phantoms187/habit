@@ -29,7 +29,6 @@ const nextId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const DaysUntilCard = ({
   fromDate,
-  showAdd = false,
   empty = DEFAULT_EMPTY,
   storage = DEFAULT_STORAGE
 }) => {
@@ -62,15 +61,6 @@ const DaysUntilCard = ({
       cancelled = true;
     };
   }, [storage]);
-
-  useEffect(() => {
-    if (!showAdd) {
-      setFormOpen(false);
-      setEditingId(null);
-      setTitle("");
-      setDate("");
-    }
-  }, [showAdd]);
 
   useEffect(() => {
     if (formOpen) titleRef.current?.focus();
@@ -164,39 +154,37 @@ const DaysUntilCard = ({
         titleBump
         empty={entries.length === 0 && !formOpen}
         headerAction={
-          showAdd ? (
-            <AddAction>
-              <AddLabel
+          <AddAction>
+            <AddLabel
+              type="button"
+              $hidden={formOpen}
+              tabIndex={formOpen ? -1 : 0}
+              aria-hidden={formOpen || undefined}
+              onClick={openAdd}
+            >
+              Add countdown
+            </AddLabel>
+            <CloseLabel
+              type="button"
+              $hidden={!formOpen}
+              tabIndex={formOpen ? 0 : -1}
+              aria-hidden={!formOpen || undefined}
+              onClick={closeForm}
+            >
+              close
+            </CloseLabel>
+            <AddToggleWrap $open={formOpen}>
+              <Button
                 type="button"
-                $hidden={formOpen}
-                tabIndex={formOpen ? -1 : 0}
-                aria-hidden={formOpen || undefined}
-                onClick={openAdd}
+                variant="icon"
+                aria-label={formOpen ? "close" : "Add countdown"}
+                aria-expanded={formOpen}
+                onClick={toggleAdd}
               >
-                Add countdown
-              </AddLabel>
-              <CloseLabel
-                type="button"
-                $hidden={!formOpen}
-                tabIndex={formOpen ? 0 : -1}
-                aria-hidden={!formOpen || undefined}
-                onClick={closeForm}
-              >
-                close
-              </CloseLabel>
-              <AddToggleWrap $open={formOpen}>
-                <Button
-                  type="button"
-                  variant="icon"
-                  aria-label={formOpen ? "close" : "Add countdown"}
-                  aria-expanded={formOpen}
-                  onClick={toggleAdd}
-                >
-                  +
-                </Button>
-              </AddToggleWrap>
-            </AddAction>
-          ) : null
+                +
+              </Button>
+            </AddToggleWrap>
+          </AddAction>
         }
       >
         {entries.length === 0 && empty ? <Empty>{empty}</Empty> : null}
@@ -208,20 +196,18 @@ const DaysUntilCard = ({
               return (
                 <Row key={entry.id}>
                   <Line>{line}</Line>
-                  {showAdd ? (
-                    <RowActions>
-                      <EditButton type="button" onClick={() => openEdit(entry)}>
-                        Edit
-                      </EditButton>
-                      <Button
-                        variant="remove"
-                        aria-label={`Remove ${entry.title}`}
-                        onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
-                      >
-                        ×
-                      </Button>
-                    </RowActions>
-                  ) : null}
+                  <RowActions>
+                    <EditButton type="button" onClick={() => openEdit(entry)}>
+                      Edit
+                    </EditButton>
+                    <Button
+                      variant="remove"
+                      aria-label={`Remove ${entry.title}`}
+                      onClick={() => requestDelete(entry.title, () => removeEntry(entry))}
+                    >
+                      ×
+                    </Button>
+                  </RowActions>
                 </Row>
               );
             })}
@@ -267,7 +253,6 @@ const DaysUntilCard = ({
 DaysUntilCard.propTypes = {
   /** Local YYYY-MM-DD to count from (defaults to today). */
   fromDate: PropTypes.string,
-  showAdd: PropTypes.bool,
   empty: PropTypes.string,
   storage: PropTypes.shape({
     load: PropTypes.func.isRequired,

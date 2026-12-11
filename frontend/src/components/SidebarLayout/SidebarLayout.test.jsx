@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
@@ -45,27 +45,20 @@ const renderAppShell = (initialPath = "/dashboard/daily") =>
   );
 
 describe("SidebarLayout", () => {
-  it("exposes mobile bottom tabs for Dashboard, Schedule, and Edit", async () => {
+  it("exposes mobile bottom tabs for Dashboard and Schedule", async () => {
     const user = userEvent.setup();
     renderAppShell("/dashboard/weekly");
 
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
-    const edit = screen.getByRole("button", { name: "Edit" });
-    expect(edit).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Dashboard" })).not.toBeInTheDocument();
     expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open navigation" })).not.toBeInTheDocument();
 
-    await user.click(edit);
-    expect(screen.getByRole("button", { name: "Done editing" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-
     await user.click(screen.getByRole("button", { name: "Schedule" }));
     expect(screen.getByText("Schedule view content")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("marks Schedule active on schedule routes", () => {
@@ -90,20 +83,9 @@ describe("SidebarLayout", () => {
     expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
   });
 
-  it("long-press on Edit forces edit mode on", () => {
-    jest.useFakeTimers();
+  it("does not offer a dashboard edit mode toggle", () => {
     renderAppShell("/dashboard/daily");
-    const edit = screen.getByRole("button", { name: "Edit" });
-
-    fireEvent.touchStart(edit);
-    act(() => {
-      jest.advanceTimersByTime(450);
-    });
-    expect(screen.getByRole("button", { name: "Done editing" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
-    fireEvent.touchEnd(edit);
-    jest.useRealTimers();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Done editing" })).not.toBeInTheDocument();
   });
 });
