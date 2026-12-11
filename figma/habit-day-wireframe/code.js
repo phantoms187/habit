@@ -1,4 +1,4 @@
-/* Full-fidelity Habit wireframe — matches main @ 658aea7 theme + chrome. */
+/* Full-fidelity Habit wireframe — matches main @ a1c78cb theme + chrome. */
 const forest = { r: 0x1b / 255, g: 0x43 / 255, b: 0x32 / 255 };
 const forestDeep = { r: 0x08 / 255, g: 0x1c / 255, b: 0x15 / 255 };
 const moss = { r: 0x2d / 255, g: 0x6a / 255, b: 0x4f / 255 };
@@ -366,20 +366,84 @@ function buildShell(screen, opts) {
 
 function dashCard(parent, name, x, y, w, h, title, subtitle, editing, addLabel, sample) {
   const node = card(parent, name, x, y, w, h);
-  cardTitle(node, title, subtitle, 24, 22);
+  // Narrow top-right cluster cards: slightly smaller title so labels fit.
+  const titleSize = w < 280 ? 22 : 28;
+  const titleLH = w < 280 ? 26 : 34;
+  const t = placeText(node, title, 18, 18, titleSize, displayBold, forest, {
+    letterSpacing: { unit: "PERCENT", value: -2 },
+    lineHeight: { unit: "PIXELS", value: titleLH }
+  });
+  if (subtitle) {
+    placeText(node, subtitle, 18, 18 + t.height + 4, 13, body, muted, {
+      lineHeight: { unit: "PIXELS", value: 18 }
+    });
+  }
   if (editing) {
-    placeText(node, addLabel || "Add", Math.max(24, w - 130), 18, 13, bodyBold, forest);
-    const plus = frame(node, "Add plus", Math.max(40, w - 40), 16, 19, 19);
+    const plus = frame(node, "Add plus", Math.max(24, w - 34), 14, 19, 19);
     plus.fills = [];
-    const p = placeText(plus, "+", 0, 0, 18, bodyBold, forest);
+    const p = placeText(plus, "+", 0, 0, 16, bodyBold, forest);
     p.x = (19 - p.width) / 2;
     p.y = (19 - p.height) / 2 - 2;
+    if (w >= 240 && addLabel) {
+      const label = placeText(node, addLabel, 0, 16, 12, bodyBold, forest);
+      label.x = Math.max(18, plus.x - label.width - 6);
+    }
   } else if (sample) {
-    placeText(node, sample, 24, subtitle ? 78 : 64, 15, body, ink, {
-      lineHeight: { unit: "PIXELS", value: 22 }
+    placeText(node, sample, 18, subtitle ? 70 : 58, 14, body, ink, {
+      lineHeight: { unit: "PIXELS", value: 20 }
     });
   }
   return node;
+}
+
+/** Cream row matching Days until / Times this month entry chips. */
+function entryRow(parent, name, x, y, w, h) {
+  const row = frame(parent, name, x, y, w, h);
+  row.cornerRadius = 10;
+  row.fills = solid(cream);
+  stroke(row, parchment);
+  return row;
+}
+
+/** Times this month ↓ N ↑ counter pill. */
+function countPill(parent, count, x, y) {
+  const pill = frame(parent, "Count pill", x, y, 72, 28);
+  pill.cornerRadius = 8;
+  pill.fills = solid(cream);
+  stroke(pill, parchment);
+  const down = placeText(pill, "\u2193", 4, 4, 13, bodyBold, forest);
+  down.x = 6;
+  down.y = (28 - down.height) / 2;
+  const n = placeText(pill, String(count), 0, 0, 14, bodyBold, forest);
+  n.x = (72 - n.width) / 2;
+  n.y = (28 - n.height) / 2;
+  const up = placeText(pill, "\u2191", 0, 0, 13, bodyBold, forest);
+  up.x = 72 - up.width - 6;
+  up.y = (28 - up.height) / 2;
+  return pill;
+}
+
+function daysUntilLines(parent, lines, x, y, w) {
+  let cy = y;
+  lines.forEach((line, i) => {
+    const row = entryRow(parent, "Days until/" + i, x, cy, w, 40);
+    placeText(row, line, 12, 10, 14, body, forest, {
+      lineHeight: { unit: "PIXELS", value: 20 }
+    });
+    cy += 48;
+  });
+}
+
+function timesMonthRows(parent, rows, x, y, w) {
+  let cy = y;
+  rows.forEach((rowData, i) => {
+    const row = entryRow(parent, "Times/" + rowData.title, x, cy, w, 44);
+    placeText(row, rowData.title, 12, 12, 14, body, forest, {
+      lineHeight: { unit: "PIXELS", value: 20 }
+    });
+    countPill(row, rowData.count, Math.max(12, w - 84), 8);
+    cy += 52;
+  });
 }
 
 function buildDashboard(screen, editing) {
@@ -391,8 +455,14 @@ function buildDashboard(screen, editing) {
   });
   const gap = 24;
   const colW = (paneW - gap) / 2;
-  const row1H = 168;
-  const row2H = 168;
+  // Top-right cluster: Exercise | Days until | Times this month (equal slots @ ≥900px).
+  const clusterGap = 16;
+  const clusterX = paneX + colW + gap;
+  const slotW = (colW - clusterGap * 2) / 3;
+  const row1H = 220;
+  const prioritiesH = 168;
+  const recordingsH = 120;
+  const tasksH = prioritiesH + gap + recordingsH;
   const notesH = 140;
 
   dashCard(
@@ -406,14 +476,15 @@ function buildDashboard(screen, editing) {
     null,
     editing,
     "Add Excitement",
-    editing ? null : null
+    null
   );
+
   dashCard(
     screen,
     "Exercise",
-    paneX + colW + gap,
+    clusterX,
     paneY,
-    colW,
+    slotW,
     row1H,
     "Exercise",
     "ripped yet?",
@@ -421,13 +492,64 @@ function buildDashboard(screen, editing) {
     "Add Exercise",
     null
   );
+
+  const daysCard = dashCard(
+    screen,
+    "Days until",
+    clusterX + slotW + clusterGap,
+    paneY,
+    slotW,
+    row1H,
+    "Days until",
+    null,
+    editing,
+    "Add countdown",
+    null
+  );
+  if (!editing) {
+    daysUntilLines(
+      daysCard,
+      ["Vacation — 14 days until", "Taxes — 42 days until"],
+      16,
+      72,
+      Math.max(40, slotW - 32)
+    );
+  }
+
+  const timesCard = dashCard(
+    screen,
+    "Times this month",
+    clusterX + (slotW + clusterGap) * 2,
+    paneY,
+    slotW,
+    row1H,
+    "Times this month",
+    null,
+    editing,
+    "Add tracker",
+    null
+  );
+  if (!editing) {
+    timesMonthRows(
+      timesCard,
+      [
+        { title: "Gym", count: 3 },
+        { title: "Floss", count: 12 }
+      ],
+      16,
+      72,
+      Math.max(40, slotW - 32)
+    );
+  }
+
+  const row2Y = paneY + row1H + gap;
   dashCard(
     screen,
     "Priorities",
     paneX,
-    paneY + row1H + gap,
+    row2Y,
     colW,
-    row2H,
+    prioritiesH,
     "Priorities",
     "What are we getting done today?",
     editing,
@@ -436,11 +558,24 @@ function buildDashboard(screen, editing) {
   );
   dashCard(
     screen,
+    "Recordings",
+    paneX,
+    row2Y + prioritiesH + gap,
+    colW,
+    recordingsH,
+    "Recordings",
+    null,
+    editing,
+    "Add Recording",
+    editing ? null : null
+  );
+  dashCard(
+    screen,
     "Tasks",
     paneX + colW + gap,
-    paneY + row1H + gap,
+    row2Y,
     colW,
-    row2H,
+    tasksH,
     "Tasks",
     "Keep the list short enough to finish",
     editing,
@@ -451,7 +586,7 @@ function buildDashboard(screen, editing) {
     screen,
     "Notes",
     paneX,
-    paneY + row1H + gap + row2H + gap,
+    row2Y + tasksH + gap,
     paneW,
     notesH,
     "Notes",
@@ -646,7 +781,7 @@ async function main() {
     { family: "Segoe UI", style: "Italic" }
   ]);
 
-  figma.currentPage.name = "Main chrome - Dec 2026 sync";
+  figma.currentPage.name = "Main chrome - Dec 2026 times-month sync";
   figma.currentPage.children
     .filter(
       (node) =>
@@ -657,9 +792,11 @@ async function main() {
     )
     .forEach((node) => node.remove());
 
+  // Dashboard frames are wider so the Exercise | Days until | Times this month
+  // top-right cluster stays readable (matches ≥900px 3-up slots on main).
   const specs = [
-    ["Habit / Dashboard / Daily display", 1440, 900, (s) => buildDashboard(s, false)],
-    ["Habit / Dashboard / Daily edit", 1440, 900, (s) => buildDashboard(s, true)],
+    ["Habit / Dashboard / Daily display", 1680, 980, (s) => buildDashboard(s, false)],
+    ["Habit / Dashboard / Daily edit", 1680, 980, (s) => buildDashboard(s, true)],
     ["Habit / Schedule / Daily gaps", 1440, 900, buildScheduleDaily],
     ["Habit / Schedule / Weekly header", 1440, 700, buildScheduleWeekly],
     ["Calendar pickers (main)", 1100, 560, buildPickers]
