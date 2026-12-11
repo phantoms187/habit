@@ -10,6 +10,9 @@ Rails.application.routes.draw do
       resources :schedule_items, only: %i[create update destroy]
       resources :notes, only: %i[create update destroy]
       resources :focus_items, only: %i[create destroy]
+      resources :days_until_entries, only: %i[index show create update destroy]
+      resources :dogs, only: %i[index show create update destroy]
+      resources :times_this_month_entries, only: %i[index show create update destroy]
 
       # Google Calendar sync — callback uses OauthClient; other actions still 501.
       # Auto-connect on Google Clerk sign-in only; no Connect route/button.

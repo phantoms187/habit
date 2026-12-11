@@ -114,3 +114,60 @@ export const createFocusItem = (date, focus_item) =>
   request("/focus_items", { method: "POST", body: JSON.stringify({ date, focus_item }) });
 
 export const deleteFocusItem = (id) => request(`/focus_items/${id}`, { method: "DELETE" });
+
+export const fetchDaysUntilEntries = () => request("/days_until_entries");
+
+export const fetchDaysUntilEntry = (id) => request(`/days_until_entries/${id}`);
+
+export const createDaysUntilEntry = (days_until_entry) =>
+  request("/days_until_entries", {
+    method: "POST",
+    body: JSON.stringify({ days_until_entry })
+  });
+
+export const updateDaysUntilEntry = (id, days_until_entry) =>
+  request(`/days_until_entries/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ days_until_entry })
+  });
+
+export const deleteDaysUntilEntry = (id) =>
+  request(`/days_until_entries/${id}`, { method: "DELETE" });
+
+export const fetchDogs = () => request("/dogs");
+
+export const fetchDog = (id) => request(`/dogs/${id}`);
+
+export const createDog = (dog) =>
+  request("/dogs", { method: "POST", body: JSON.stringify({ dog }) });
+
+export const updateDog = (id, dog) =>
+  request(`/dogs/${id}`, { method: "PATCH", body: JSON.stringify({ dog }) });
+
+export const deleteDog = (id) => request(`/dogs/${id}`, { method: "DELETE" });
+
+export const fetchTimesThisMonthEntries = (month) =>
+  request(`/times_this_month_entries${month ? `?month=${encodeURIComponent(month)}` : ""}`);
+
+export const fetchTimesThisMonthEntry = (id, month) =>
+  request(
+    `/times_this_month_entries/${id}${month ? `?month=${encodeURIComponent(month)}` : ""}`
+  );
+
+export const createTimesThisMonthEntry = (times_this_month_entry, month) =>
+  request(`/times_this_month_entries${month ? `?month=${encodeURIComponent(month)}` : ""}`, {
+    method: "POST",
+    body: JSON.stringify({ times_this_month_entry })
+  });
+
+export const updateTimesThisMonthEntry = (id, times_this_month_entry, month) =>
+  request(
+    `/times_this_month_entries/${id}${month ? `?month=${encodeURIComponent(month)}` : ""}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ times_this_month_entry })
+    }
+  );
+
+export const deleteTimesThisMonthEntry = (id) =>
+  request(`/times_this_month_entries/${id}`, { method: "DELETE" });

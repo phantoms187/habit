@@ -37,7 +37,7 @@ describe("TimesThisMonthCard", () => {
 
     renderWithTheme(<TimesThisMonthCard fromDate="2026-12-09" storage={storage} />);
 
-    await user.click(screen.getByRole("button", { name: /Increase Gym \(1 this month\)/ }));
+    await user.click(await screen.findByRole("button", { name: /Increase Gym \(1 this month\)/ }));
     await waitFor(() => {
       expect(storage.save).toHaveBeenCalled();
     });

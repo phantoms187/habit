@@ -7,7 +7,7 @@ import { Input } from "../TextInput/TextInput.styles";
 import { isLocalIsoDate, localIsoDate } from "../../utils/localDate";
 import { DownArrow, UpArrow } from "./countArrows";
 import { decrementCount, incrementCount } from "./timesThisMonthMath";
-import { loadTimesThisMonthEntries, saveTimesThisMonthEntries } from "./timesThisMonthStorage";
+import { timesThisMonthApiStorage } from "./timesThisMonthStorage";
 import {
   AddAction,
   AddLabel,
@@ -27,10 +27,7 @@ import {
 } from "./TimesThisMonthCard.styles";
 
 const DEFAULT_EMPTY = "No monthly trackers yet.";
-const DEFAULT_STORAGE = {
-  load: loadTimesThisMonthEntries,
-  save: saveTimesThisMonthEntries
-};
+const DEFAULT_STORAGE = timesThisMonthApiStorage;
 
 const nextId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -49,8 +46,24 @@ const TimesThisMonthCard = ({
 
   const today = fromDate && isLocalIsoDate(fromDate) ? fromDate : localIsoDate();
 
+  const applyLoaded = (next) => setEntries(Array.isArray(next) ? next : []);
+
+  const reload = async () => {
+    applyLoaded(await storage.load(today));
+  };
+
   useEffect(() => {
-    setEntries(storage.load(today));
+    let cancelled = false;
+    Promise.resolve(storage.load(today))
+      .then((next) => {
+        if (!cancelled) applyLoaded(next);
+      })
+      .catch(() => {
+        if (!cancelled) setEntries([]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [storage, today]);
 
   useEffect(() => {
@@ -68,9 +81,16 @@ const TimesThisMonthCard = ({
   const persist = (updater) => {
     setEntries((current) => {
       const next = typeof updater === "function" ? updater(current) : updater;
-      return storage.save(next, today);
+      const saved = storage.save(next, today);
+      if (saved && typeof saved.then === "function") {
+        saved.then((resolved) => applyLoaded(resolved)).catch(() => {});
+        return current;
+      }
+      return saved;
     });
   };
+
+  const usesApi = typeof storage.create === "function";
 
   const closeForm = () => {
     setFormOpen(false);
@@ -95,37 +115,60 @@ const TimesThisMonthCard = ({
     else openAdd();
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const nextTitle = title.trim();
     if (!nextTitle) return;
 
-    if (editingId) {
-      persist((current) =>
-        current.map((entry) =>
-          entry.id === editingId ? { ...entry, title: nextTitle } : entry
-        )
-      );
-    } else {
-      persist((current) => [...current, { id: nextId(), title: nextTitle, count: 0 }]);
+    try {
+      if (usesApi) {
+        if (editingId) await storage.update(editingId, { title: nextTitle }, today);
+        else await storage.create({ title: nextTitle, count: 0 }, today);
+        await reload();
+      } else if (editingId) {
+        persist((current) =>
+          current.map((entry) =>
+            entry.id === editingId ? { ...entry, title: nextTitle } : entry
+          )
+        );
+      } else {
+        persist((current) => [...current, { id: nextId(), title: nextTitle, count: 0 }]);
+      }
+      closeForm();
+    } catch {
+      // Keep the form open when the API write fails.
     }
-    closeForm();
   };
 
-  const removeEntry = (entry) => {
-    persist((current) => current.filter((item) => item.id !== entry.id));
-    if (editingId === entry.id) closeForm();
+  const removeEntry = async (entry) => {
+    try {
+      if (usesApi) {
+        await storage.remove(entry.id);
+        await reload();
+      } else {
+        persist((current) => current.filter((item) => item.id !== entry.id));
+      }
+      if (editingId === entry.id) closeForm();
+    } catch {
+      // Leave the row in place when the API delete fails.
+    }
   };
 
-  const bumpCount = (entry, direction) => {
-    persist((current) =>
-      current.map((item) => {
-        if (item.id !== entry.id) return item;
-        const count =
-          direction === "down" ? decrementCount(item.count) : incrementCount(item.count);
-        return { ...item, count };
-      })
-    );
+  const bumpCount = async (entry, direction) => {
+    const count =
+      direction === "down" ? decrementCount(entry.count) : incrementCount(entry.count);
+    try {
+      if (usesApi) {
+        await storage.update(entry.id, { count }, today);
+        await reload();
+      } else {
+        persist((current) =>
+          current.map((item) => (item.id === entry.id ? { ...item, count } : item))
+        );
+      }
+    } catch {
+      // Keep the previous count when the API write fails.
+    }
   };
 
   return (
@@ -248,7 +291,10 @@ TimesThisMonthCard.propTypes = {
   empty: PropTypes.string,
   storage: PropTypes.shape({
     load: PropTypes.func.isRequired,
-    save: PropTypes.func.isRequired
+    save: PropTypes.func,
+    create: PropTypes.func,
+    update: PropTypes.func,
+    remove: PropTypes.func
   })
 };
 
