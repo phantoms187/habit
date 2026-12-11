@@ -6,6 +6,7 @@ A daily habit tracker with a React frontend, a Rails API, and PostgreSQL. Each d
 
 - `backend/` — Rails 8 API
 - `frontend/` — React + Vite, styled-components, Jest, and Storybook
+- `android/` — native Kotlin client for BOOX Note Air 6 C, calling the Rails API
 - `scripts/` — helpers for WSL Postgres, Rails, and the frontend
 
 Every frontend component lives in its own folder with:
@@ -81,3 +82,12 @@ npm run storybook
 ```
 
 Storybook runs at `http://localhost:6006`.
+
+## Android
+
+The native client lives in `android/`. Copy `android/local.properties.example` to `android/local.properties` and set the Clerk publishable key plus the Rails API base. See [`android/README.md`](android/README.md).
+
+```bash
+cd android
+./gradlew :app:assembleDebug :app:testDebugUnitTest
+```
