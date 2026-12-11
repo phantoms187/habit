@@ -9,5 +9,5 @@ export const calendarDaysUntil = (fromIso, toIso) => {
   return Math.round((to.getTime() - from.getTime()) / MS_PER_DAY);
 };
 
-/** Display line Tripp specified: "Title — N days until" (N may be negative). */
+/** Display line trip. specified: "Title — N days until" (N may be negative). */
 export const formatDaysUntilLine = (title, days) => `${title} — ${days} days until`;

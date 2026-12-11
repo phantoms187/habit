@@ -8,7 +8,7 @@ export const Board = styled.div`
 `;
 
 /**
- * Figma Daily display (Tripp): three stacked columns —
+ * Figma Daily display (trip.): three stacked columns —
  * Excited / Tasks / Notes | Priorities / Exercise / Recordings | Days until / Dogs / Times this month
  */
 export const DailyBoardGrid = styled.div`
