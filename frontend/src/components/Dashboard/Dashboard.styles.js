@@ -1,10 +1,40 @@
 import styled, { keyframes } from "styled-components";
 
-/** Two card rows, then notes full width (≥24px gaps). */
+/** Shared vertical stack used by Daily + Weekly schedule boards. */
 export const Board = styled.div`
   display: grid;
   grid-template-columns: 1fr;
   gap: 24px;
+`;
+
+/**
+ * Figma Daily display (Tripp): three stacked columns —
+ * Excited / Tasks / Notes | Priorities / Exercise / Recordings | Days until / Dogs / Times this month
+ */
+export const DailyBoardGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 0.95fr);
+  }
+`;
+
+export const BoardColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 100%;
+
+  > * {
+    min-width: 0;
+    max-width: 100%;
+  }
 `;
 
 /** Two equal columns when space allows; stacks on narrow screens. */
@@ -38,20 +68,8 @@ export const CardRow = styled.div`
 `;
 
 export const PrioritiesSlot = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
   min-width: 0;
   max-width: 100%;
-
-  /* Beat CardRow > * > * stretch/clip so Recordings sits under Priorities naturally. */
-  && > * {
-    flex: 0 0 auto;
-    overflow: visible;
-    height: auto;
-    max-width: 100%;
-    min-width: 0;
-  }
 `;
 
 export const RecordingsSlot = styled.div`
@@ -59,49 +77,35 @@ export const RecordingsSlot = styled.div`
   max-width: 100%;
 `;
 
-export const TodosSlot = styled.div``;
+export const TodosSlot = styled.div`
+  min-width: 0;
+  max-width: 100%;
+`;
 
-/** Top-right cluster: Exercise + Days until + Times this month as equal slots. */
 export const ExerciseSlot = styled.div`
   min-width: 0;
   max-width: 100%;
 `;
 
-export const TopRightSplit = styled.div`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+export const DaysUntilSlot = styled.div`
   min-width: 0;
   max-width: 100%;
-  align-items: stretch;
-  flex: 1 1 auto;
-  height: 100%;
-
-  @media (min-width: 900px) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  > * {
-    min-width: 0;
-    max-width: 100%;
-    display: flex;
-    flex-direction: column;
-  }
-
-  > * > * {
-    flex: 1 1 auto;
-    min-height: 0;
-    min-width: 0;
-    max-width: 100%;
-    height: auto;
-  }
 `;
 
-export const DaysUntilSlot = styled.div``;
+export const DogsSlot = styled.div`
+  min-width: 0;
+  max-width: 100%;
+`;
 
-export const TimesThisMonthSlot = styled.div``;
+export const TimesThisMonthSlot = styled.div`
+  min-width: 0;
+  max-width: 100%;
+`;
 
-export const ExcitementSlot = styled.div``;
+export const ExcitementSlot = styled.div`
+  min-width: 0;
+  max-width: 100%;
+`;
 
 export const NotesSlot = styled.div`
   min-width: 0;
