@@ -5,6 +5,20 @@ backend/vendor/bundle/
 
 # Build
 frontend/dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/*.iml
+android/.idea/
+android/captures/
+android/.cxx/
+android/*.apk
+android/*.aab
+android/*.keystore
+android/*.jks
+android/keystore.properties
+android/signing.properties
 frontend/storybook-static/
 backend/tmp/
 backend/log/
