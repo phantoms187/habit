@@ -87,7 +87,14 @@ Storybook runs at `http://localhost:6006`.
 
 The native client lives in `android/`. Copy `android/local.properties.example` to `android/local.properties` and set the Clerk publishable key plus the Rails API base. See [`android/README.md`](android/README.md).
 
+Local Android builds run in WSL with the WSL OpenJDK 17:
+
 ```bash
-cd android
-./gradlew :app:assembleDebug :app:testDebugUnitTest
+bash scripts/android-wsl.sh
+```
+
+From Windows:
+
+```powershell
+powershell -File scripts/android-wsl.ps1
 ```
