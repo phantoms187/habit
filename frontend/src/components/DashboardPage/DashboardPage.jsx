@@ -85,7 +85,7 @@ const DashboardPage = () => {
         <SchedulePane>
           <Title>Dashboard</Title>
           <ScaffoldNote>
-            {VIEW_LABELS[activeView]} main page — scaffold for Tripp to build out.
+            {VIEW_LABELS[activeView]} main page — scaffold for trip. to build out.
           </ScaffoldNote>
         </SchedulePane>
       )}

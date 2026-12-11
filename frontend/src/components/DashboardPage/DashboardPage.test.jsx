@@ -50,11 +50,13 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Recordings")).toBeInTheDocument();
     expect(screen.getByText("Exercise")).toBeInTheDocument();
     expect(await screen.findByText("Days until")).toBeInTheDocument();
+    expect(screen.getByText("Dogs")).toBeInTheDocument();
+    expect(screen.getByText("Times this month")).toBeInTheDocument();
     expect(screen.getByText("Sunshine")).toBeInTheDocument();
     expect(screen.getByText("Ship it")).toBeInTheDocument();
     expect(screen.getByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
-    expect(screen.queryByText(/scaffold for Tripp/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/scaffold for trip\./i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(screen.queryByText("Add Excitement")).not.toBeInTheDocument();
@@ -77,6 +79,9 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Add Priority")).toBeInTheDocument();
     expect(screen.getByText("Add Task")).toBeInTheDocument();
     expect(screen.getByText("Add Note")).toBeInTheDocument();
+    expect(screen.getByText("Add activity")).toBeInTheDocument();
+    expect(screen.getByText("Add countdown")).toBeInTheDocument();
+    expect(screen.getByText("Add tracker")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Upload audio" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start recording" })).toBeInTheDocument();
 
@@ -128,7 +133,7 @@ describe("DashboardPage", () => {
     await user.click(screen.getByRole("tab", { name: "Weekly" }));
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
     expect(
-      screen.getByText("Weekly main page — scaffold for Tripp to build out.")
+      screen.getByText("Weekly main page — scaffold for trip. to build out.")
     ).toBeInTheDocument();
     expect(screen.queryByText("I'm Excited about:")).not.toBeInTheDocument();
   });

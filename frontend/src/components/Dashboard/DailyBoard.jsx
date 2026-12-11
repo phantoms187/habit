@@ -1,6 +1,7 @@
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DaysUntilCard from "../DaysUntilCard";
+import DogsCard from "../DogsCard";
 import EntryList from "../EntryList/EntryList";
 import NoteList from "../NoteList";
 import RecordingsList from "../RecordingsList";
@@ -20,9 +21,10 @@ import {
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { localIsoDate } from "../../utils/localDate";
 import {
-  Board,
-  CardRow,
+  BoardColumn,
+  DailyBoardGrid,
   DaysUntilSlot,
+  DogsSlot,
   ExcitementSlot,
   ExerciseSlot,
   LoadingOverlay,
@@ -32,8 +34,7 @@ import {
   RecordingsSlot,
   Status,
   TimesThisMonthSlot,
-  TodosSlot,
-  TopRightSplit
+  TodosSlot
 } from "./Dashboard.styles";
 
 const emptyDay = {
@@ -148,8 +149,8 @@ const DailyBoard = ({ date }) => {
         </LoadingOverlay>
       ) : null}
       {error ? <Status $error>{error}</Status> : null}
-      <Board>
-        <CardRow>
+      <DailyBoardGrid>
+        <BoardColumn>
           <ExcitementSlot>
             <EntryList
               key={`excitement-${date}`}
@@ -165,42 +166,30 @@ const DailyBoard = ({ date }) => {
               showAdd={editing}
             />
           </ExcitementSlot>
-          <ExerciseSlot>
-            <TopRightSplit>
-              <div>
-                <EntryList
-                  key={`exercise-${date}`}
-                  id="exercise"
-                  title="Exercise"
-                  subtitle="ripped yet?"
-                  empty={blankEdit ? "" : "No exercise chosen yet."}
-                  fieldLabel="Exercise for the day"
-                  addLabel="Add Exercise"
-                  placeholder="What's happening"
-                  items={exercises}
-                  onAdd={addFocus("exercise")}
-                  onDelete={removeFocus}
-                  showAdd={editing}
-                />
-              </div>
-              <DaysUntilSlot>
-                <DaysUntilCard
-                  fromDate={localIsoDate()}
-                  showAdd={editing}
-                  empty={blankEdit ? "" : undefined}
-                />
-              </DaysUntilSlot>
-              <TimesThisMonthSlot>
-                <TimesThisMonthCard
-                  fromDate={localIsoDate()}
-                  showAdd={editing}
-                  empty={blankEdit ? "" : undefined}
-                />
-              </TimesThisMonthSlot>
-            </TopRightSplit>
-          </ExerciseSlot>
-        </CardRow>
-        <CardRow>
+          <TodosSlot>
+            <TodoList
+              key={`todos-${date}`}
+              todos={todos}
+              onAdd={(title) => run(() => createTodo(date, { title }))}
+              onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
+              onDelete={(todo) => run(() => deleteTodo(todo.id))}
+              showAdd={editing}
+              empty={blankEdit ? "" : undefined}
+            />
+          </TodosSlot>
+          <NotesSlot>
+            <NoteList
+              key={`notes-${date}`}
+              notes={notes}
+              onAdd={(note) => run(() => createNote(date, note))}
+              onDelete={(note) => run(() => deleteNote(note.id))}
+              showAdd={editing}
+              empty={blankEdit ? "" : undefined}
+            />
+          </NotesSlot>
+        </BoardColumn>
+
+        <BoardColumn>
           <PrioritiesSlot>
             <EntryList
               key={`priority-${date}`}
@@ -216,38 +205,53 @@ const DailyBoard = ({ date }) => {
               onDelete={removeFocus}
               showAdd={editing}
             />
-            <RecordingsSlot>
-              <RecordingsList
-                key={`recordings-${date}`}
-                date={date}
-                showAdd={editing}
-                empty={blankEdit ? "" : undefined}
-              />
-            </RecordingsSlot>
           </PrioritiesSlot>
-          <TodosSlot>
-            <TodoList
-              key={`todos-${date}`}
-              todos={todos}
-              onAdd={(title) => run(() => createTodo(date, { title }))}
-              onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
-              onDelete={(todo) => run(() => deleteTodo(todo.id))}
+          <ExerciseSlot>
+            <EntryList
+              key={`exercise-${date}`}
+              id="exercise"
+              title="Exercise"
+              subtitle="ripped yet?"
+              empty={blankEdit ? "" : "No exercise chosen yet."}
+              fieldLabel="Exercise for the day"
+              addLabel="Add Exercise"
+              placeholder="What's happening"
+              items={exercises}
+              onAdd={addFocus("exercise")}
+              onDelete={removeFocus}
+              showAdd={editing}
+            />
+          </ExerciseSlot>
+          <RecordingsSlot>
+            <RecordingsList
+              key={`recordings-${date}`}
+              date={date}
               showAdd={editing}
               empty={blankEdit ? "" : undefined}
             />
-          </TodosSlot>
-        </CardRow>
-        <NotesSlot>
-          <NoteList
-            key={`notes-${date}`}
-            notes={notes}
-            onAdd={(note) => run(() => createNote(date, note))}
-            onDelete={(note) => run(() => deleteNote(note.id))}
-            showAdd={editing}
-            empty={blankEdit ? "" : undefined}
-          />
-        </NotesSlot>
-      </Board>
+          </RecordingsSlot>
+        </BoardColumn>
+
+        <BoardColumn>
+          <DaysUntilSlot>
+            <DaysUntilCard
+              fromDate={localIsoDate()}
+              showAdd={editing}
+              empty={blankEdit ? "" : undefined}
+            />
+          </DaysUntilSlot>
+          <DogsSlot>
+            <DogsCard showAdd={editing} empty={blankEdit ? "" : undefined} />
+          </DogsSlot>
+          <TimesThisMonthSlot>
+            <TimesThisMonthCard
+              fromDate={localIsoDate()}
+              showAdd={editing}
+              empty={blankEdit ? "" : undefined}
+            />
+          </TimesThisMonthSlot>
+        </BoardColumn>
+      </DailyBoardGrid>
     </>
   );
 };
