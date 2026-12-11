@@ -1,0 +1,13 @@
+# Copy to local.properties (gitignored). Never put a Clerk secret key here.
+# sdk.dir is written by Android Studio; set it if Gradle cannot find the SDK.
+# sdk.dir=/path/to/Android/Sdk
+
+# Clerk publishable key only (pk_test_… or pk_live_…). The secret key stays on the server.
+CLERK_PUBLISHABLE_KEY=pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# Rails API base, including /api/v1. Emulator loopback to the host machine is 10.0.2.2.
+HABIT_API_BASE_URL=http://10.0.2.2:3000/api/v1
+
+# Optional. Leave false until handwriting on notes is in scope.
+# When true, pen hooks may start onyxsdk-pen raw drawing. Finger and stylus taps still work without it.
+HABIT_ONYX_PEN_ENABLED=false

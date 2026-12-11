@@ -56,7 +56,7 @@ describe("DashboardPage", () => {
     expect(screen.getByText("Ship it")).toBeInTheDocument();
     expect(screen.getByText("Make tea")).toBeInTheDocument();
     expect(screen.getByText("Go slowly.")).toBeInTheDocument();
-    expect(screen.queryByText(/scaffold for Tripp/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/scaffold for trip\./i)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(screen.getByText("Add Excitement")).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe("DashboardPage", () => {
     await user.click(screen.getByRole("tab", { name: "Weekly" }));
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
     expect(
-      screen.getByText("Weekly main page — scaffold for Tripp to build out.")
+      screen.getByText("Weekly main page — scaffold for trip. to build out.")
     ).toBeInTheDocument();
     expect(screen.queryByText("I'm Excited about:")).not.toBeInTheDocument();
   });
