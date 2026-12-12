@@ -37,6 +37,13 @@ val habitApiBaseUrl = configValue(
 )
 val onyxPenEnabled = configValue("HABIT_ONYX_PEN_ENABLED", "false").equals("true", ignoreCase = true)
 
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties()
+val hasReleaseKeystore = keystorePropertiesFile.exists()
+if (hasReleaseKeystore) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.habit.tracker"
     compileSdk = 36
@@ -56,6 +63,18 @@ android {
         buildConfigField("int", "KALEIDO_COLOR_COUNT", "4096")
     }
 
+    signingConfigs {
+        create("release") {
+            val storePath = keystoreProperties.getProperty("storeFile")?.trim().orEmpty()
+            if (storePath.isNotEmpty()) {
+                storeFile = file(storePath)
+            }
+            storePassword = keystoreProperties.getProperty("storePassword")
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -63,6 +82,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

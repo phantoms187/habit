@@ -6,10 +6,12 @@ Target device: BOOX Note Air 6 C (Android 16, Kaleido 3 e-paper, about 4,096 col
 
 ## Requirements
 
-- JDK 17 or newer
+- Ubuntu on WSL, with OpenJDK 17 at `/usr/lib/jvm/java-17-openjdk-amd64`
 - Android SDK with platform 36 and build tools 36.0.0
 - `minSdk` 24, required by the Clerk Android SDK
 - `compileSdk` and `targetSdk` 36
+
+Local Android builds run in WSL and use that WSL JDK 17. From Windows, `scripts/android-wsl.ps1` starts the same WSL build. GitHub Actions still builds on Ubuntu with JDK 17.
 
 ## Configuration
 
@@ -23,12 +25,23 @@ The same names can be supplied as environment variables or Gradle properties. CI
 
 Package name for Clerk registration: `com.habit.tracker`.
 
+Release signing reads the gitignored `android/keystore.properties` file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and uses it for the release build type. Debug signing stays automatic and uses the WSL debug keystore at `~/.android/debug.keystore` when the build runs as the WSL user. The release keystore used by that properties file is `~/habit-signing/habit-release.jks` in the WSL home, outside this repository. Do not commit `keystore.properties`, `*.jks`, or passwords.
+
 ## Build and unit tests
 
+From WSL:
+
 ```bash
-cd android
-./gradlew :app:assembleDebug :app:testDebugUnitTest
+bash scripts/android-wsl.sh
 ```
+
+From Windows, the same build starts in WSL:
+
+```powershell
+powershell -File scripts/android-wsl.ps1
+```
+
+The script sets `JAVA_HOME` to the WSL OpenJDK 17 and runs `./gradlew :app:assembleDebug :app:testDebugUnitTest` unless other Gradle tasks are passed through.
 
 Device testing on the tablet stays manual. Emulator or phone runs skip Onyx refresh when the device service is absent.
 

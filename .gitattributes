@@ -1,0 +1,3 @@
+android/gradlew text eol=lf
+scripts/android-wsl.sh text eol=lf
+scripts/*.sh text eol=lf
