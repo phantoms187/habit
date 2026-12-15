@@ -94,6 +94,20 @@ class HabitApi(
         return json.decodeFromString(Todo.serializer(), request("PATCH", "/todos/$id", body))
     }
 
+    /** Set or clear a task category; empty color clears custom hex so preset pastels apply. */
+    suspend fun updateTodoCategory(id: Long, category: String?): Todo {
+        val body = buildJsonObject {
+            put(
+                "todo",
+                buildJsonObject {
+                    put("category", category.orEmpty())
+                    put("category_color", "")
+                },
+            )
+        }
+        return json.decodeFromString(Todo.serializer(), request("PATCH", "/todos/$id", body))
+    }
+
     suspend fun deleteTodo(id: Long) {
         request("DELETE", "/todos/$id")
     }

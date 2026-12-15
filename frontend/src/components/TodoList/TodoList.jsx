@@ -36,7 +36,15 @@ const emptyCategoryForm = {
   customOpen: false
 };
 
-const TodoList = ({ todos, onAdd, onToggle, onDelete, showAdd = true, empty = DEFAULT_EMPTY }) => {
+const TodoList = ({
+  todos,
+  onAdd,
+  onToggle,
+  onDelete,
+  onUpdate,
+  showAdd = true,
+  empty = DEFAULT_EMPTY
+}) => {
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
   const [categoryForm, setCategoryForm] = useState(emptyCategoryForm);
@@ -147,7 +155,13 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete, showAdd = true, empty = DE
       {todos.length ? (
         <List>
           {todos.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} onToggle={onToggle} onDelete={onDelete} />
+            <TodoItem
+              key={todo.id}
+              todo={todo}
+              onToggle={onToggle}
+              onDelete={onDelete}
+              onUpdate={onUpdate}
+            />
           ))}
         </List>
       ) : null}
@@ -245,6 +259,7 @@ TodoList.propTypes = {
   onAdd: PropTypes.func.isRequired,
   onToggle: PropTypes.func.isRequired,
   onDelete: PropTypes.func.isRequired,
+  onUpdate: PropTypes.func,
   showAdd: PropTypes.bool,
   empty: PropTypes.string
 };

@@ -1,13 +1,30 @@
 import PropTypes from "prop-types";
-import { entryTint } from "../../utils/categories";
+import { useState } from "react";
+import { PRESET_CATEGORIES, entryTint } from "../../utils/categories";
 import Button from "../Button";
 import { useConfirmDelete } from "../ConfirmDialog";
-import { CategoryTag } from "../ScheduleList/ScheduleList.styles";
-import { Checkbox, Meta, Row, Title } from "./TodoItem.styles";
+import {
+  CategoryOption,
+  CategoryOptions,
+  CategoryTag
+} from "../ScheduleList/ScheduleList.styles";
+import { Checkbox, Meta, Picker, Row, Title } from "./TodoItem.styles";
 
-const TodoItem = ({ todo, onToggle, onDelete }) => {
+const TodoItem = ({ todo, onToggle, onDelete, onUpdate }) => {
   const { requestDelete, dialog } = useConfirmDelete();
+  const [picking, setPicking] = useState(false);
   const tint = entryTint(todo);
+  const canUpdate = typeof onUpdate === "function";
+
+  const applyCategory = (category) => {
+    if (!canUpdate) return;
+    const next = todo.category === category ? null : category;
+    onUpdate(todo, {
+      category: next,
+      category_color: null
+    });
+    setPicking(false);
+  };
 
   return (
     <>
@@ -26,12 +43,46 @@ const TodoItem = ({ todo, onToggle, onDelete }) => {
         >
           ×
         </Button>
-        {todo.category ? (
-          <Meta>
+        <Meta>
+          {todo.category ? (
             <CategoryTag $category={todo.category} $color={tint || undefined}>
               {todo.category}
             </CategoryTag>
-          </Meta>
+          ) : (
+            <span>No category</span>
+          )}
+          {canUpdate ? (
+            <Button
+              type="button"
+              variant="icon"
+              aria-label={`Change category for ${todo.title}`}
+              aria-expanded={picking}
+              onClick={() => setPicking((open) => !open)}
+            >
+              {picking ? "×" : "◎"}
+            </Button>
+          ) : null}
+        </Meta>
+        {picking && canUpdate ? (
+          <Picker>
+            <CategoryOptions role="group" aria-label={`Category for ${todo.title}`}>
+              {PRESET_CATEGORIES.map((category) => {
+                const active = todo.category === category;
+                return (
+                  <CategoryOption
+                    key={category}
+                    type="button"
+                    $category={category}
+                    $active={active}
+                    aria-pressed={active}
+                    onClick={() => applyCategory(category)}
+                  >
+                    {category}
+                  </CategoryOption>
+                );
+              })}
+            </CategoryOptions>
+          </Picker>
         ) : null}
       </Row>
       {dialog}
@@ -48,7 +99,8 @@ TodoItem.propTypes = {
     category_color: PropTypes.string
   }).isRequired,
   onToggle: PropTypes.func.isRequired,
-  onDelete: PropTypes.func.isRequired
+  onDelete: PropTypes.func.isRequired,
+  onUpdate: PropTypes.func
 };
 
 export default TodoItem;
