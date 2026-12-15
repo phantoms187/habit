@@ -117,7 +117,7 @@ const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" })
   );
 
   const viewYear = parseLocalIsoDate(viewMonth).getFullYear();
-  const monthName = parseLocalIsoDate(viewMonth).toLocaleDateString("en-US", { month: "long" });
+  const monthName = parseLocalIsoDate(viewMonth).toLocaleDateString("en-US", { month: "short" });
   const gridDates = daysOfMonthGrid(viewMonth);
   const weekLabel = `Week ${week}`;
   const rangeLabel = formatWeekRangeLabel(weekStart);
@@ -216,7 +216,7 @@ const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" })
                   key={gridDate}
                   type="button"
                   aria-label={`Select week of ${formatLocalIsoDate(cellWeekStart, {
-                    month: "long",
+                    month: "short",
                     day: "numeric",
                     year: "numeric"
                   })}`}

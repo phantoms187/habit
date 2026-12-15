@@ -53,4 +53,19 @@ describe("TodoList", () => {
 
     expect(screen.getByText("work")).toBeInTheDocument();
   });
+
+  it("places the add form above existing todos", () => {
+    renderWithTheme(
+      <TodoList
+        todos={[{ id: 1, title: "Existing", completed: false }]}
+        onAdd={jest.fn()}
+        onToggle={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    const form = screen.getByLabelText("New todo").closest("form");
+    const item = screen.getByText("Existing");
+    expect(form.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

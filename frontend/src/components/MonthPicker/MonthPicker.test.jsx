@@ -10,7 +10,7 @@ describe("MonthPicker", () => {
 
     renderWithTheme(<MonthPicker monthStart="2026-11-01" onChange={onChange} />);
 
-    expect(screen.getByText("November 2026")).toBeInTheDocument();
+    expect(screen.getByText("Nov 2026")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Previous" }));
     expect(onChange).toHaveBeenCalledWith("2026-10-01");
@@ -26,17 +26,17 @@ describe("MonthPicker", () => {
     renderWithTheme(<MonthPicker monthStart="2026-11-01" onChange={onChange} />);
 
     await user.click(
-      screen.getByRole("button", { name: "Choose month, currently November 2026" })
+      screen.getByRole("button", { name: "Choose month, currently Nov 2026" })
     );
 
     expect(screen.getByRole("dialog", { name: "Choose a month" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous year" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Friday,/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Fri,/i })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Next year" }));
     expect(screen.getByText("2027")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("option", { name: "March 2027" }));
+    await user.click(screen.getByRole("option", { name: "Mar 2027" }));
     expect(onChange).toHaveBeenCalledWith("2027-03-01");
     expect(screen.queryByRole("dialog", { name: "Choose a month" })).not.toBeInTheDocument();
   });

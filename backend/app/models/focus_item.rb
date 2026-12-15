@@ -25,6 +25,8 @@ class FocusItem < ApplicationRecord
   def set_position
     return if position.present? || day.nil? || kind.blank?
 
-    self.position = (day.focus_items.where(kind: kind).maximum(:position) || -1) + 1
+    # New focus items land at the top of their kind list.
+    day.focus_items.where(kind: kind).update_all("position = position + 1")
+    self.position = 0
   end
 end

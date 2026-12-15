@@ -143,14 +143,6 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete, showAdd = true, empty = DE
         ) : null
       }
     >
-      {todos.length === 0 && empty ? <Empty>{empty}</Empty> : null}
-      {todos.length ? (
-        <List>
-          {todos.map((todo) => (
-            <TodoItem key={todo.id} todo={todo} onToggle={onToggle} onDelete={onDelete} />
-          ))}
-        </List>
-      ) : null}
       <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
         <Control>
           <Input
@@ -228,6 +220,14 @@ const TodoList = ({ todos, onAdd, onToggle, onDelete, showAdd = true, empty = DE
           </CategoryField>
         ) : null}
       </FadeForm>
+      {todos.length === 0 && empty ? <Empty>{empty}</Empty> : null}
+      {todos.length ? (
+        <List>
+          {todos.map((todo) => (
+            <TodoItem key={todo.id} todo={todo} onToggle={onToggle} onDelete={onDelete} />
+          ))}
+        </List>
+      ) : null}
     </Card>
   );
 };
