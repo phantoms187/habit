@@ -111,8 +111,9 @@ private val SideRailWidth = 168.dp
 /** Matches web DayAgenda Stack opacity (ScheduleList Timeline). */
 private const val ScheduleChromeAlpha = 0.69f
 
-/** Abbreviated display dates — mirrors web DayPicker short weekday/month. */
-private val shortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.US)
+/** Daily date cluster — full weekday + abbreviated month/day (year sits under Today). */
+private val weekdayLong: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE", Locale.US)
+private val monthDay: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.US)
 private val monthLabel: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)
 private val weekDayTitle: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)
 private val agendaTitle: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)
@@ -323,7 +324,18 @@ private fun MobileHeader(
                 Text("Habit", color = HabitColors.white, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 27.sp, lineHeight = 30.sp)
                 Text("Let's get going!", color = HabitColors.sage, fontFamily = FontFamily.SansSerif, fontSize = 15.sp)
             }
-            HeaderPill("Today", onToday)
+            // Year under Today — mirrors web HeaderTodayStack (not in the date cluster).
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                HeaderPill("Today", onToday)
+                Text(
+                    headerYear(timeframe, date, weekStart, monthStart).toString(),
+                    color = HabitColors.sage,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
         // Prev + date + next as one centered cluster — matches web DayPicker Controls (no side columns).
         Row(
@@ -355,6 +367,14 @@ private fun MobileHeader(
     }
 }
 
+/** Year under Today — daily day / weekly Saturday / monthly month start. */
+private fun headerYear(timeframe: Timeframe, date: String, weekStart: String, monthStart: String): Int =
+    when (timeframe) {
+        Timeframe.Daily -> LocalDates.parse(date).year
+        Timeframe.Monthly -> LocalDates.parse(monthStart).year
+        else -> LocalDates.parse(weekStart).plusDays(6).year
+    }
+
 @Composable
 private fun PeriodLabel(
     timeframe: Timeframe,
@@ -364,18 +384,34 @@ private fun PeriodLabel(
     modifier: Modifier = Modifier,
 ) {
     when (timeframe) {
-        Timeframe.Daily -> Text(
-            LocalDates.parse(date).format(shortDate),
-            modifier = modifier,
-            color = HabitColors.white,
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            lineHeight = 28.sp,
-            textAlign = TextAlign.Center,
-            // Size to the label; wrap vertically rather than stretching sideways.
-            softWrap = true,
-        )
+        Timeframe.Daily -> {
+            val day = LocalDates.parse(date)
+            Column(
+                modifier,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    day.format(weekdayLong),
+                    color = HabitColors.white,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp,
+                    lineHeight = 26.sp,
+                    textAlign = TextAlign.Center,
+                    softWrap = true,
+                )
+                Text(
+                    day.format(monthDay),
+                    color = HabitColors.white,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center,
+                    softWrap = true,
+                )
+            }
+        }
         Timeframe.Monthly -> Text(
             LocalDates.parse(monthStart).format(monthLabel),
             modifier = modifier,

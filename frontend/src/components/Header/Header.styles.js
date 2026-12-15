@@ -101,6 +101,23 @@ export const HeaderActions = styled.div`
   gap: 0.75rem;
 `;
 
+/** Today button stacked above the period year (header corner, not the date cluster). */
+export const HeaderTodayStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+`;
+
+export const HeaderYear = styled.span`
+  font-family: ${({ theme }) => theme.fonts.display};
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: ${({ theme }) => theme.colors.sage};
+  letter-spacing: 0.02em;
+`;
+
 export const Mark = styled.span`
   width: 2.4rem;
   height: 2.4rem;
