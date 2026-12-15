@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
-import { localIsoDate } from "../../utils/localDate";
+import { formatLocalIsoDate, localIsoDate } from "../../utils/localDate";
 import SchedulePage from "./SchedulePage";
 import * as api from "../../api/client";
 
@@ -16,6 +16,9 @@ jest.mock("@clerk/react", () => ({
     getToken: async () => "test-token"
   })
 }));
+
+const dayCardTitle = (isoDate) =>
+  formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
 
 const payload = {
   id: 1,
@@ -51,12 +54,16 @@ describe("SchedulePage", () => {
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
+    expect(screen.getByText(dayCardTitle(localIsoDate()))).toBeInTheDocument();
+    expect(screen.getByText("7:11am - Wake Up")).toBeInTheDocument();
+    expect(screen.getByText("12:11am - Bed Time")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add Event" }).length).toBeGreaterThan(0);
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalledWith(localIsoDate());
     });
   });
 
-  it("loads the date from ?date= and shows Google-imported items", async () => {
+  it("loads the date from ?date= and shows Google-imported items on the weekly-style day card", async () => {
     api.fetchDay.mockImplementation(async (date) => ({
       ...payload,
       date,
@@ -75,6 +82,7 @@ describe("SchedulePage", () => {
     renderSchedule("/schedule/daily?date=2026-11-28");
 
     expect(await screen.findByText("Imported standup")).toBeInTheDocument();
+    expect(screen.getByText(dayCardTitle("2026-11-28"))).toBeInTheDocument();
     expect(api.fetchDay).toHaveBeenCalledWith("2026-11-28");
   });
 

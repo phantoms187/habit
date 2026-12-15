@@ -1,7 +1,14 @@
 import { screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
-import { localIsoDate, startOfWeekSunday, weekRangeLabelParts } from "../../utils/localDate";
+import {
+  daysOfWeekSunday,
+  formatLocalIsoDate,
+  formatWeekRangeLabel,
+  localIsoDate,
+  startOfWeekSunday,
+  weekRangeLabelParts
+} from "../../utils/localDate";
 import SchedulePage from "../SchedulePage/SchedulePage";
 import * as api from "../../api/client";
 
@@ -42,15 +49,11 @@ describe("Weekly schedule view", () => {
     );
 
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
-    const { week, year, start, end } = weekRangeLabelParts(thisWeek);
+    const { week } = weekRangeLabelParts(thisWeek);
+    const rangeLabel = formatWeekRangeLabel(thisWeek);
     expect(screen.getByText(`Week ${week}`)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        (_, node) =>
-          node?.tagName === "P" &&
-          node.textContent ===
-            `${start.weekday}, ${start.month} ${start.day}${start.suffix} - ${end.weekday}, ${end.month} ${end.day}${end.suffix}, ${year}`
-      )
+      screen.getByRole("button", { name: `Choose week, currently ${rangeLabel}` })
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Previous" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
@@ -59,6 +62,15 @@ describe("Weekly schedule view", () => {
     expect(await screen.findByText("Week walk")).toBeInTheDocument();
     expect(screen.getByText("Trail")).toBeInTheDocument();
     expect(screen.getByText("Notes")).toBeInTheDocument();
+    expect(screen.getByLabelText("Weekly schedule")).toBeInTheDocument();
+    // Full-width DayAgenda stack (same card as Daily / Android DayScheduleCard).
+    daysOfWeekSunday(thisWeek).forEach((iso) => {
+      expect(
+        screen.getByText(
+          formatLocalIsoDate(iso, { weekday: "short", month: "short", day: "numeric" })
+        )
+      ).toBeInTheDocument();
+    });
 
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalledTimes(7);

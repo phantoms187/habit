@@ -33,8 +33,8 @@ const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const formatDate = (isoDate) =>
   formatLocalIsoDate(isoDate, {
-    weekday: "long",
-    month: "long",
+    weekday: "short",
+    month: "short",
     day: "numeric",
     year: "numeric"
   });
@@ -101,7 +101,7 @@ const DayPicker = ({ date, onChange, today: todayProp, variant = "page" }) => {
   );
 
   const viewYear = parseLocalIsoDate(viewMonth).getFullYear();
-  const monthName = parseLocalIsoDate(viewMonth).toLocaleDateString("en-US", { month: "long" });
+  const monthName = parseLocalIsoDate(viewMonth).toLocaleDateString("en-US", { month: "short" });
   const gridDates = daysOfMonthGrid(viewMonth);
 
   const selectDay = (nextDate) => {

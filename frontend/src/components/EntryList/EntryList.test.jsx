@@ -36,4 +36,14 @@ describe("EntryList", () => {
     expect(screen.getByRole("button", { name: "Add Priority", expanded: false })).toBeInTheDocument();
     expect(screen.getByLabelText("New priority")).not.toHaveFocus();
   });
+
+  it("places the add form above existing items", () => {
+    renderWithTheme(
+      <EntryList {...baseProps} items={[{ id: 1, title: "Existing" }]} onAdd={jest.fn()} />
+    );
+
+    const form = screen.getByLabelText("New priority").closest("form");
+    const item = screen.getByText("Existing");
+    expect(form.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
