@@ -61,12 +61,12 @@ describe("localDate", () => {
 
   it("formats with locale options", () => {
     const label = formatLocalIsoDate("2026-11-27", {
-      weekday: "long",
-      month: "long",
+      weekday: "short",
+      month: "short",
       day: "numeric",
       year: "numeric"
     });
-    expect(label).toMatch(/November/);
+    expect(label).toMatch(/Nov/);
     expect(label).toMatch(/2026/);
   });
 
@@ -99,7 +99,7 @@ describe("localDate", () => {
     expect(shiftMonth("2026-11-01", 1)).toBe("2026-12-01");
     expect(shiftMonth("2026-11-01", -1)).toBe("2026-10-01");
     expect(shiftMonth("2026-01-01", -1)).toBe("2025-12-01");
-    expect(formatMonthLabel("2026-11-15")).toBe("November 2026");
+    expect(formatMonthLabel("2026-11-15")).toBe("Nov 2026");
     expect(isSameMonth("2026-11-01", "2026-11-30")).toBe(true);
     expect(isSameMonth("2026-11-01", "2026-12-01")).toBe(false);
     expect(daysOfMonth("2026-11-01")).toHaveLength(30);

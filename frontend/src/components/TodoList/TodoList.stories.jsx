@@ -20,14 +20,14 @@ export const Interactive = {
         todos={todos}
         onAdd={(todo) =>
           setTodos((current) => [
-            ...current,
             {
               id: Date.now(),
               title: todo.title,
               completed: false,
               category: todo.category,
               category_color: todo.category_color
-            }
+            },
+            ...current
           ])
         }
         onToggle={(todo) =>

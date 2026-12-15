@@ -53,15 +53,15 @@ describe("WeekPicker", () => {
     expect(selectedDays).toHaveLength(7);
 
     await user.click(screen.getByRole("button", { name: "Next month" }));
-    expect(screen.getByText("December")).toBeInTheDocument();
+    expect(screen.getByText("Dec")).toBeInTheDocument();
 
     const weekButtons = screen.getAllByRole("button", {
-      name: "Select week of December 6, 2026"
+      name: "Select week of Dec 6, 2026"
     });
     expect(weekButtons.length).toBeGreaterThanOrEqual(1);
     await user.hover(weekButtons[0]);
     expect(
-      screen.getAllByRole("button", { name: "Select week of December 6, 2026" })
+      screen.getAllByRole("button", { name: "Select week of Dec 6, 2026" })
     ).toHaveLength(7);
 
     await user.click(weekButtons[0]);

@@ -17,13 +17,11 @@ import {
 } from "../../utils/localDate";
 import {
   Board,
-  CardRow,
   LoadingOverlay,
   LoadingSpinner,
   NotesSlot,
   Status
 } from "../Dashboard/Dashboard.styles";
-import { DaySlot } from "./WeeklySchedulePage.styles";
 
 const emptyDay = {
   schedule_items: [],
@@ -32,6 +30,7 @@ const emptyDay = {
 
 const SPINNER_DELAY_MS = 3000;
 
+/** Same title format as Daily / Android weekDayTitle (`EEE, MMM d`). */
 const dayCardTitle = (isoDate) =>
   formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
 
@@ -110,13 +109,8 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
   };
 
   const weekNotes = days.flatMap((day) => day.notes || []);
-  const pairs = [
-    [days[0], days[1]],
-    [days[2], days[3]],
-    [days[4], days[5]]
-  ];
-  const saturday = days[6];
 
+  // Match Android WeekSchedule: full-width DayScheduleCard stack (24px gap via Board).
   return (
     <>
       {showSpinner ? (
@@ -125,40 +119,17 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
         </LoadingOverlay>
       ) : null}
       {error ? <Status $error>{error}</Status> : null}
-      <Board>
-        {pairs.map(([left, right]) => (
-          <CardRow key={`${left.date}-${right.date}`}>
-            <DaySlot>
-              <DayAgenda
-                title={dayCardTitle(left.date)}
-                items={left.schedule_items || []}
-                wakeAt={left.wake_at || ""}
-                bedAt={left.bed_at || ""}
-                onDelete={(item) => run(() => deleteScheduleItem(item.id))}
-              />
-            </DaySlot>
-            <DaySlot>
-              <DayAgenda
-                title={dayCardTitle(right.date)}
-                items={right.schedule_items || []}
-                wakeAt={right.wake_at || ""}
-                bedAt={right.bed_at || ""}
-                onDelete={(item) => run(() => deleteScheduleItem(item.id))}
-              />
-            </DaySlot>
-          </CardRow>
+      <Board aria-label="Weekly schedule">
+        {days.map((day) => (
+          <DayAgenda
+            key={day.date}
+            title={dayCardTitle(day.date)}
+            items={day.schedule_items || []}
+            wakeAt={day.wake_at || ""}
+            bedAt={day.bed_at || ""}
+            onDelete={(item) => run(() => deleteScheduleItem(item.id))}
+          />
         ))}
-        <CardRow>
-          <DaySlot>
-            <DayAgenda
-              title={dayCardTitle(saturday.date)}
-              items={saturday.schedule_items || []}
-              wakeAt={saturday.wake_at || ""}
-              bedAt={saturday.bed_at || ""}
-              onDelete={(item) => run(() => deleteScheduleItem(item.id))}
-            />
-          </DaySlot>
-        </CardRow>
         <NotesSlot>
           <NoteList
             key={`notes-${weekStart}`}

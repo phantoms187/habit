@@ -157,10 +157,10 @@ export const daysOfMonth = (isoDate) => {
   return days;
 };
 
-/** e.g. "November 2026" (en-US, matching week-range labels). */
+/** e.g. "Nov 2026" (en-US abbreviated month, matching week-range labels). */
 export const formatMonthLabel = (isoDate) =>
   parseLocalIsoDate(startOfMonth(isoDate)).toLocaleDateString("en-US", {
-    month: "long",
+    month: "short",
     year: "numeric"
   });
 
