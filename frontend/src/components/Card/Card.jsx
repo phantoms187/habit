@@ -7,12 +7,13 @@ const Card = ({
   headerAction,
   titleBump = false,
   empty = false,
+  flushHeader = false,
   overflowVisible = false,
   children
 }) => (
   <Surface $empty={empty} $overflowVisible={overflowVisible}>
     {title || headerAction ? (
-      <HeaderRow $hasSubtitle={Boolean(subtitle)} $empty={empty}>
+      <HeaderRow $hasSubtitle={Boolean(subtitle)} $empty={empty} $flushHeader={flushHeader}>
         {title ? <Title $bump={titleBump}>{title}</Title> : <span />}
         {headerAction ? <HeaderAction>{headerAction}</HeaderAction> : null}
       </HeaderRow>
@@ -28,6 +29,7 @@ Card.propTypes = {
   headerAction: PropTypes.node,
   titleBump: PropTypes.bool,
   empty: PropTypes.bool,
+  flushHeader: PropTypes.bool,
   overflowVisible: PropTypes.bool,
   children: PropTypes.node
 };
