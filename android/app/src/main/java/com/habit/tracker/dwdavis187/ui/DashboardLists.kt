@@ -614,7 +614,7 @@ private fun ItemRow(label: String, detail: String? = null, onEdit: (() -> Unit)?
 
 @Composable
 private fun RemoveButton(onRemove: () -> Unit) {
-    Text("×", color = HabitColors.danger, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onRemove))
+    Text("×", color = HabitColors.forest, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onRemove))
 }
 
 @Composable
