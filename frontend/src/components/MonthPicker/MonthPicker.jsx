@@ -146,7 +146,7 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
                   type="button"
                   role="option"
                   aria-selected={selected}
-                  aria-label={`${monthName} ${viewYear}`}
+                  aria-label={`${monthName.slice(0, 3)} ${viewYear}`}
                   $selected={selected}
                   onClick={() => selectMonth(monthIndex)}
                 >

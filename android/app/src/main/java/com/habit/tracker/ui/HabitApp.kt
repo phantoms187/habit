@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +23,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.habit.tracker.BuildConfig
@@ -37,6 +41,9 @@ import com.habit.tracker.time.LocalDates
 import kotlinx.coroutines.launch
 
 private enum class Section { Dashboard, Schedule }
+
+/** Pill / stadium shape for prev/next date nav (rounded ends, not circular). */
+private val DateNavPill = RoundedCornerShape(percent = 50)
 
 @Composable
 fun HabitApp() {
@@ -55,7 +62,7 @@ fun HabitApp() {
         scope.launch {
             try {
                 day = api.fetchDay(date)
-                status = "Loaded $date"
+                status = "Loaded ${LocalDates.formatDisplay(date)}"
             } catch (error: Exception) {
                 status = error.message ?: "Could not load the day"
             } finally {
@@ -98,26 +105,37 @@ fun HabitApp() {
         }
 
         Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            SectionButton("Previous", false, Modifier.weight(1f)) {
+        // Prev (17.5%) | date (65%, wraps vertically) | Next (17.5%) — matches web date switcher.
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            DateNavButton("Previous", Modifier.weight(0.175f)) {
                 date = LocalDates.shift(date, -1)
                 day = null
                 EpdRefresh.requestFullRefresh(view)
             }
-            SectionButton("Today", false, Modifier.weight(1f)) {
-                date = LocalDates.today()
-                day = null
-                EpdRefresh.requestFullRefresh(view)
-            }
-            SectionButton("Next", false, Modifier.weight(1f)) {
+            Text(
+                text = LocalDates.formatDisplay(date),
+                fontSize = 22.sp,
+                color = HabitColors.ink,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .weight(0.65f)
+                    .padding(horizontal = 4.dp),
+            )
+            DateNavButton("Next", Modifier.weight(0.175f)) {
                 date = LocalDates.shift(date, 1)
                 day = null
                 EpdRefresh.requestFullRefresh(view)
             }
         }
-
-        Spacer(Modifier.height(12.dp))
-        Text(date, fontSize = 22.sp)
+        Spacer(Modifier.height(8.dp))
+        SectionButton("Today", false, Modifier.fillMaxWidth()) {
+            date = LocalDates.today()
+            day = null
+            EpdRefresh.requestFullRefresh(view)
+        }
         Spacer(Modifier.height(8.dp))
         SectionButton(if (loading) "Loading" else "Load day", false, Modifier.fillMaxWidth()) {
             if (!loading) loadDay()
@@ -135,6 +153,27 @@ fun HabitApp() {
             ScheduleSection(payload)
         }
     }
+}
+
+@Composable
+private fun DateNavButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = label,
+        fontSize = 16.sp,
+        color = HabitColors.ink,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(DateNavPill)
+            .border(2.dp, HabitColors.line, DateNavPill)
+            .background(HabitColors.paper)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+    )
 }
 
 @Composable
