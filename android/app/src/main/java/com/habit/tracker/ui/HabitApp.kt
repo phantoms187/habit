@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.habit.tracker.BuildConfig
 import com.habit.tracker.api.DayPayload
@@ -42,8 +46,11 @@ import kotlinx.coroutines.launch
 
 private enum class Section { Dashboard, Schedule }
 
-/** Pill / stadium shape for prev/next date nav (rounded ends, not circular). */
-private val DateNavPill = RoundedCornerShape(percent = 50)
+/** Modest corner radius for prev/next date nav (not pills). */
+private val DateNavShape = RoundedCornerShape(8.dp)
+
+/** Preferred square side; when the outer column is narrower, width shrinks (vertical rect). */
+private val DateNavSide = 44.dp
 
 @Composable
 fun HabitApp() {
@@ -161,19 +168,28 @@ private fun DateNavButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Text(
-        text = label,
-        fontSize = 16.sp,
-        color = HabitColors.ink,
-        textAlign = TextAlign.Center,
-        modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(DateNavPill)
-            .border(2.dp, HabitColors.line, DateNavPill)
-            .background(HabitColors.paper)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
-    )
+    // Outer weight column sizes both buttons equally; prefer a square, else vertical rect.
+    BoxWithConstraints(
+        contentAlignment = Alignment.Center,
+        modifier = modifier,
+    ) {
+        val width = min(maxWidth, DateNavSide)
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            color = HabitColors.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .size(width = width, height = DateNavSide)
+                .clip(DateNavShape)
+                .border(2.dp, HabitColors.line, DateNavShape)
+                .background(HabitColors.paper)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+        )
+    }
 }
 
 @Composable

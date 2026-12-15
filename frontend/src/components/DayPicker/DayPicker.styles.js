@@ -141,12 +141,13 @@ export const Controls = styled.div`
   margin: 0 auto;
   overflow: visible;
 
-  /* Prev / Next occupy the outer 17.5% columns. */
+  /* Prev / Next sit centered in the equal outer 17.5% columns; slight radius (not pills). */
   > button:first-of-type,
   > button:last-of-type {
-    justify-self: stretch;
-    width: 100%;
+    justify-self: center;
+    align-self: center;
     box-sizing: border-box;
+    border-radius: ${({ theme }) => theme.radii.sm};
   }
 
   > ${LabelAnchor},
@@ -162,21 +163,21 @@ export const Controls = styled.div`
 
 /**
  * Prev/next in the date switcher outer columns.
- * Pill-shaped (stadium): wider than tall with fully rounded ends — not circular.
+ * Square when the column allows (≥ 2.1rem); equal widths; slight radius (not pills).
  */
 export const HeaderNavButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin: 0;
-  padding: 0.35rem 0.85rem;
-  width: 100%;
-  min-width: 2.75rem;
+  padding: 0.25rem;
+  width: min(100%, 2.1rem);
+  min-width: 0;
   height: 2.1rem;
   min-height: 2.1rem;
   box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.sage};
-  border-radius: ${({ theme }) => theme.radii.pill};
+  border-radius: ${({ theme }) => theme.radii.sm};
   background: transparent;
   box-shadow: none;
   color: ${({ theme }) => theme.colors.white};
