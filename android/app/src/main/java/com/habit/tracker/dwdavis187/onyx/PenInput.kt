@@ -1,7 +1,7 @@
-package com.habit.tracker.onyx
+package com.habit.tracker.dwdavis187.onyx
 
 import android.view.View
-import com.habit.tracker.BuildConfig
+import com.habit.tracker.dwdavis187.BuildConfig
 import com.onyx.android.sdk.pen.RawInputCallback
 import com.onyx.android.sdk.pen.TouchHelper
 

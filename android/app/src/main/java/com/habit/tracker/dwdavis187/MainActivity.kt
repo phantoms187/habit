@@ -1,13 +1,13 @@
-package com.habit.tracker
+package com.habit.tracker.dwdavis187
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
-import com.habit.tracker.onyx.EpdRefresh
-import com.habit.tracker.ui.HabitApp
-import com.habit.tracker.ui.HabitTheme
+import com.habit.tracker.dwdavis187.onyx.EpdRefresh
+import com.habit.tracker.dwdavis187.ui.HabitApp
+import com.habit.tracker.dwdavis187.ui.HabitTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
