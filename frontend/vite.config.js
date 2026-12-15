@@ -1,12 +1,24 @@
 import { execSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+
+function runningInsideWsl() {
+  try {
+    if (!existsSync("/proc/version")) return false;
+    return readFileSync("/proc/version", "utf8").toLowerCase().includes("microsoft");
+  } catch {
+    return false;
+  }
+}
 
 /** Rails often runs in WSL while Vite runs on Windows — localhost:3000 is unreachable. */
 function railsProxyTarget() {
   if (process.env.VITE_API_PROXY) return process.env.VITE_API_PROXY;
   /* Vercel/CI has no WSL — skip the hostname probe. */
   if (process.env.VERCEL || process.env.CI) return "http://127.0.0.1:3000";
+  /* Vite inside WSL: Rails is on the same localhost; do not invoke the Windows `wsl` CLI. */
+  if (runningInsideWsl()) return "http://127.0.0.1:3000";
   try {
     const ip = execSync("wsl hostname -I", { encoding: "utf8" })
       .trim()
