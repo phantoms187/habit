@@ -18,7 +18,9 @@ export const Interactive = {
     return (
       <TodoList
         todos={todos}
-        onAdd={(title) => setTodos((current) => [...current, { id: Date.now(), title, completed: false }])}
+        onAdd={(title) =>
+          setTodos((current) => [{ id: Date.now(), title, completed: false }, ...current])
+        }
         onToggle={(todo) =>
           setTodos((current) =>
             current.map((item) => (item.id === todo.id ? { ...item, completed: !item.completed } : item))
