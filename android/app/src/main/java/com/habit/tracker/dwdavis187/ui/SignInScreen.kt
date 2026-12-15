@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clerk.api.Clerk
+import com.clerk.api.auth.types.MfaType
 import com.habit.tracker.dwdavis187.BuildConfig
 import com.habit.tracker.dwdavis187.auth.SignInFlow
 import com.habit.tracker.dwdavis187.auth.SignInMove
@@ -144,6 +145,13 @@ fun SignInScreen() {
                         error = ""
                         scope.launch { apply(SignInFlow.continueWithGoogle()) }
                     },
+                    onResend = {
+                        val current = stage
+                        if (busy || current !is SignInStage.Secret) return@SignInCard
+                        busy = true
+                        error = ""
+                        scope.launch { apply(SignInFlow.resendSecretCode(current)) }
+                    },
                     onStartOver = {
                         stage = SignInStage.Identifier
                         entry = ""
@@ -168,8 +176,12 @@ private fun SignInCard(
     onSubmit: () -> Unit,
     onCreateAccount: () -> Unit,
     onGoogle: () -> Unit,
+    onResend: () -> Unit,
     onStartOver: () -> Unit,
 ) {
+    val canResend = stage is SignInStage.Secret &&
+        stage.secondFactor &&
+        (stage.mfa == MfaType.EMAIL_CODE || stage.mfa == MfaType.PHONE_CODE)
     val label = when (stage) {
         SignInStage.Identifier -> SignInFlow.identifierLabel()
         is SignInStage.Secret -> stage.title
@@ -233,6 +245,11 @@ private fun SignInCard(
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp,
             )
+        }
+        if (canResend) {
+            TextButton(onClick = onResend, enabled = !busy) {
+                Text("Resend code", color = HabitColors.moss, fontFamily = FontFamily.SansSerif)
+            }
         }
         if (stage is SignInStage.Identifier) {
             OutlinedButton(

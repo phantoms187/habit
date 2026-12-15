@@ -139,17 +139,55 @@ object SignInFlow {
             SignIn.Status.NEEDS_SECOND_FACTOR -> presentSecond(signIn)
             SignIn.Status.NEEDS_NEW_PASSWORD ->
                 SignInMove(SignInStage.NewPassword(signIn))
-            SignIn.Status.NEEDS_CLIENT_TRUST ->
-                SignInMove(
-                    SignInStage.CheckEmail(
-                        signIn,
-                        "Check your email to trust this device, then continue.",
-                    ),
-                )
+            SignIn.Status.NEEDS_CLIENT_TRUST -> presentClientTrust(signIn)
             SignIn.Status.NEEDS_IDENTIFIER ->
                 SignInMove(SignInStage.Identifier, "Enter the account you use for Habit.")
             SignIn.Status.UNKNOWN ->
                 SignInMove(SignInStage.Identifier, "Clerk could not continue this sign-in.")
+        }
+    }
+
+    /**
+     * Device Trust (Clerk `needs_client_trust`): prepare an email/SMS code, then verify like MFA.
+     * Matches Clerk's Android email/password sample (`sendMfaEmailCode` + `verifyMfaCode`).
+     */
+    private suspend fun presentClientTrust(signIn: SignIn): SignInMove {
+        val factors = signIn.supportedSecondFactors.orEmpty()
+        val emailFactor = factors.firstOrNull { it.strategyType == Strategy.EmailCode }
+        if (emailFactor != null) {
+            return afterPrepare(
+                signIn.sendMfaEmailCode(emailFactor.emailAddressId),
+                "Email code",
+                true,
+                MfaType.EMAIL_CODE,
+            )
+        }
+        val phoneFactor = factors.firstOrNull { it.strategyType == Strategy.PhoneCode }
+        if (phoneFactor != null) {
+            return afterPrepare(
+                signIn.sendMfaPhoneCode(phoneFactor.phoneNumberId),
+                "Text code",
+                true,
+                MfaType.PHONE_CODE,
+            )
+        }
+        return SignInMove(
+            SignInStage.Identifier,
+            "Clerk needs to trust this device, but no email or text code is available.",
+        )
+    }
+
+    /** Resend the Device Trust / MFA email or SMS code (Clerk enforces a short cooldown). */
+    suspend fun resendSecretCode(stage: SignInStage.Secret): SignInMove {
+        val result = when (stage.mfa) {
+            MfaType.EMAIL_CODE -> stage.signIn.sendMfaEmailCode()
+            MfaType.PHONE_CODE -> stage.signIn.sendMfaPhoneCode()
+            else -> return SignInMove(stage, "Resend is not available for this step.")
+        }
+        return when (result) {
+            is ClerkResult.Success ->
+                SignInMove(stage.copy(signIn = result.value))
+            is ClerkResult.Failure -> SignInMove(stage, message(result))
         }
     }
 
