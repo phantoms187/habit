@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -171,7 +169,7 @@ private fun HabitHome() {
                     onError = { error = it },
                 )
                 section == Section.Dashboard -> ScaffoldNote(timeframe)
-                timeframe == Timeframe.Daily -> DailySchedule(day)
+                timeframe == Timeframe.Daily -> DailySchedule(date = date, day = day)
                 timeframe == Timeframe.Weekly || timeframe == Timeframe.Agenda -> WeekSchedule(
                     dates = LocalDates.daysOfWeekSunday(weekStart),
                     range = range,
@@ -379,102 +377,52 @@ private fun ScaffoldNote(timeframe: Timeframe) {
 }
 
 @Composable
-private fun DailySchedule(day: DayPayload?) {
-    val wake = day?.wakeAt.orEmpty()
-    val bed = day?.bedAt.orEmpty()
-    val items = day?.scheduleItems.orEmpty().sortedBy { it.startsAt }
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (validTime(wake)) Marker("${formatClock(wake)} - Wake Up")
-        if (validTime(wake) && validTime(bed)) {
-            DayGrid(wake, bed, items)
-        } else if (items.isEmpty()) {
-            Text("Nothing scheduled.", color = HabitColors.muted, fontFamily = FontFamily.SansSerif, fontSize = 15.sp)
-        } else {
-            items.forEach { ScheduleBubble(it) }
-        }
-        if (validTime(bed)) Marker("${formatClock(bed)} - Bed Time")
-    }
-}
-
-@Composable
-private fun DayGrid(wake: String, bed: String, items: List<ScheduleItem>) {
-    val slots = halfHourSlots(wake, bed)
-    if (slots.isEmpty()) return
-    val slotH = 44.dp
-    val wakeMin = parseMinutes(wake) ?: return
-    Row(Modifier.fillMaxWidth().height(slotH * slots.size)) {
-        Column(Modifier.width(44.dp)) {
-            slots.forEach { slot ->
-                Box(Modifier.height(slotH), contentAlignment = Alignment.TopEnd) {
-                    if (parseMinutes(slot)?.rem(60) == 0) {
-                        Text(
-                            formatHour(slot),
-                            color = HabitColors.bark,
-                            fontFamily = FontFamily.SansSerif,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            modifier = Modifier.offset(y = (-6).dp).padding(end = 4.dp),
-                        )
-                    }
-                }
-            }
-        }
-        Box(
-            Modifier
-                .weight(1f)
-                .fillMaxSize()
-                .border(width = 1.dp, color = HabitColors.bark.copy(alpha = 0.28f)),
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                slots.forEach { slot ->
-                    val hour = parseMinutes(slot)?.rem(60) == 0
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(slotH)
-                            .border(width = 1.dp, color = HabitColors.bark.copy(alpha = if (hour) 0.32f else 0.12f)),
-                    )
-                }
-            }
-            val origin = timelineMinutes(slots.first(), wakeMin) ?: return
-            items.forEach { item ->
-                val start = timelineMinutes(item.startsAt, wakeMin) ?: return@forEach
-                val endRaw = item.endsAt?.let { timelineMinutes(it, wakeMin) } ?: (start + 30)
-                val topSlots = ((start - origin) / 30f).coerceAtLeast(0f)
-                val heightSlots = ((endRaw - start) / 30f).coerceAtLeast(1f)
-                ScheduleBubble(
-                    item,
-                    Modifier
-                        .padding(horizontal = 4.dp)
-                        .offset(y = slotH * topSlots)
-                        .height(slotH * heightSlots),
-                )
-            }
-        }
-    }
+private fun DailySchedule(date: String, day: DayPayload?) {
+    // Same layout as one day in Weekly: title, wake/bed markers, schedule bubbles.
+    DayScheduleCard(iso = date, payload = day, titleFormatter = weekDayTitle)
 }
 
 @Composable
 private fun WeekSchedule(dates: List<String>, range: Map<String, DayPayload>, agenda: Boolean) {
     val formatter = if (agenda) agendaTitle else weekDayTitle
-    dates.forEach { iso ->
-        val payload = range[iso]
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+        dates.forEach { iso ->
+            DayScheduleCard(iso = iso, payload = range[iso], titleFormatter = formatter)
+        }
+    }
+}
+
+/** One day as shown in the weekly schedule — reused by Daily. */
+@Composable
+private fun DayScheduleCard(
+    iso: String,
+    payload: DayPayload?,
+    titleFormatter: DateTimeFormatter,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            LocalDates.parse(iso).format(titleFormatter),
+            color = HabitColors.forest,
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 22.sp,
+        )
+        val items = payload?.scheduleItems.orEmpty()
+        if (validTime(payload?.wakeAt.orEmpty())) {
+            Marker("${formatClock(payload?.wakeAt.orEmpty())} - Wake Up")
+        }
+        if (items.isEmpty()) {
             Text(
-                LocalDates.parse(iso).format(formatter),
-                color = HabitColors.forest,
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 22.sp,
+                "Nothing scheduled.",
+                color = HabitColors.muted,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 15.sp,
             )
-            val items = payload?.scheduleItems.orEmpty()
-            if (validTime(payload?.wakeAt.orEmpty())) Marker("${formatClock(payload?.wakeAt.orEmpty())} - Wake Up")
-            if (items.isEmpty()) {
-                Text("Nothing scheduled.", color = HabitColors.muted, fontFamily = FontFamily.SansSerif, fontSize = 15.sp)
-            } else {
-                items.sortedBy { it.startsAt }.forEach { ScheduleBubble(it) }
-            }
-            if (validTime(payload?.bedAt.orEmpty())) Marker("${formatClock(payload?.bedAt.orEmpty())} - Bed Time")
+        } else {
+            items.sortedBy { it.startsAt }.forEach { ScheduleBubble(it) }
+        }
+        if (validTime(payload?.bedAt.orEmpty())) {
+            Marker("${formatClock(payload?.bedAt.orEmpty())} - Bed Time")
         }
     }
 }
@@ -637,35 +585,6 @@ private fun formatClock(value: String): String {
     val suffix = if (hour24 >= 12) "pm" else "am"
     val hour = hour24 % 12
     return "${if (hour == 0) 12 else hour}:${(minutes % 60).toString().padStart(2, '0')}$suffix"
-}
-
-private fun formatHour(value: String): String {
-    val minutes = parseMinutes(value) ?: return value
-    val hour24 = minutes / 60
-    val suffix = if (hour24 >= 12) "pm" else "am"
-    val hour = hour24 % 12
-    return "${if (hour == 0) 12 else hour}$suffix"
-}
-
-private fun halfHourSlots(wake: String, bed: String): List<String> {
-    val wakeMin = parseMinutes(wake) ?: return emptyList()
-    val bedMin = parseMinutes(bed) ?: return emptyList()
-    val end = if (bedMin <= wakeMin) bedMin + 24 * 60 else bedMin
-    var t = wakeMin
-    val rem = t % 30
-    if (rem != 0) t += 30 - rem
-    val slots = mutableListOf<String>()
-    while (t < end) {
-        val wrapped = t % (24 * 60)
-        slots.add("%02d:%02d".format(wrapped / 60, wrapped % 60))
-        t += 30
-    }
-    return slots
-}
-
-private fun timelineMinutes(value: String, wakeMin: Int): Int? {
-    val minutes = parseMinutes(value) ?: return null
-    return if (minutes < wakeMin) minutes + 24 * 60 else minutes
 }
 
 private fun categoryFill(item: ScheduleItem): Color = namedColor(item.category, item.categoryColor, deep = false)
