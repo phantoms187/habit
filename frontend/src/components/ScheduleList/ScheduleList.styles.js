@@ -1,4 +1,5 @@
 import styled, { css } from "styled-components";
+import { categoryDeepFill, categoryFill } from "../../utils/categories";
 import { forestOrVanilla } from "./chromeSets";
 
 const colorBorder = (hex) => `color-mix(in srgb, ${hex} 55%, transparent)`;
@@ -182,42 +183,12 @@ export const Empty = styled.p`
   font-style: italic;
 `;
 
-/*
- * Locked permanent fills:
- * - dogs = 30% darker than prior auburn #9E5436 →#6be0db (white text)
- * - music = former "lightest" pumpkin shade#00d8d8
- */
-const CATEGORY_FILLS = {
-  work: "#EEC4D6",
-  dogs: "#6be0db",
-  music: "#F0C080",
-  health: "#F0E4A8",
-  growth: "#B8DCB0"
-};
-
-/* Deeper cousins of chip pastels — entry row tint only. */
-const CATEGORY_DEEP_FILLS = {
-  work: "#D992B0",
-  dogs: "#6be0db",
-  music: "#EBA85F",
-  health: "#D4C86A",
-  growth: "#8FC48A"
-};
-
 /** Dogs always white; others forest|vanilla by contrast. */
 export const categoryInk = (name, fill, theme) => {
   return forestOrVanilla(fill, theme);
 };
 
-export const categoryFill = (name, customColor) => {
-  if (customColor) return customColor;
-  return CATEGORY_FILLS[name] || "#DECDB8";
-};
-
-const categoryDeepFill = (name, customColor) => {
-  if (customColor) return customColor;
-  return CATEGORY_DEEP_FILLS[name] || "#C4B090";
-};
+export { categoryFill, categoryDeepFill };
 
 /** Classic day calendar: hour rail + half-hour grid lane. */
 export const DayGrid = styled.div`

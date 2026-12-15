@@ -128,7 +128,7 @@ const DailyBoard = ({ date }) => {
             <TodoList
               key={`todos-${date}`}
               todos={todos}
-              onAdd={(title) => run(() => createTodo(date, { title }))}
+              onAdd={(todo) => run(() => createTodo(date, todo))}
               onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
               showAdd

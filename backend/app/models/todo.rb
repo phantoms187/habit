@@ -1,4 +1,6 @@
 class Todo < ApplicationRecord
+  include HasCategory
+
   belongs_to :day
 
   validates :title, presence: true
@@ -14,7 +16,7 @@ class Todo < ApplicationRecord
       title: title,
       completed: completed,
       position: position
-    }
+    }.merge(category_payload)
   end
 
   private

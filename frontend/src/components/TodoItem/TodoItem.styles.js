@@ -7,7 +7,7 @@ export const Row = styled.li`
   padding: 0.9rem;
   display: grid;
   grid-template-columns: auto 1fr auto;
-  gap: 0.75rem;
+  gap: 0.45rem 0.75rem;
   align-items: start;
   color: ${({ theme, $completed }) => ($completed ? theme.colors.muted : theme.colors.forest)};
 `;
@@ -24,4 +24,11 @@ export const Title = styled.h3`
   color: ${({ theme, $completed }) => ($completed ? theme.colors.muted : theme.colors.forest)};
   font-size: 1.05rem;
   text-decoration: ${({ $completed }) => ($completed ? "line-through" : "none")};
+`;
+
+export const Meta = styled.div`
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 `;

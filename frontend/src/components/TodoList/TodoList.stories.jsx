@@ -18,8 +18,17 @@ export const Interactive = {
     return (
       <TodoList
         todos={todos}
-        onAdd={(title) =>
-          setTodos((current) => [{ id: Date.now(), title, completed: false }, ...current])
+        onAdd={(todo) =>
+          setTodos((current) => [
+            {
+              id: Date.now(),
+              title: todo.title,
+              completed: false,
+              category: todo.category,
+              category_color: todo.category_color
+            },
+            ...current
+          ])
         }
         onToggle={(todo) =>
           setTodos((current) =>

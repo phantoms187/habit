@@ -114,6 +114,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_020000) do
     t.integer "position", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "category"
+    t.string "category_color"
     t.index ["day_id"], name: "index_todos_on_day_id"
   end
 

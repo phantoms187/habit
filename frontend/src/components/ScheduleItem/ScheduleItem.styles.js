@@ -1,4 +1,6 @@
 import styled from "styled-components";
+import { categoryFill } from "../../utils/categories";
+import { forestOrVanilla } from "../ScheduleList/chromeSets";
 
 export const Row = styled.li`
   display: grid;
@@ -26,23 +28,16 @@ export const Title = styled.p`
   color: ${({ theme }) => theme.colors.ink};
 `;
 
-const CATEGORY_PASTELS = {
-  work: "#F7D6E8",
-  dogs: "#FDE0C8",
-  music: "#FDE0C8",
-  health: "#F8F0C4",
-  growth: "#D8F0D4"
-};
-
-const categoryFill = (name) => CATEGORY_PASTELS[name] || "#E8DCC8";
-
 export const Category = styled.span`
   justify-self: start;
   padding: 0.12rem 0.45rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border: 1px solid
+    ${({ $category, $color, theme }) =>
+      forestOrVanilla(categoryFill($category, $color), theme)};
   border-radius: ${({ theme }) => theme.radii.sm};
-  background: ${({ $category }) => categoryFill($category)};
-  color: ${({ theme }) => theme.colors.bark};
+  background: ${({ $category, $color }) => categoryFill($category, $color)};
+  color: ${({ $category, $color, theme }) =>
+    forestOrVanilla(categoryFill($category, $color), theme)};
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: lowercase;

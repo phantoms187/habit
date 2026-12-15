@@ -20,7 +20,7 @@ module Api
       private
 
       def todo_params
-        params.require(:todo).permit(:title, :completed, :position)
+        params.require(:todo).permit(:title, :completed, :position, :category, :category_color)
       end
     end
   end

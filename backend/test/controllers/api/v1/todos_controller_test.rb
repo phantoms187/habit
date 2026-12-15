@@ -19,17 +19,36 @@ class Api::V1::TodosControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "creates a todo with agenda category fields" do
+    stub_clerk_auth! do
+      post "/api/v1/todos",
+           params: {
+             date: @date,
+             todo: { title: "Walk", category: "dogs", category_color: nil }
+           },
+           headers: auth_header,
+           as: :json
+
+      assert_response :created
+      body = JSON.parse(response.body)
+      assert_equal "dogs", body["category"]
+      assert_nil body["category_color"]
+    end
+  end
+
   test "updates and deletes a todo" do
     stub_clerk_auth! do
       day = @clerk_user.days.create!(date: Date.current)
       todo = day.todos.create!(title: "Open windows")
 
       patch "/api/v1/todos/#{todo.id}",
-            params: { todo: { completed: true } },
+            params: { todo: { completed: true, category: "health" } },
             headers: auth_header,
             as: :json
       assert_response :success
-      assert_equal true, JSON.parse(response.body)["completed"]
+      body = JSON.parse(response.body)
+      assert_equal true, body["completed"]
+      assert_equal "health", body["category"]
 
       delete "/api/v1/todos/#{todo.id}", headers: auth_header
       assert_response :no_content
