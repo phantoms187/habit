@@ -1,19 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Legacy flat launcher: moss background + paper-white H (matches in-app Mark). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
     <path
-        android:fillColor="#FFFCFAF6"
+        android:fillColor="@color/ic_launcher_background"
         android:pathData="M0,0h48v48h-48z" />
+    <!-- Left stem -->
     <path
-        android:fillColor="#FF1B4332"
-        android:pathData="M10,12h28v4h-28z" />
+        android:fillColor="@color/ic_launcher_foreground"
+        android:pathData="M17.53,17.63h3.28v14.34h-3.28z" />
+    <!-- Right stem -->
     <path
-        android:fillColor="#FF1A2421"
-        android:pathData="M10,22h28v3h-28z" />
+        android:fillColor="@color/ic_launcher_foreground"
+        android:pathData="M26.72,17.63h3.28v14.34h-3.28z" />
+    <!-- Crossbar -->
     <path
-        android:fillColor="#FF1A2421"
-        android:pathData="M10,30h20v3h-20z" />
+        android:fillColor="@color/ic_launcher_foreground"
+        android:pathData="M17.53,23.34h12.47v2.81h-12.47z" />
 </vector>
