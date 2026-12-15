@@ -33,7 +33,7 @@ describe("TodoList", () => {
     expect(screen.getByRole("button", { name: "Add Task", expanded: false })).toBeInTheDocument();
   });
 
-  it("shows agenda category colors on task tags", () => {
+  it("shows agenda category colors on the whole task row", () => {
     renderWithTheme(
       <TodoList
         todos={[
@@ -51,6 +51,9 @@ describe("TodoList", () => {
       />
     );
 
+    const entry = screen.getByTestId("todo-entry");
+    expect(entry).toHaveAttribute("data-entry-style", "category");
+    expect(entry).toHaveTextContent("Deep work");
     expect(screen.getByText("work")).toBeInTheDocument();
   });
 

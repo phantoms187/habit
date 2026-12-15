@@ -16,7 +16,7 @@ class DayPayloadTest {
               "date": "2026-12-10",
               "wake_at": "07:11",
               "bed_at": "00:11",
-              "todos": [{"id": 1, "title": "Walk", "completed": false, "position": 0}],
+              "todos": [{"id": 1, "title": "Walk", "completed": false, "position": 0, "category": "dogs", "category_color": null}],
               "schedule_items": [{
                 "id": 2,
                 "title": "Deep work",
@@ -38,6 +38,8 @@ class DayPayloadTest {
         assertEquals(9L, day.id)
         assertEquals("07:11", day.wakeAt)
         assertEquals("Walk", day.todos.single().title)
+        assertEquals("dogs", day.todos.single().category)
+        assertNull(day.todos.single().categoryColor)
         assertEquals("work", day.scheduleItems.single().category)
         assertEquals("#1B4332", day.scheduleItems.single().categoryColor)
         assertEquals("habit", day.scheduleItems.single().syncOrigin)

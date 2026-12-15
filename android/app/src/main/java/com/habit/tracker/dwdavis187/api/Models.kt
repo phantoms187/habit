@@ -9,6 +9,8 @@ data class Todo(
     val title: String,
     val completed: Boolean = false,
     val position: Int = 0,
+    val category: String? = null,
+    @SerialName("category_color") val categoryColor: String? = null,
 )
 
 @Serializable
