@@ -622,8 +622,9 @@ private fun EditButton(onEdit: () -> Unit) {
         imageVector = Icons.Filled.Edit,
         contentDescription = "Edit",
         tint = HabitColors.moss,
+        // Pencil fills its box more than × at 22.sp — shrink to match delete glyph.
         modifier = Modifier
-            .size(22.dp)
+            .size(18.dp)
             .clickable(role = Role.Button, onClick = onEdit),
     )
 }
