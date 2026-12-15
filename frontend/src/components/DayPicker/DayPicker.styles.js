@@ -125,7 +125,7 @@ export const LabelAnchor = styled.div`
 
 /**
  * Prev | Date | Next — fixed 42px gaps (not space-between / far apart).
- * min-height matches weekly/agenda so daily/monthly don't shrink the header.
+ * min-height matches weekly so daily/monthly don't shrink the header.
  */
 export const Controls = styled.div`
   display: inline-flex;

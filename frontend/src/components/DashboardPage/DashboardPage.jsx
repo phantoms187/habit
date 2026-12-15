@@ -16,8 +16,7 @@ const VALID_VIEWS = new Set(TIMEFRAME_VIEWS.map((view) => view.id));
 const VIEW_LABELS = {
   daily: "Daily",
   weekly: "Weekly",
-  monthly: "Monthly",
-  agenda: "Agenda"
+  monthly: "Monthly"
 };
 
 /**

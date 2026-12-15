@@ -55,9 +55,3 @@ export const ViewButton = styled.button`
     background: ${({ theme }) => theme.colors.moss};
   }
 `;
-
-export const AgendaStack = styled.div`
-  display: grid;
-  gap: 1rem;
-  align-content: start;
-`;
