@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { entryTint } from "../../utils/categories";
 import Button from "../Button";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { Category, Row, Time, Title } from "./ScheduleItem.styles";
@@ -17,13 +18,18 @@ const formatRange = (startsAt, endsAt) =>
 
 const ScheduleItem = ({ item, onDelete }) => {
   const { requestDelete, dialog } = useConfirmDelete();
+  const tint = entryTint(item);
 
   return (
     <>
       <Row>
         <Time>{formatRange(item.starts_at, item.ends_at)}</Time>
         <Title>{item.title}</Title>
-        {item.category ? <Category $category={item.category}>{item.category}</Category> : null}
+        {item.category ? (
+          <Category $category={item.category} $color={tint || undefined}>
+            {item.category}
+          </Category>
+        ) : null}
         <Button
           variant="remove"
           aria-label="Remove"
@@ -43,7 +49,8 @@ ScheduleItem.propTypes = {
     title: PropTypes.string.isRequired,
     starts_at: PropTypes.string.isRequired,
     ends_at: PropTypes.string,
-    category: PropTypes.string
+    category: PropTypes.string,
+    category_color: PropTypes.string
   }).isRequired,
   onDelete: PropTypes.func.isRequired
 };

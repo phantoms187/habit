@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -30,8 +31,11 @@ import androidx.compose.ui.unit.sp
 import com.habit.tracker.BuildConfig
 import com.habit.tracker.api.DayPayload
 import com.habit.tracker.api.HabitApi
+import com.habit.tracker.api.ScheduleItem
+import com.habit.tracker.api.Todo
 import com.habit.tracker.auth.ClerkTokens
 import com.habit.tracker.config.ClerkConfig
+import com.habit.tracker.domain.HabitCategories
 import com.habit.tracker.onyx.EpdRefresh
 import com.habit.tracker.time.LocalDates
 import kotlinx.coroutines.launch
@@ -161,11 +165,10 @@ private fun SectionButton(
 private fun DashboardSection(day: DayPayload) {
     Text("Wake ${day.wakeAt ?: "—"}  Bed ${day.bedAt ?: "—"}", fontSize = 16.sp)
     Spacer(Modifier.height(12.dp))
-    Text("Todos", fontSize = 20.sp)
-    if (day.todos.isEmpty()) Text("No todos", fontSize = 16.sp)
+    Text("Tasks", fontSize = 20.sp)
+    if (day.todos.isEmpty()) Text("No tasks", fontSize = 16.sp)
     day.todos.forEach { todo ->
-        val mark = if (todo.completed) "[x]" else "[ ]"
-        Text("$mark ${todo.title}", fontSize = 18.sp, modifier = Modifier.padding(vertical = 6.dp))
+        TodoRow(todo)
     }
     Spacer(Modifier.height(12.dp))
     Text("Notes", fontSize = 20.sp)
@@ -184,18 +187,69 @@ private fun ScheduleSection(day: DayPayload) {
     Text("Schedule", fontSize = 20.sp)
     if (day.scheduleItems.isEmpty()) Text("No schedule items", fontSize = 16.sp)
     day.scheduleItems.forEach { item ->
-        val category = item.category?.takeIf { it.isNotBlank() } ?: "uncategorized"
-        val end = item.endsAt?.let { " – $it" }.orEmpty()
-        Text(
-            "${item.startsAt}$end  ${item.title}  ($category)",
-            fontSize = 18.sp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp)
-                .border(1.dp, HabitColors.line)
-                .padding(8.dp),
-        )
+        ScheduleRow(item)
     }
+}
+
+@Composable
+private fun TodoRow(todo: Todo) {
+    val mark = if (todo.completed) "[x]" else "[ ]"
+    val tintHex = HabitCategories.entryTintHex(todo.category, todo.categoryColor)
+    val fill = HabitCategories.fill(todo.category, tintHex)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .border(1.dp, HabitColors.line)
+            .background(fill.copy(alpha = 0.55f))
+            .padding(8.dp),
+    ) {
+        Text("$mark ${todo.title}", fontSize = 18.sp, color = HabitColors.ink)
+        CategoryChip(todo.category, tintHex)
+    }
+}
+
+@Composable
+private fun ScheduleRow(item: ScheduleItem) {
+    val end = item.endsAt?.let { " – $it" }.orEmpty()
+    val tintHex = HabitCategories.entryTintHex(item.category, item.categoryColor)
+    val fill = HabitCategories.fill(item.category, tintHex)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .border(1.dp, HabitColors.line)
+            .background(fill.copy(alpha = 0.55f))
+            .padding(8.dp),
+    ) {
+        Text(
+            "${item.startsAt}$end  ${item.title}",
+            fontSize = 18.sp,
+            color = HabitColors.ink,
+        )
+        CategoryChip(item.category, tintHex)
+    }
+}
+
+@Composable
+private fun CategoryChip(category: String?, tintHex: String?) {
+    val label = category?.takeIf { it.isNotBlank() } ?: return
+    val fill = HabitCategories.fill(label, tintHex)
+    Text(
+        text = label,
+        fontSize = 14.sp,
+        color = contrastInk(fill),
+        modifier = Modifier
+            .padding(top = 6.dp)
+            .border(1.dp, contrastInk(fill))
+            .background(fill)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
+}
+
+private fun contrastInk(fill: Color): Color {
+    val luminance = (0.2126f * fill.red) + (0.7152f * fill.green) + (0.0722f * fill.blue)
+    return if (luminance > 0.55f) HabitColors.forest else HabitColors.paper
 }
 
 @Composable

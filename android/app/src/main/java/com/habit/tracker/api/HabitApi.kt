@@ -51,15 +51,34 @@ class HabitApi(
         return json.decodeFromString(DayPayload.serializer(), request("PATCH", "/days/$date", body))
     }
 
-    suspend fun createTodo(date: String, title: String): Todo {
+    suspend fun createTodo(
+        date: String,
+        title: String,
+        category: String? = null,
+        categoryColor: String? = null,
+    ): Todo {
         val body = buildJsonObject {
             put("date", date)
-            put("todo", buildJsonObject { put("title", title) })
+            put(
+                "todo",
+                buildJsonObject {
+                    put("title", title)
+                    if (category != null) put("category", category)
+                    if (categoryColor != null) put("category_color", categoryColor)
+                },
+            )
         }
         return json.decodeFromString(Todo.serializer(), request("POST", "/todos", body))
     }
 
-    suspend fun updateTodo(id: Long, title: String? = null, completed: Boolean? = null, position: Int? = null): Todo {
+    suspend fun updateTodo(
+        id: Long,
+        title: String? = null,
+        completed: Boolean? = null,
+        position: Int? = null,
+        category: String? = null,
+        categoryColor: String? = null,
+    ): Todo {
         val body = buildJsonObject {
             put(
                 "todo",
@@ -67,6 +86,8 @@ class HabitApi(
                     if (title != null) put("title", title)
                     if (completed != null) put("completed", completed)
                     if (position != null) put("position", position)
+                    if (category != null) put("category", category)
+                    if (categoryColor != null) put("category_color", categoryColor)
                 },
             )
         }

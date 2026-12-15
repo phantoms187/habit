@@ -77,10 +77,10 @@ export const AddToggleWrap = styled.span`
 
 export const FadeForm = styled.form`
   display: grid;
-  gap: 0.35rem;
+  gap: 0.65rem;
   overflow: hidden;
   margin-top: ${({ $open }) => ($open ? "1.5rem" : "0")};
-  max-height: ${({ $open }) => ($open ? "5rem" : "0")};
+  max-height: ${({ $open }) => ($open ? "14rem" : "0")};
   opacity: ${({ $open }) => ($open ? 1 : 0)};
   pointer-events: ${({ $open }) => ($open ? "auto" : "none")};
   transition:

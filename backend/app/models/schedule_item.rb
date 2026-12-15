@@ -1,6 +1,7 @@
 class ScheduleItem < ApplicationRecord
+  include HasCategory
+
   TIME_FORMAT = /\A([01]\d|2[0-3]):[0-5]\d\z/
-  PRESET_CATEGORIES = %w[work dogs music health growth].freeze
 
   belongs_to :day
 
@@ -10,16 +11,10 @@ class ScheduleItem < ApplicationRecord
   validates :title, presence: true
   validates :starts_at, presence: true, format: { with: TIME_FORMAT, message: "must be HH:MM" }
   validates :ends_at, format: { with: TIME_FORMAT, message: "must be HH:MM" }, allow_blank: true
-  HEX_COLOR = /\A#[0-9A-Fa-f]{6}\z/
-
-  validates :category, length: { maximum: 40 }, allow_blank: true
-  validates :category_color, format: { with: HEX_COLOR, message: "must be #RRGGBB" }, allow_blank: true
   validates :sync_origin, inclusion: { in: %w[habit google] }, allow_blank: true
   validate :day_bounds_required
   validate :ends_at_after_starts_at
   validate :within_wake_and_bed
-
-  before_validation :normalize_category
 
   scope :ordered, -> { order(:starts_at, :id) }
 
@@ -29,26 +24,12 @@ class ScheduleItem < ApplicationRecord
       title: title,
       starts_at: starts_at,
       ends_at: ends_at,
-      category: category,
-      category_color: category_color,
       google_event_id: google_event_id,
       sync_origin: sync_origin
-    }
+    }.merge(category_payload)
   end
 
   private
-
-  def normalize_category
-    self.category = category.to_s.strip.presence
-    color = category_color.to_s.strip.presence
-    # Keep any valid hex (custom tags, dogs/music shades, Google classic palette).
-    # Preset names without an explicit hex still clear color via the form/API.
-    if color&.match?(HEX_COLOR)
-      self.category_color = color.upcase
-    else
-      self.category_color = nil
-    end
-  end
 
   def day_bounds_required
     return if day&.bounds_set?
