@@ -444,6 +444,13 @@ export const MiniActions = styled.div`
     line-height: 1;
     color: inherit;
   }
+
+  /* Pencil ✎ reads larger than × at the same font-size — shrink edit only. */
+  button[aria-label^="Edit"],
+  button[aria-label^="Edit"]:hover:not(:disabled),
+  button[aria-label^="Edit"]:focus-visible {
+    font-size: ${({ $compact }) => ($compact ? "0.8rem" : "1.1rem")};
+  }
 `;
 
 export const CategoryField = styled.div`
