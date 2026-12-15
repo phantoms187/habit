@@ -6,12 +6,14 @@ Target device: BOOX Note Air 6 C (Android 16, Kaleido 3 e-paper, about 4,096 col
 
 ## Requirements
 
+- Gradle wrapper **9.5.1** (required to run the daemon on Android Studio's bundled JBR 25; still works on JDK 17)
 - Ubuntu on WSL, with OpenJDK 17 at `/usr/lib/jvm/java-17-openjdk-amd64`
+- On Windows / Android Studio: the Studio-bundled JBR (currently JDK 25) is fine — do not pin Gradle JVM to an older JDK
 - Android SDK with platform 36 and build tools 36.0.0
 - `minSdk` 24, required by the Clerk Android SDK
-- `compileSdk` and `targetSdk` 36
+- `compileSdk` and `targetSdk` 36 (app bytecode still targets JVM 17)
 
-Local Android builds run in WSL and use that WSL JDK 17. From Windows, `scripts/android-wsl.ps1` starts the same WSL build. GitHub Actions still builds on Ubuntu with JDK 17.
+Local Android builds can run from Android Studio on Windows (Studio JBR) or in WSL with OpenJDK 17. From Windows, `scripts/android-wsl.ps1` starts the WSL path. GitHub Actions still builds on Ubuntu with JDK 17.
 
 ## Configuration
 
