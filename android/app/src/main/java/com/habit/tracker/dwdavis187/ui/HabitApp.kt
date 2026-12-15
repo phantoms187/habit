@@ -399,30 +399,34 @@ private fun DayScheduleCard(
     payload: DayPayload?,
     titleFormatter: DateTimeFormatter,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column {
         Text(
             LocalDates.parse(iso).format(titleFormatter),
             color = HabitColors.forest,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.SemiBold,
             fontSize = 22.sp,
+            // 20dp between date title and wake-up (matches web DayAgenda WakeMarker).
+            modifier = Modifier.padding(bottom = 20.dp),
         )
-        val items = payload?.scheduleItems.orEmpty()
-        if (validTime(payload?.wakeAt.orEmpty())) {
-            Marker("${formatClock(payload?.wakeAt.orEmpty())} - Wake Up")
-        }
-        if (items.isEmpty()) {
-            Text(
-                "Nothing scheduled.",
-                color = HabitColors.muted,
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 15.sp,
-            )
-        } else {
-            items.sortedBy { it.startsAt }.forEach { ScheduleBubble(it) }
-        }
-        if (validTime(payload?.bedAt.orEmpty())) {
-            Marker("${formatClock(payload?.bedAt.orEmpty())} - Bed Time")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val items = payload?.scheduleItems.orEmpty()
+            if (validTime(payload?.wakeAt.orEmpty())) {
+                Marker("${formatClock(payload?.wakeAt.orEmpty())} - Wake Up")
+            }
+            if (items.isEmpty()) {
+                Text(
+                    "Nothing scheduled.",
+                    color = HabitColors.muted,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 15.sp,
+                )
+            } else {
+                items.sortedBy { it.startsAt }.forEach { ScheduleBubble(it) }
+            }
+            if (validTime(payload?.bedAt.orEmpty())) {
+                Marker("${formatClock(payload?.bedAt.orEmpty())} - Bed Time")
+            }
         }
     }
 }
