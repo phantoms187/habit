@@ -205,7 +205,8 @@ private fun MobileHeader(
         Modifier
             .fillMaxWidth()
             .background(headerBrush)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            // Keep the whole top nav (logo, title, controls) clear of the status bar.
+            .padding(start = 18.dp, end = 18.dp, top = 42.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

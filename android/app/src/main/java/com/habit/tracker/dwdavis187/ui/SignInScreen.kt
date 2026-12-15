@@ -76,7 +76,11 @@ fun SignInScreen() {
 
     Column(Modifier.fillMaxSize().background(pageBrush)) {
         Row(
-            Modifier.fillMaxWidth().background(headerBrush).padding(horizontal = 18.dp, vertical = 22.dp),
+            Modifier
+                .fillMaxWidth()
+                .background(headerBrush)
+                // Keep the whole top nav (logo + title) clear of the status bar.
+                .padding(start = 18.dp, end = 18.dp, top = 42.dp, bottom = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
