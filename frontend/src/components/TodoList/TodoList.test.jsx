@@ -22,9 +22,50 @@ describe("TodoList", () => {
     expect(screen.getByRole("button", { name: "close", expanded: true })).toBeInTheDocument();
     expect(input).toBeInTheDocument();
     await user.type(input, "Walk after lunch");
+    await user.click(screen.getByRole("button", { name: "dogs" }));
     await user.click(screen.getByRole("button", { name: "Save todo" }));
 
-    expect(onAdd).toHaveBeenCalledWith("Walk after lunch");
+    expect(onAdd).toHaveBeenCalledWith({
+      title: "Walk after lunch",
+      category: "dogs",
+      category_color: null
+    });
     expect(screen.getByRole("button", { name: "Add Task", expanded: false })).toBeInTheDocument();
+  });
+
+  it("shows agenda category colors on task tags", () => {
+    renderWithTheme(
+      <TodoList
+        todos={[
+          {
+            id: 1,
+            title: "Deep work",
+            completed: false,
+            category: "work",
+            category_color: null
+          }
+        ]}
+        onAdd={jest.fn()}
+        onToggle={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText("work")).toBeInTheDocument();
+  });
+
+  it("places the add form above existing todos", () => {
+    renderWithTheme(
+      <TodoList
+        todos={[{ id: 1, title: "Existing", completed: false }]}
+        onAdd={jest.fn()}
+        onToggle={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    const form = screen.getByLabelText("New todo").closest("form");
+    const item = screen.getByText("Existing");
+    expect(form.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

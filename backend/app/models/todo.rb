@@ -1,4 +1,6 @@
 class Todo < ApplicationRecord
+  include HasCategory
+
   belongs_to :day
 
   validates :title, presence: true
@@ -14,13 +16,17 @@ class Todo < ApplicationRecord
       title: title,
       completed: completed,
       position: position
-    }
+    }.merge(category_payload)
   end
 
   private
 
   def set_defaults
     self.completed = false if completed.nil?
-    self.position ||= (day&.todos&.maximum(:position) || -1) + 1
+    return if position.present?
+
+    # New todos land at the top of the day list.
+    day&.todos&.update_all("position = position + 1")
+    self.position = 0
   end
 end

@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { useState } from "react";
+import { entryTint } from "../../utils/categories";
 import Button from "../Button";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { formatClock } from "../TimePicker/TimePicker";
@@ -13,18 +14,6 @@ import {
   ScheduleEntryCard,
   TitleToggle
 } from "../ScheduleList/ScheduleList.styles";
-
-const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
-const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
-
-/** Prefer explicit hex (custom tags + Google classic palette); else custom default. */
-const entryTint = (item) => {
-  if (item.category_color) return item.category_color;
-  if (!item.category) return "";
-  const isPreset = PRESET_CATEGORIES.includes(item.category);
-  if (!isPreset) return DEFAULT_CUSTOM_COLOR;
-  return "";
-};
 
 const formatRange = (startsAt, endsAt) =>
   endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt);

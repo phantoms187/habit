@@ -2,21 +2,20 @@ import { UserButton } from "@clerk/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "../Button";
+import DayAgenda from "../DayAgenda";
 import { HeaderActions } from "../Header/Header.styles";
-import ScheduleList from "../ScheduleList";
 import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
-import {
-  createScheduleItem,
-  deleteScheduleItem,
-  fetchDay,
-  updateDay,
-  updateScheduleItem
-} from "../../api/client";
+import { createScheduleItem, deleteScheduleItem, fetchDay } from "../../api/client";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
-import { isLocalIsoDate, localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
-import AgendaScheduleBoard from "./AgendaScheduleBoard";
+import {
+  formatLocalIsoDate,
+  isLocalIsoDate,
+  localIsoDate,
+  startOfMonth,
+  startOfWeekSunday
+} from "../../utils/localDate";
 import { renderPeriodNav } from "./periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
 import { HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
@@ -26,6 +25,10 @@ const emptyScheduleDay = {
   wake_at: "07:11",
   bed_at: "00:11"
 };
+
+/** Same title format as one day on Weekly (`EEE, MMM d`). */
+const dayCardTitle = (isoDate) =>
+  formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
 
 const VALID_VIEWS = new Set(TIMEFRAME_VIEWS.map((view) => view.id));
 
@@ -142,21 +145,18 @@ const SchedulePage = () => {
       {activeView === "daily" && error ? <Status $error>{error}</Status> : null}
       <SchedulePane>
         {activeView === "daily" ? (
-          <ScheduleList
+          <DayAgenda
             key={date}
+            title={dayCardTitle(date)}
             items={day.schedule_items || []}
             wakeAt={day.wake_at || ""}
             bedAt={day.bed_at || ""}
-            onWakeChange={(wakeAt) => run(() => updateDay(date, { wake_at: wakeAt }))}
-            onBedChange={(bedAt) => run(() => updateDay(date, { bed_at: bedAt }))}
             onAdd={(item) => run(() => createScheduleItem(date, item))}
-            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
         ) : null}
         {activeView === "weekly" ? <WeeklyScheduleBoard weekStart={weekStart} /> : null}
         {activeView === "monthly" ? <MonthlyScheduleBoard monthStart={monthStart} /> : null}
-        {activeView === "agenda" ? <AgendaScheduleBoard weekStart={weekStart} /> : null}
       </SchedulePane>
     </SidebarLayout>
   );

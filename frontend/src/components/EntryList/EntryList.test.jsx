@@ -56,4 +56,14 @@ describe("EntryList", () => {
     expect(screen.getByText("Stretch")).toBeInTheDocument();
     expect(screen.getByText("exercise")).toBeInTheDocument();
   });
+
+  it("places the add form above existing items", () => {
+    renderWithTheme(
+      <EntryList {...baseProps} items={[{ id: 1, title: "Existing" }]} onAdd={jest.fn()} />
+    );
+
+    const form = screen.getByLabelText("New priority").closest("form");
+    const item = screen.getByText("Existing");
+    expect(form.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });

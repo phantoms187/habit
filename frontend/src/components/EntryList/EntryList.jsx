@@ -119,6 +119,27 @@ const EntryList = ({
           ) : null
         }
       >
+        <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
+          <Control>
+            <Input
+              ref={inputRef}
+              id={id}
+              aria-label={fieldLabel}
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder={placeholder}
+              tabIndex={adding ? 0 : -1}
+            />
+            <Button
+              type="submit"
+              variant="icon"
+              aria-label={`Save ${fieldLabel}`}
+              tabIndex={adding ? 0 : -1}
+            >
+              ✓
+            </Button>
+          </Control>
+        </FadeForm>
         {items.length === 0 && empty ? <Empty>{empty}</Empty> : null}
         {items.length > 0 ? (
           <Stack>
@@ -161,27 +182,6 @@ const EntryList = ({
             )}
           </Stack>
         ) : null}
-        <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
-          <Control>
-            <Input
-              ref={inputRef}
-              id={id}
-              aria-label={fieldLabel}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder={placeholder}
-              tabIndex={adding ? 0 : -1}
-            />
-            <Button
-              type="submit"
-              variant="icon"
-              aria-label={`Save ${fieldLabel}`}
-              tabIndex={adding ? 0 : -1}
-            >
-              ✓
-            </Button>
-          </Control>
-        </FadeForm>
       </Card>
       {dialog}
     </>

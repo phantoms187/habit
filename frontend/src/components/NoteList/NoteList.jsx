@@ -101,14 +101,6 @@ const NoteList = ({ notes, onAdd, onDelete, showAdd = true, empty = DEFAULT_EMPT
         ) : null
       }
     >
-      {notes.length === 0 && empty ? <Empty>{empty}</Empty> : null}
-      {notes.length > 0 ? (
-        <Stack>
-          {notes.map((note) => (
-            <NoteCard key={note.id} note={note} onDelete={onDelete} />
-          ))}
-        </Stack>
-      ) : null}
       <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>
         <TitleField>
           <FieldLabel htmlFor="note-title">Title</FieldLabel>
@@ -137,6 +129,14 @@ const NoteList = ({ notes, onAdd, onDelete, showAdd = true, empty = DEFAULT_EMPT
           tabIndex={adding ? 0 : -1}
         />
       </FadeForm>
+      {notes.length === 0 && empty ? <Empty>{empty}</Empty> : null}
+      {notes.length > 0 ? (
+        <Stack>
+          {notes.map((note) => (
+            <NoteCard key={note.id} note={note} onDelete={onDelete} />
+          ))}
+        </Stack>
+      ) : null}
     </Card>
   );
 };

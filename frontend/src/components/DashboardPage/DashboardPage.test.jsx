@@ -41,6 +41,9 @@ describe("DashboardPage", () => {
 
     expect(screen.getByRole("tablist", { name: "Dashboard views" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Weekly" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Monthly" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
     const previous = screen.getByRole("button", { name: "Previous" });
     const tablist = screen.getByRole("tablist", { name: "Dashboard views" });
     expect(previous.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

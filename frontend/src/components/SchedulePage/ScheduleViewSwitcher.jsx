@@ -5,8 +5,7 @@ import { ViewButton, ViewSwitcher } from "./SchedulePage.styles";
 export const TIMEFRAME_VIEWS = [
   { id: "daily", label: "Daily" },
   { id: "weekly", label: "Weekly" },
-  { id: "monthly", label: "Monthly" },
-  { id: "agenda", label: "Agenda" }
+  { id: "monthly", label: "Monthly" }
 ];
 
 /** @deprecated use TIMEFRAME_VIEWS */

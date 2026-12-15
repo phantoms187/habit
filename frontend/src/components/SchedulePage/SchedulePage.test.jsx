@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
-import { localIsoDate } from "../../utils/localDate";
+import { formatLocalIsoDate, localIsoDate } from "../../utils/localDate";
 import SchedulePage from "./SchedulePage";
 import * as api from "../../api/client";
 
@@ -17,6 +17,9 @@ jest.mock("@clerk/react", () => ({
   })
 }));
 
+const dayCardTitle = (isoDate) =>
+  formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
+
 const payload = {
   id: 1,
   date: "2026-11-13",
@@ -30,7 +33,7 @@ const renderSchedule = (path = "/schedule/daily") =>
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/schedule/:view" element={<SchedulePage />} />
-        <Route path="/dashboard" element={<p>Dashboard hub</p>} />
+        <Route path="/dashboard/:view" element={<p>Dashboard hub</p>} />
       </Routes>
     </MemoryRouter>
   );
@@ -47,16 +50,20 @@ describe("SchedulePage", () => {
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Weekly" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Monthly" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Agenda" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
+    expect(screen.getByText(dayCardTitle(localIsoDate()))).toBeInTheDocument();
+    expect(screen.getByText("7:11am - Wake Up")).toBeInTheDocument();
+    expect(screen.getByText("12:11am - Bed Time")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add Event" }).length).toBeGreaterThan(0);
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalledWith(localIsoDate());
     });
   });
 
-  it("loads the date from ?date= and shows Google-imported items", async () => {
+  it("loads the date from ?date= and shows Google-imported items on the weekly-style day card", async () => {
     api.fetchDay.mockImplementation(async (date) => ({
       ...payload,
       date,
@@ -75,6 +82,7 @@ describe("SchedulePage", () => {
     renderSchedule("/schedule/daily?date=2026-11-28");
 
     expect(await screen.findByText("Imported standup")).toBeInTheDocument();
+    expect(screen.getByText(dayCardTitle("2026-11-28"))).toBeInTheDocument();
     expect(api.fetchDay).toHaveBeenCalledWith("2026-11-28");
   });
 
@@ -90,7 +98,13 @@ describe("SchedulePage", () => {
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveTextContent("Daily");
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveTextContent("Weekly");
     expect(screen.getByRole("tab", { name: "Monthly" })).toHaveTextContent("Monthly");
-    expect(screen.getByRole("tab", { name: "Agenda" })).toHaveTextContent("Agenda");
+    expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
+  });
+
+  it("redirects the removed agenda view to daily", async () => {
+    renderSchedule("/schedule/agenda");
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Walk")).toBeInTheDocument();
   });
 
   it("switches to weekly view from the top buttons only", async () => {

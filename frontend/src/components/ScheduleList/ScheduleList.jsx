@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import {
+  DEFAULT_CUSTOM_COLOR,
+  PRESET_CATEGORIES,
+  entryTint as sharedEntryTint
+} from "../../utils/categories";
 import Button from "../Button";
 import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
@@ -120,8 +125,6 @@ export const layoutDayBlocks = (blocks) => {
   return { layout, overflow };
 };
 
-const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
-const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
 const DAY_MINUTES = 24 * 60;
 
 const parseMinutes = (value) => {
@@ -395,14 +398,7 @@ const ScheduleList = ({
     setFormOpen(false);
   };
 
-  const entryTint = (item) => {
-    // Explicit hex wins (custom tags + Google Calendar classic backgrounds).
-    if (item.category_color) return item.category_color;
-    if (!item.category) return "";
-    const isPreset = PRESET_CATEGORIES.includes(item.category);
-    if (!isPreset) return DEFAULT_CUSTOM_COLOR;
-    return "";
-  };
+  const entryTint = sharedEntryTint;
 
   const allSlots = halfHourSlots(wakeAt, bedAt);
   const endCapGaps = buildEndCapGaps(items, wakeAt, bedAt);

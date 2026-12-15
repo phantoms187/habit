@@ -5,7 +5,7 @@ export const HEADER_PERIOD_LABEL_MIN_HEIGHT = "calc(28px * 1.2 + 0.15rem + 16px 
 
 export const DateLabel = styled.p`
   margin: 0;
-  flex: 0 1 auto;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   text-align: center;
@@ -18,14 +18,12 @@ export const DateLabel = styled.p`
   }};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
-  white-space: ${({ $allowWrap }) => ($allowWrap ? "normal" : "nowrap")};
-  overflow: ${({ $allowWrap }) => ($allowWrap ? "visible" : "hidden")};
-  text-overflow: ${({ $allowWrap }) => ($allowWrap ? "clip" : "ellipsis")};
-  line-height: ${({ $allowWrap, $onHeader }) => {
-    if ($allowWrap) return 1.25;
-    if ($onHeader) return 1.2;
-    return "inherit";
-  }};
+  /* Stay within the middle 65%; grow vertically instead of widening. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  line-height: ${({ $onHeader }) => ($onHeader ? 1.25 : 1.3)};
 
   > sup {
     font-size: 0.55em;
@@ -49,7 +47,7 @@ export const WeekLabelStack = styled.div`
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
-  flex: 0 1 auto;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
@@ -78,7 +76,7 @@ export const WeekLabelStack = styled.div`
 export const DateLabelButton = styled.button`
   margin: 0;
   padding: 0;
-  flex: 0 1 auto;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   border: 0;
@@ -88,10 +86,12 @@ export const DateLabelButton = styled.button`
   font-size: ${({ $onHeader }) => ($onHeader ? "28px" : "1.2rem")};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: ${({ $onHeader }) => ($onHeader ? 1.2 : "inherit")};
+  /* Middle 65% only — wrap / grow height rather than widen. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+  line-height: 1.25;
   cursor: pointer;
 
   &:hover,
@@ -115,25 +115,25 @@ export const LabelAnchor = styled.div`
   position: relative;
   z-index: 1;
   display: flex;
-  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   overflow: visible;
 `;
 
 /**
- * Prev | Date | Next — fixed 42px gaps (not space-between / far apart).
- * min-height matches weekly/agenda so daily/monthly don't shrink the header.
+ * Prev (17.5%) | Date (65%, centered, wraps vertically) | Next (17.5%).
+ * Side columns fill the remaining horizontal space; date never widens past 65%.
+ * min-height matches weekly so daily/monthly don't shrink the header.
  */
 export const Controls = styled.div`
-  display: inline-flex;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: 17.5% 65% 17.5%;
   align-items: center;
-  justify-content: center;
-  gap: 42px;
-  width: auto;
+  justify-items: stretch;
+  width: 100%;
   max-width: 100%;
   min-width: 0;
   min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
@@ -141,44 +141,43 @@ export const Controls = styled.div`
   margin: 0 auto;
   overflow: visible;
 
-  > button {
-    flex: 0 0 auto;
+  /* Prev / Next sit centered in the equal outer 17.5% columns; slight radius (not pills). */
+  > button:first-of-type,
+  > button:last-of-type {
+    justify-self: center;
+    align-self: center;
+    box-sizing: border-box;
+    border-radius: ${({ theme }) => theme.radii.sm};
   }
 
-  @media (max-width: 520px) {
-    flex-wrap: wrap;
-    row-gap: 0.45rem;
-    column-gap: 42px;
-
-    > button:first-of-type {
-      order: 1;
-    }
-
-    > ${DateLabel},
-    > ${DateLabelButton},
-    > ${LabelAnchor},
-    > ${WeekLabelStack} {
-      order: 0;
-      flex: 1 0 100%;
-    }
-
-    > button:last-of-type {
-      order: 1;
-    }
+  > ${LabelAnchor},
+  > ${DateLabelButton},
+  > ${WeekLabelStack},
+  > ${DateLabel} {
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 `;
 
-/** Icon-only prev/next in the header (left/right arrows). */
+/**
+ * Prev/next in the date switcher outer columns.
+ * Square when the column allows (≥ 2.1rem); equal widths; slight radius (not pills).
+ */
 export const HeaderNavButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
   margin: 0;
-  padding: 0.35rem;
-  min-width: 2.1rem;
+  padding: 0.25rem;
+  width: min(100%, 2.1rem);
+  min-width: 0;
+  height: 2.1rem;
   min-height: 2.1rem;
+  box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.sage};
-  border-radius: ${({ theme }) => theme.radii.pill};
+  border-radius: ${({ theme }) => theme.radii.sm};
   background: transparent;
   box-shadow: none;
   color: ${({ theme }) => theme.colors.white};
