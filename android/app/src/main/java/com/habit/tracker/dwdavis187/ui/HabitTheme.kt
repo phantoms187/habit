@@ -1,4 +1,4 @@
-package com.habit.tracker.ui
+package com.habit.tracker.dwdavis187.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
@@ -8,14 +8,26 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
-/** Opaque, high-contrast palette. Color stays a secondary cue on Kaleido 3. */
+/**
+ * Same tokens as frontend/src/theme.js so the native shell matches the mobile web UI.
+ * Display type is a serif (Fraunces fallback); body type is a sans (Nunito fallback).
+ */
 object HabitColors {
     val paper = Color(0xFFFCFAF6)
+    val white = Color(0xFFFCFAF6)
+    val cream = Color(0xFFF4EFE6)
+    val parchment = Color(0xFFE8DCC8)
+    val sand = Color(0xFFD9C7A5)
     val ink = Color(0xFF1A2421)
     val forest = Color(0xFF1B4332)
-    val muted = Color(0xFF3D4A44)
+    val forestDeep = Color(0xFF081C15)
+    val moss = Color(0xFF2D6A4F)
+    val sage = Color(0xFF52B788)
+    val fern = Color(0xFF95D5B2)
+    val muted = Color(0xFF5C6B63)
+    val bark = Color(0xFF6F4E37)
     val line = Color(0xFF1A2421)
-    val danger = Color(0xFF3A1018)
+    val danger = Color(0xFF9B4444)
 }
 
 private val scheme = lightColorScheme(
@@ -47,7 +59,7 @@ fun HabitTheme(content: @Composable () -> Unit) {
                 color = HabitColors.ink,
             ),
             titleLarge = TextStyle(
-                fontFamily = FontFamily.SansSerif,
+                fontFamily = FontFamily.Serif,
                 fontSize = 28.sp,
                 lineHeight = 34.sp,
                 color = HabitColors.ink,

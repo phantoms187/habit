@@ -1,9 +1,11 @@
-package com.habit.tracker.api
+package com.habit.tracker.dwdavis187.api
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.serializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
@@ -51,34 +53,15 @@ class HabitApi(
         return json.decodeFromString(DayPayload.serializer(), request("PATCH", "/days/$date", body))
     }
 
-    suspend fun createTodo(
-        date: String,
-        title: String,
-        category: String? = null,
-        categoryColor: String? = null,
-    ): Todo {
+    suspend fun createTodo(date: String, title: String): Todo {
         val body = buildJsonObject {
             put("date", date)
-            put(
-                "todo",
-                buildJsonObject {
-                    put("title", title)
-                    if (category != null) put("category", category)
-                    if (categoryColor != null) put("category_color", categoryColor)
-                },
-            )
+            put("todo", buildJsonObject { put("title", title) })
         }
         return json.decodeFromString(Todo.serializer(), request("POST", "/todos", body))
     }
 
-    suspend fun updateTodo(
-        id: Long,
-        title: String? = null,
-        completed: Boolean? = null,
-        position: Int? = null,
-        category: String? = null,
-        categoryColor: String? = null,
-    ): Todo {
+    suspend fun updateTodo(id: Long, title: String? = null, completed: Boolean? = null, position: Int? = null): Todo {
         val body = buildJsonObject {
             put(
                 "todo",
@@ -86,22 +69,6 @@ class HabitApi(
                     if (title != null) put("title", title)
                     if (completed != null) put("completed", completed)
                     if (position != null) put("position", position)
-                    if (category != null) put("category", category)
-                    if (categoryColor != null) put("category_color", categoryColor)
-                },
-            )
-        }
-        return json.decodeFromString(Todo.serializer(), request("PATCH", "/todos/$id", body))
-    }
-
-    /** Set or clear a task category; empty color clears custom hex so preset pastels apply. */
-    suspend fun updateTodoCategory(id: Long, category: String?): Todo {
-        val body = buildJsonObject {
-            put(
-                "todo",
-                buildJsonObject {
-                    put("category", category.orEmpty())
-                    put("category_color", "")
                 },
             )
         }
@@ -194,8 +161,102 @@ class HabitApi(
         request("DELETE", "/focus_items/$id")
     }
 
+    suspend fun fetchDaysUntil(): List<DaysUntilEntry> =
+        decodeList(request("GET", "/days_until_entries"))
+
+    suspend fun createDaysUntil(title: String, date: String): DaysUntilEntry {
+        val body = buildJsonObject {
+            put("days_until_entry", buildJsonObject {
+                put("title", title)
+                put("date", date)
+            })
+        }
+        return json.decodeFromString(DaysUntilEntry.serializer(), request("POST", "/days_until_entries", body))
+    }
+
+    suspend fun updateDaysUntil(id: Long, title: String, date: String): DaysUntilEntry {
+        val body = buildJsonObject {
+            put("days_until_entry", buildJsonObject {
+                put("title", title)
+                put("date", date)
+            })
+        }
+        return json.decodeFromString(DaysUntilEntry.serializer(), request("PATCH", "/days_until_entries/$id", body))
+    }
+
+    suspend fun deleteDaysUntil(id: Long) {
+        request("DELETE", "/days_until_entries/$id")
+    }
+
+    suspend fun fetchDogs(): List<DogActivity> = decodeList(request("GET", "/dogs"))
+
+    suspend fun createDog(title: String): DogActivity {
+        val body = buildJsonObject { put("dog", buildJsonObject { put("title", title) }) }
+        return json.decodeFromString(DogActivity.serializer(), request("POST", "/dogs", body))
+    }
+
+    suspend fun updateDog(id: Long, title: String): DogActivity {
+        val body = buildJsonObject { put("dog", buildJsonObject { put("title", title) }) }
+        return json.decodeFromString(DogActivity.serializer(), request("PATCH", "/dogs/$id", body))
+    }
+
+    suspend fun deleteDog(id: Long) {
+        request("DELETE", "/dogs/$id")
+    }
+
+    suspend fun fetchTimes(month: String): List<TimesEntry> =
+        decodeList(request("GET", "/times_this_month_entries?month=$month"))
+
+    suspend fun createTime(title: String, month: String): TimesEntry {
+        val body = buildJsonObject {
+            put("times_this_month_entry", buildJsonObject {
+                put("title", title)
+                put("count", 0)
+                put("month", month)
+            })
+        }
+        return json.decodeFromString(TimesEntry.serializer(), request("POST", "/times_this_month_entries?month=$month", body))
+    }
+
+    suspend fun updateTime(id: Long, month: String, title: String? = null, count: Int? = null): TimesEntry {
+        val body = buildJsonObject {
+            put("times_this_month_entry", buildJsonObject {
+                if (title != null) put("title", title)
+                if (count != null) put("count", count)
+                put("month", month)
+            })
+        }
+        return json.decodeFromString(TimesEntry.serializer(), request("PATCH", "/times_this_month_entries/$id?month=$month", body))
+    }
+
+    suspend fun deleteTime(id: Long) {
+        request("DELETE", "/times_this_month_entries/$id")
+    }
+
+    suspend fun fetchRecordings(date: String): List<Recording> =
+        decodeList(request("GET", "/recordings?date=$date"))
+
+    suspend fun createRecording(date: String, name: String, mimeType: String, audioBase64: String?): Recording {
+        val body = buildJsonObject {
+            put("recording", buildJsonObject {
+                put("date", date)
+                put("name", name)
+                put("mime_type", mimeType)
+                if (audioBase64 != null) put("data_base64", audioBase64)
+            })
+        }
+        return json.decodeFromString(Recording.serializer(), request("POST", "/recordings", body))
+    }
+
+    suspend fun deleteRecording(id: Long) {
+        request("DELETE", "/recordings/$id")
+    }
+
     /** Google Calendar status is still a stub on the server and may return 501. */
     suspend fun googleCalendarStatus(): String = request("GET", "/google_calendar/status")
+
+    private inline fun <reified T> decodeList(text: String): List<T> =
+        json.decodeFromString(ListSerializer(serializer<T>()), text)
 
     private suspend fun request(method: String, path: String, body: JsonObject? = null): String =
         withContext(Dispatchers.IO) {
