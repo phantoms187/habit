@@ -59,7 +59,12 @@ class ClerkJwtVerifier
       unverified_header = JWT.decode(token, nil, false).last
       kid = unverified_header["kid"]
       jwk = find_jwk(kid)
-      raise Error, "No matching JWKS key for kid=#{kid.inspect}" unless jwk
+      unless jwk
+        raise Error,
+              "No matching JWKS key for kid=#{kid.inspect} " \
+              "(CLERK_ISSUER=#{issuer.inspect}). " \
+              "Issuer must match the Clerk instance in VITE_CLERK_PUBLISHABLE_KEY."
+      end
 
       payload, = JWT.decode(
         token,
