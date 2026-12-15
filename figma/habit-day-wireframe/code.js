@@ -1,4 +1,4 @@
-/* Full-fidelity Habit wireframe — matches main @ a1c78cb theme + chrome. */
+/* Full-fidelity Habit wireframe — date-nav squares hug label (PR #103 a99a5c1). */
 const forest = { r: 0x1b / 255, g: 0x43 / 255, b: 0x32 / 255 };
 const forestDeep = { r: 0x08 / 255, g: 0x1c / 255, b: 0x15 / 255 };
 const moss = { r: 0x2d / 255, g: 0x6a / 255, b: 0x4f / 255 };
@@ -176,15 +176,37 @@ function pillBtn(parent, label, x, y, w, h, active) {
   return node;
 }
 
-function chevron(parent, name, x, y, dir) {
-  const node = frame(parent, name, x, y, 34, 34);
-  node.cornerRadius = 999;
+/** Square prev/next — matches web HeaderNavButton 2.1rem / Android 44.dp, radii.sm. */
+const DATE_NAV_SIDE = 34;
+const DATE_NAV_GAP = 4;
+const DATE_NAV_RADIUS = 8;
+
+function dateNavButton(parent, name, x, y, dir) {
+  const node = frame(parent, name, x, y, DATE_NAV_SIDE, DATE_NAV_SIDE);
+  node.cornerRadius = DATE_NAV_RADIUS;
   node.fills = [];
   stroke(node, sage);
   const g = placeText(node, dir === "prev" ? "<" : ">", 0, 0, 16, bodyBold, white);
-  g.x = (34 - g.width) / 2;
-  g.y = (34 - g.height) / 2 - 1;
+  g.x = (DATE_NAV_SIDE - g.width) / 2;
+  g.y = (DATE_NAV_SIDE - g.height) / 2 - 1;
   return node;
+}
+
+/**
+ * Centered prev + date + next cluster (no 17.5|65|17.5 columns).
+ * Buttons sit flush against the date label with DATE_NAV_GAP.
+ */
+function placeDateNavCluster(header, centerX, midY, labelNodes) {
+  const nodes = Array.isArray(labelNodes) ? labelNodes : [labelNodes];
+  let minX = Infinity;
+  let maxX = -Infinity;
+  nodes.forEach((n) => {
+    if (n.x < minX) minX = n.x;
+    if (n.x + n.width > maxX) maxX = n.x + n.width;
+  });
+  const btnY = midY - DATE_NAV_SIDE / 2;
+  dateNavButton(header, "Prev", minX - DATE_NAV_GAP - DATE_NAV_SIDE, btnY, "prev");
+  dateNavButton(header, "Next", maxX + DATE_NAV_GAP, btnY, "next");
 }
 
 function card(parent, name, x, y, w, h) {
@@ -273,41 +295,38 @@ function buildShell(screen, opts) {
     lineHeight: { unit: "PIXELS", value: 22 }
   });
 
-  // Center timeframe stack
+  // Center timeframe: prev + date + next hug (no side columns)
   const centerX = W / 2;
   const activeView = opts.activeView || "Daily";
   if (opts.mode === "weekly") {
-    chevron(header, "Prev", centerX - 230, 22, "prev");
-    const week = placeText(header, "Week 49", 0, 14, 28, displayBold, white, {
+    const week = placeText(header, "Week 50", 0, 14, 28, displayBold, white, {
       lineHeight: { unit: "PIXELS", value: 34 }
     });
     week.x = centerX - week.width / 2;
-    const range = placeText(header, "Sun, Nov 30 - Sat, Dec 6, 2026", 0, 50, 16, displayBold, white, {
+    const range = placeText(header, "Sun, Dec 14 – Sat, Dec 20, 2026", 0, 50, 16, displayBold, white, {
       lineHeight: { unit: "PIXELS", value: 20 }
     });
     range.x = centerX - range.width / 2;
-    chevron(header, "Next", centerX + 196, 22, "next");
+    placeDateNavCluster(header, centerX, 42, [week, range]);
   } else if (opts.mode === "monthly") {
-    chevron(header, "Prev", centerX - 180, 28, "prev");
-    const label = placeText(header, "December 2026", 0, 28, 28, displayBold, white, {
+    const label = placeText(header, "Dec 2026", 0, 28, 28, displayBold, white, {
       lineHeight: { unit: "PIXELS", value: 34 }
     });
     label.x = centerX - label.width / 2;
-    chevron(header, "Next", centerX + 146, 28, "next");
+    placeDateNavCluster(header, centerX, 28 + label.height / 2, label);
   } else {
-    chevron(header, "Prev", centerX - 250, 28, "prev");
-    const label = placeText(header, opts.dateLabel || "Tuesday, December 1, 2026", 0, 28, 28, displayBold, white, {
+    const label = placeText(header, opts.dateLabel || "Mon, Dec 14, 2026", 0, 28, 28, displayBold, white, {
       lineHeight: { unit: "PIXELS", value: 34 }
     });
     label.x = centerX - label.width / 2;
-    chevron(header, "Next", centerX + 216, 28, "next");
+    placeDateNavCluster(header, centerX, 28 + label.height / 2, label);
   }
 
+  // Web chrome: Daily / Weekly / Monthly only (Agenda removed)
   const views = [
     { label: "Daily", w: 72 },
     { label: "Weekly", w: 84 },
-    { label: "Monthly", w: 92 },
-    { label: "Agenda", w: 84 }
+    { label: "Monthly", w: 92 }
   ];
   const viewsW = views.reduce((sum, v) => sum + v.w, 0) + 8 * (views.length - 1);
   let vx = centerX - viewsW / 2;
@@ -709,7 +728,7 @@ function buildPickers(screen) {
   });
   placeText(
     screen,
-    "Daily: month grid (month left / year right). Monthly: month+year. Weekly/Agenda: whole-week highlight + hover week.",
+    "Daily: month grid (month left / year right). Monthly: month+year. Weekly: whole-week highlight + hover week.",
     40,
     78,
     14,
@@ -720,7 +739,7 @@ function buildPickers(screen) {
   placeText(screen, "Daily", 40, 120, 16, displayBold, forest);
   monthGrid(screen, 40, 148, false);
 
-  placeText(screen, "Weekly / Agenda", 370, 120, 16, displayBold, forest);
+  placeText(screen, "Weekly", 370, 120, 16, displayBold, forest);
   monthGrid(screen, 370, 148, true);
 
   placeText(screen, "Monthly", 700, 120, 16, displayBold, forest);
@@ -742,6 +761,91 @@ function buildPickers(screen) {
     const t = placeText(cell, m, 0, 0, 14, bodyBold, selected ? paper : bark);
     t.x = (78 - t.width) / 2;
     t.y = (40 - t.height) / 2;
+  });
+}
+
+/** Android phone chrome — same square date-nav cluster as web (44.dp ≈ 44px). */
+function buildAndroidDaily(screen) {
+  pageBg(screen);
+  const W = screen.width;
+  const headerH = 168;
+  const header = frame(screen, "Android header", 0, 0, W, headerH);
+  headerGradient(header);
+
+  const mark = frame(header, "Mark", 18, 16, 38, 38);
+  mark.fills = solid(moss);
+  mark.cornerRadius = 12;
+  const markT = placeText(mark, "H", 0, 0, 16, displayBold, white, {
+    letterSpacing: { unit: "PERCENT", value: -2 }
+  });
+  markT.x = (38 - markT.width) / 2;
+  markT.y = (38 - markT.height) / 2;
+  placeText(header, "Habit", 68, 14, 24, displayBold, white, {
+    letterSpacing: { unit: "PERCENT", value: -2 },
+    lineHeight: { unit: "PIXELS", value: 28 }
+  });
+  placeText(header, "Let's get going!", 68, 42, 13, body, sage);
+
+  const today = frame(header, "Today", W - 86, 20, 68, 30);
+  today.cornerRadius = 999;
+  today.fills = [];
+  stroke(today, sage);
+  const tt = placeText(today, "Today", 0, 0, 13, bodyBold, white);
+  tt.x = (68 - tt.width) / 2;
+  tt.y = (30 - tt.height) / 2;
+
+  // Android DateNavSide = 44.dp squares, DateNavGap = 4.dp
+  const androidSide = 44;
+  const androidGap = 4;
+  const label = placeText(header, "Mon, Dec 14, 2026", 0, 78, 22, displayBold, white, {
+    lineHeight: { unit: "PIXELS", value: 28 }
+  });
+  label.x = (W - label.width) / 2;
+  const btnY = 78 + label.height / 2 - androidSide / 2;
+  const prev = frame(header, "Prev", label.x - androidGap - androidSide, btnY, androidSide, androidSide);
+  prev.cornerRadius = DATE_NAV_RADIUS;
+  prev.fills = [];
+  stroke(prev, sage);
+  const pg = placeText(prev, "<", 0, 0, 20, bodyBold, white);
+  pg.x = (androidSide - pg.width) / 2;
+  pg.y = (androidSide - pg.height) / 2 - 1;
+  const next = frame(header, "Next", label.x + label.width + androidGap, btnY, androidSide, androidSide);
+  next.cornerRadius = DATE_NAV_RADIUS;
+  next.fills = [];
+  stroke(next, sage);
+  const ng = placeText(next, ">", 0, 0, 20, bodyBold, white);
+  ng.x = (androidSide - ng.width) / 2;
+  ng.y = (androidSide - ng.height) / 2 - 1;
+
+  const views = [
+    { label: "Daily", w: 64 },
+    { label: "Weekly", w: 72 },
+    { label: "Monthly", w: 80 }
+  ];
+  const viewsW = views.reduce((sum, v) => sum + v.w, 0) + 7 * (views.length - 1);
+  let vx = (W - viewsW) / 2;
+  views.forEach((v) => {
+    pillBtn(header, v.label, vx, 128, v.w, 26, v.label === "Daily");
+    vx += v.w + 7;
+  });
+
+  // Content stub + bottom tabs (phone shell)
+  const board = card(screen, "Daily board", 16, headerH + 16, W - 32, 220);
+  placeText(board, "I'm Excited about:", 16, 16, 20, displayBold, forest, {
+    letterSpacing: { unit: "PERCENT", value: -2 }
+  });
+  placeText(board, "Phone stack — date-nav mirrors web squares.", 16, 52, 13, body, muted);
+
+  const tabs = frame(screen, "Bottom tabs", 0, screen.height - 64, W, 64);
+  sidebarGradient(tabs);
+  const tabW = (W - 24) / 2;
+  ["Dashboard", "Schedule"].forEach((label, i) => {
+    const tab = frame(tabs, label, 12 + i * (tabW + 0), 10, tabW, 44);
+    tab.cornerRadius = 14;
+    tab.fills = i === 0 ? solid(moss) : [];
+    const t = placeText(tab, label, 0, 0, 12, bodyBold, white);
+    t.x = (tabW - t.width) / 2;
+    t.y = (44 - t.height) / 2;
   });
 }
 
@@ -781,7 +885,7 @@ async function main() {
     { family: "Segoe UI", style: "Italic" }
   ]);
 
-  figma.currentPage.name = "Main chrome - Dec 2026 times-month sync";
+  figma.currentPage.name = "Date-nav squares - Dec 2026 sync";
   figma.currentPage.children
     .filter(
       (node) =>
@@ -794,11 +898,13 @@ async function main() {
 
   // Dashboard frames are wider so the Exercise | Days until | Times this month
   // top-right cluster stays readable (matches ≥900px 3-up slots on main).
+  // Date-nav: square buttons hugging the label; no 17.5|65|17.5 columns (PR #103).
   const specs = [
     ["Habit / Dashboard / Daily display", 1680, 980, (s) => buildDashboard(s, false)],
     ["Habit / Dashboard / Daily edit", 1680, 980, (s) => buildDashboard(s, true)],
     ["Habit / Schedule / Daily gaps", 1440, 900, buildScheduleDaily],
     ["Habit / Schedule / Weekly header", 1440, 700, buildScheduleWeekly],
+    ["Habit / Android / Daily date-nav", 390, 780, buildAndroidDaily],
     ["Calendar pickers (main)", 1100, 560, buildPickers]
   ];
 
@@ -830,7 +936,7 @@ async function main() {
     figma.closePlugin("FIDELITY ERROR: " + errors[0]);
     return;
   }
-  figma.closePlugin("Full-fidelity Habit wireframe synced to main render.");
+  figma.closePlugin("View Wireframe: date-nav squares hugging label (web + Android).");
 }
 
 main().catch((error) => {
