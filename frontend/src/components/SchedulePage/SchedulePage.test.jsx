@@ -57,6 +57,7 @@ describe("SchedulePage", () => {
     expect(screen.getByText(dayCardTitle(localIsoDate()))).toBeInTheDocument();
     expect(screen.getByText("7:11am - Wake Up")).toBeInTheDocument();
     expect(screen.getByText("12:11am - Bed Time")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Add Event" }).length).toBeGreaterThan(0);
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalledWith(localIsoDate());
     });

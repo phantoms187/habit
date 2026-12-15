@@ -31,7 +31,8 @@ export const HeaderRow = styled.div`
   justify-content: space-between;
   gap: 0.5rem;
   margin: 0 0
-    ${({ $hasSubtitle, $empty }) => ($empty ? "0" : $hasSubtitle ? "0.35rem" : "1.15rem")};
+    ${({ $flushHeader, $hasSubtitle, $empty }) =>
+      $flushHeader ? "0" : $empty ? "0" : $hasSubtitle ? "0.35rem" : "1.15rem"};
   min-width: 0;
   max-width: 100%;
 `;

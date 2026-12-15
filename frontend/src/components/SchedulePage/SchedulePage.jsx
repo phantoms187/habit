@@ -7,7 +7,7 @@ import { HeaderActions } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
-import { deleteScheduleItem, fetchDay } from "../../api/client";
+import { createScheduleItem, deleteScheduleItem, fetchDay } from "../../api/client";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
   formatLocalIsoDate,
@@ -152,6 +152,7 @@ const SchedulePage = () => {
             items={day.schedule_items || []}
             wakeAt={day.wake_at || ""}
             bedAt={day.bed_at || ""}
+            onAdd={(item) => run(() => createScheduleItem(date, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
         ) : null}
