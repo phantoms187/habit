@@ -94,8 +94,8 @@ private val pill = RoundedCornerShape(999.dp)
 /** Modest corner radius for prev/next date nav (matches web theme.radii.sm). */
 private val DateNavShape = RoundedCornerShape(8.dp)
 
-/** Preferred square side; when the outer column is narrower, width shrinks (vertical rect). */
-private val DateNavSide = 44.dp
+/** Preferred width; height = width × 1.2 (matches web HeaderNavButton). Narrow columns shrink both. */
+private val DateNavWidth = 44.dp
 
 /**
  * Desktop shell breakpoint — mirrors web SidebarLayout (≥901px) and DailyBoardGrid (≥900px).
@@ -328,9 +328,21 @@ private fun MobileHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            HeaderIconButton("Previous", "‹", onPrevious, Modifier.weight(0.175f))
+            HeaderIconButton(
+                label = "Previous",
+                glyph = "‹",
+                onClick = onPrevious,
+                isPrevious = true,
+                modifier = Modifier.weight(0.175f),
+            )
             PeriodLabel(timeframe, date, weekStart, monthStart, Modifier.weight(0.65f))
-            HeaderIconButton("Next", "›", onNext, Modifier.weight(0.175f))
+            HeaderIconButton(
+                label = "Next",
+                glyph = "›",
+                onClick = onNext,
+                isPrevious = false,
+                modifier = Modifier.weight(0.175f),
+            )
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -420,17 +432,19 @@ private fun HeaderIconButton(
     label: String,
     glyph: String,
     onClick: () -> Unit,
+    isPrevious: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    // Outer weight column sizes both buttons equally; prefer a square, else vertical rect.
+    // Outer 17.5% column; hug the date (prev → end of left col, next → start of right). Height = width × 1.2.
     BoxWithConstraints(
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (isPrevious) Alignment.CenterEnd else Alignment.CenterStart,
         modifier = modifier,
     ) {
-        val width = min(maxWidth, DateNavSide)
+        val width = min(maxWidth, DateNavWidth)
+        val height = width * 1.2f
         Box(
             Modifier
-                .size(width = width, height = DateNavSide)
+                .size(width = width, height = height)
                 .clip(DateNavShape)
                 .border(1.dp, HabitColors.sage, DateNavShape)
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),

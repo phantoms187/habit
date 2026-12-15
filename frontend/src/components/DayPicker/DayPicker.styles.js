@@ -141,10 +141,16 @@ export const Controls = styled.div`
   margin: 0 auto;
   overflow: visible;
 
-  /* Prev / Next sit centered in the equal outer 17.5% columns; slight radius (not pills). */
-  > button:first-of-type,
+  /* Prev/Next hug the date: flush to the inner edge of each 17.5% column. */
+  > button:first-of-type {
+    justify-self: end;
+    align-self: center;
+    box-sizing: border-box;
+    border-radius: ${({ theme }) => theme.radii.sm};
+  }
+
   > button:last-of-type {
-    justify-self: center;
+    justify-self: start;
     align-self: center;
     box-sizing: border-box;
     border-radius: ${({ theme }) => theme.radii.sm};
@@ -163,7 +169,7 @@ export const Controls = styled.div`
 
 /**
  * Prev/next in the date switcher outer columns.
- * Square when the column allows (≥ 2.1rem); equal widths; slight radius (not pills).
+ * Equal size; height = width × 1.2 (vertically rectangular); slight radius (not pills).
  */
 export const HeaderNavButton = styled.button`
   display: inline-flex;
@@ -173,8 +179,10 @@ export const HeaderNavButton = styled.button`
   padding: 0.25rem;
   width: min(100%, 2.1rem);
   min-width: 0;
-  height: 2.1rem;
-  min-height: 2.1rem;
+  /* aspect-ratio is width/height; 1/1.2 ⇒ height = width × 1.2 */
+  aspect-ratio: 1 / 1.2;
+  height: auto;
+  min-height: 0;
   box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: ${({ theme }) => theme.radii.sm};
