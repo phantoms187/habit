@@ -5,7 +5,7 @@ export const HEADER_PERIOD_LABEL_MIN_HEIGHT = "calc(28px * 1.2 + 0.15rem + 16px 
 
 export const DateLabel = styled.p`
   margin: 0;
-  width: 100%;
+  width: auto;
   min-width: 0;
   max-width: 100%;
   text-align: center;
@@ -18,7 +18,7 @@ export const DateLabel = styled.p`
   }};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
-  /* Stay within the middle 65%; grow vertically instead of widening. */
+  /* Size to content; wrap vertically rather than stretching the header. */
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -47,7 +47,7 @@ export const WeekLabelStack = styled.div`
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
-  width: 100%;
+  width: auto;
   min-width: 0;
   max-width: 100%;
   min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
@@ -76,7 +76,7 @@ export const WeekLabelStack = styled.div`
 export const DateLabelButton = styled.button`
   margin: 0;
   padding: 0;
-  width: 100%;
+  width: auto;
   min-width: 0;
   max-width: 100%;
   border: 0;
@@ -86,7 +86,7 @@ export const DateLabelButton = styled.button`
   font-size: ${({ $onHeader }) => ($onHeader ? "28px" : "1.2rem")};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
-  /* Middle 65% only — wrap / grow height rather than widen. */
+  /* Size to the label; wrap / grow height rather than stretch sideways. */
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -117,22 +117,21 @@ export const LabelAnchor = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  width: auto;
   min-width: 0;
   max-width: 100%;
   overflow: visible;
 `;
 
 /**
- * Prev (17.5%) | Date (65%, centered, wraps vertically) | Next (17.5%).
- * Side columns fill the remaining horizontal space; date never widens past 65%.
- * min-height matches weekly so daily/monthly don't shrink the header.
+ * Prev + date + next as one centered cluster — no side columns.
+ * Buttons sit against the date label; min-height matches weekly header.
  */
 export const Controls = styled.div`
-  display: grid;
-  grid-template-columns: 17.5% 65% 17.5%;
+  display: flex;
   align-items: center;
-  justify-items: stretch;
+  justify-content: center;
+  gap: 0.25rem;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -141,11 +140,9 @@ export const Controls = styled.div`
   margin: 0 auto;
   overflow: visible;
 
-  /* Prev / Next sit centered in the equal outer 17.5% columns; slight radius (not pills). */
   > button:first-of-type,
   > button:last-of-type {
-    justify-self: center;
-    align-self: center;
+    flex: 0 0 auto;
     box-sizing: border-box;
     border-radius: ${({ theme }) => theme.radii.sm};
   }
@@ -154,16 +151,17 @@ export const Controls = styled.div`
   > ${DateLabelButton},
   > ${WeekLabelStack},
   > ${DateLabel} {
-    justify-self: stretch;
-    width: 100%;
+    flex: 0 1 auto;
+    width: auto;
     min-width: 0;
-    max-width: 100%;
+    /* Leave room for the two square nav buttons + gaps. */
+    max-width: calc(100% - 4.7rem);
   }
 `;
 
 /**
- * Prev/next in the date switcher outer columns.
- * Square when the column allows (≥ 2.1rem); equal widths; slight radius (not pills).
+ * Prev/next flanking the date label.
+ * Square footprint; slight radius (not pills).
  */
 export const HeaderNavButton = styled.button`
   display: inline-flex;
@@ -171,10 +169,12 @@ export const HeaderNavButton = styled.button`
   justify-content: center;
   margin: 0;
   padding: 0.25rem;
-  width: min(100%, 2.1rem);
-  min-width: 0;
+  flex: 0 0 auto;
+  width: 2.1rem;
   height: 2.1rem;
+  min-width: 2.1rem;
   min-height: 2.1rem;
+  aspect-ratio: 1;
   box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: ${({ theme }) => theme.radii.sm};

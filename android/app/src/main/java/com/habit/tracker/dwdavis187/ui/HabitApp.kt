@@ -45,7 +45,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.clerk.api.Clerk
 import com.clerk.api.session.Session
@@ -94,8 +93,11 @@ private val pill = RoundedCornerShape(999.dp)
 /** Modest corner radius for prev/next date nav (matches web theme.radii.sm). */
 private val DateNavShape = RoundedCornerShape(8.dp)
 
-/** Preferred square side; when the outer column is narrower, width shrinks (vertical rect). */
+/** Square side for prev/next (matches web HeaderNavButton 2.1rem). */
 private val DateNavSide = 44.dp
+
+/** Gap between nav buttons and the date label (matches web Controls gap). */
+private val DateNavGap = 4.dp
 
 /**
  * Desktop shell breakpoint — mirrors web SidebarLayout (≥901px) and DailyBoardGrid (≥900px).
@@ -323,14 +325,23 @@ private fun MobileHeader(
             }
             HeaderPill("Today", onToday)
         }
-        // Prev (17.5%) | date (65%, wraps) | Next (17.5%) — matches web DayPicker Controls.
+        // Prev + date + next as one centered cluster — matches web DayPicker Controls (no side columns).
         Row(
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            HeaderIconButton("Previous", "‹", onPrevious, Modifier.weight(0.175f))
-            PeriodLabel(timeframe, date, weekStart, monthStart, Modifier.weight(0.65f))
-            HeaderIconButton("Next", "›", onNext, Modifier.weight(0.175f))
+            HeaderIconButton(label = "Previous", glyph = "‹", onClick = onPrevious)
+            PeriodLabel(
+                timeframe = timeframe,
+                date = date,
+                weekStart = weekStart,
+                monthStart = monthStart,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(horizontal = DateNavGap),
+            )
+            HeaderIconButton(label = "Next", glyph = "›", onClick = onNext)
         }
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
@@ -355,19 +366,19 @@ private fun PeriodLabel(
     when (timeframe) {
         Timeframe.Daily -> Text(
             LocalDates.parse(date).format(shortDate),
-            modifier = modifier.padding(horizontal = 4.dp),
+            modifier = modifier,
             color = HabitColors.white,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp,
             lineHeight = 28.sp,
             textAlign = TextAlign.Center,
-            // Grow vertically inside the middle 65%; do not ellipsize sideways.
+            // Size to the label; wrap vertically rather than stretching sideways.
             softWrap = true,
         )
         Timeframe.Monthly -> Text(
             LocalDates.parse(monthStart).format(monthLabel),
-            modifier = modifier.padding(horizontal = 4.dp),
+            modifier = modifier,
             color = HabitColors.white,
             fontFamily = FontFamily.Serif,
             fontWeight = FontWeight.Bold,
@@ -380,7 +391,7 @@ private fun PeriodLabel(
             val end = start.plusDays(6)
             val week = start.plusDays(1).get(WeekFields.ISO.weekOfWeekBasedYear())
             Column(
-                modifier.padding(horizontal = 4.dp),
+                modifier,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Week $week", color = HabitColors.white, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp)
@@ -420,24 +431,17 @@ private fun HeaderIconButton(
     label: String,
     glyph: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    // Outer weight column sizes both buttons equally; prefer a square, else vertical rect.
-    BoxWithConstraints(
+    // Square button flanking the date label (matches web HeaderNavButton).
+    Box(
+        Modifier
+            .size(DateNavSide)
+            .clip(DateNavShape)
+            .border(1.dp, HabitColors.sage, DateNavShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
-        modifier = modifier,
     ) {
-        val width = min(maxWidth, DateNavSide)
-        Box(
-            Modifier
-                .size(width = width, height = DateNavSide)
-                .clip(DateNavShape)
-                .border(1.dp, HabitColors.sage, DateNavShape)
-                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(glyph, color = HabitColors.white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        }
+        Text(glyph, color = HabitColors.white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
