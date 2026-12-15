@@ -36,4 +36,12 @@ class LocalDatesTest {
         assertEquals("2026-12-11", LocalDates.shift("2026-12-10", 1))
         assertEquals("2026-12-09", LocalDates.shift("2026-12-10", -1))
     }
+
+    @Test
+    fun formatsAbbreviatedDisplayDates() {
+        // 2026-12-14 is a Monday.
+        assertEquals("Mon, Dec 14", LocalDates.formatDisplay("2026-12-14"))
+        // 2026-11-13 is a Friday.
+        assertEquals("Fri, Nov 13", LocalDates.formatDisplay("2026-11-13"))
+    }
 }

@@ -18,7 +18,7 @@ const emptyDay = {
 const SPINNER_DELAY_MS = 3000;
 
 const dayTitle = (isoDate) =>
-  formatLocalIsoDate(isoDate, { weekday: "long", month: "short", day: "numeric" });
+  formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
 
 /**
  * Flat chronological week list — placeholder fourth Schedule view ("Agenda").
