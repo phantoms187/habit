@@ -1,4 +1,4 @@
-package com.habit.tracker.api
+package com.habit.tracker.dwdavis187.api
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -51,6 +51,37 @@ data class DayPayload(
     val excitements: List<FocusItem> = emptyList(),
     val exercises: List<FocusItem> = emptyList(),
     val priorities: List<FocusItem> = emptyList(),
+)
+
+@Serializable
+data class DaysUntilEntry(
+    val id: Long,
+    val title: String,
+    val date: String,
+)
+
+@Serializable
+data class DogActivity(
+    val id: Long,
+    val title: String,
+)
+
+@Serializable
+data class TimesEntry(
+    val id: Long,
+    val title: String,
+    val count: Int = 0,
+    val month: String? = null,
+)
+
+@Serializable
+data class Recording(
+    val id: Long,
+    val name: String,
+    @SerialName("mime_type") val mimeType: String = "audio/webm",
+    val date: String,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("byte_size") val byteSize: Int = 0,
 )
 
 @Serializable

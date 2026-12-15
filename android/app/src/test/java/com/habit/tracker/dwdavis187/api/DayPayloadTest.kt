@@ -1,4 +1,4 @@
-package com.habit.tracker.api
+package com.habit.tracker.dwdavis187.api
 
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals

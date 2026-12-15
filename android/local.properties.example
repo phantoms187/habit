@@ -1,12 +1,21 @@
 # Copy to local.properties (gitignored). Never put a Clerk secret key here.
 # sdk.dir is written by Android Studio; set it if Gradle cannot find the SDK.
-# sdk.dir=/path/to/Android/Sdk
+# sdk.dir=C:\\Users\\dwd18\\AppData\\Local\\Android\\Sdk
 
 # Clerk publishable key only (pk_test_… or pk_live_…). The secret key stays on the server.
+# Production Habit (custom domain habit.dwdavis187.dev / clerk.habit.dwdavis187.dev):
+#   use the production VITE_CLERK_PUBLISHABLE_KEY (pk_live_… for clerk.habit.dwdavis187.dev).
+# Local Rails against a development Clerk instance: use that instance's pk_test_… key.
 CLERK_PUBLISHABLE_KEY=pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
-# Rails API base, including /api/v1. Emulator loopback to the host machine is 10.0.2.2.
-HABIT_API_BASE_URL=http://10.0.2.2:3000/api/v1
+# Rails API base, including /api/v1.
+# Prefer the live API when testing the custom-domain cutover (matches web VITE_API_BASE):
+HABIT_API_BASE_URL=https://habit-00to.onrender.com/api/v1
+# Same API through the portfolio custom-domain proxy:
+# HABIT_API_BASE_URL=https://dwdavis187.dev/api/v1
+# Local Rails from the Android emulator (host loopback):
+# HABIT_API_BASE_URL=http://10.0.2.2:3000/api/v1
+# Do not use habit-three-delta.vercel.app or other retired hosts as the API base.
 
 # Optional. Leave false until handwriting on notes is in scope.
 # When true, pen hooks may start onyxsdk-pen raw drawing. Finger and stylus taps still work without it.

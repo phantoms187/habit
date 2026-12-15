@@ -1,4 +1,4 @@
-package com.habit.tracker.config
+package com.habit.tracker.dwdavis187.config
 
 /**
  * Clerk keys that may ship in the app. Publishable keys only.

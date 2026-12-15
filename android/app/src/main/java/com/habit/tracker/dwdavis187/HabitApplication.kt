@@ -1,8 +1,8 @@
-package com.habit.tracker
+package com.habit.tracker.dwdavis187
 
 import android.app.Application
 import com.clerk.api.Clerk
-import com.habit.tracker.config.ClerkConfig
+import com.habit.tracker.dwdavis187.config.ClerkConfig
 
 class HabitApplication : Application() {
     override fun onCreate() {

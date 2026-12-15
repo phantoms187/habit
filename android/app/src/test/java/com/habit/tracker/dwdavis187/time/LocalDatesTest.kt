@@ -1,4 +1,4 @@
-package com.habit.tracker.time
+package com.habit.tracker.dwdavis187.time
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
