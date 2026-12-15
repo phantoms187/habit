@@ -19,8 +19,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.OutlinedTextField
@@ -41,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -606,10 +610,22 @@ private fun ItemRow(label: String, detail: String? = null, onEdit: (() -> Unit)?
             }
         }
         if (onEdit != null) {
-            Text("Edit", color = HabitColors.moss, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onEdit))
+            EditButton(onEdit)
         }
         RemoveButton(onRemove)
     }
+}
+
+@Composable
+private fun EditButton(onEdit: () -> Unit) {
+    Icon(
+        imageVector = Icons.Filled.Edit,
+        contentDescription = "Edit",
+        tint = HabitColors.moss,
+        modifier = Modifier
+            .size(22.dp)
+            .clickable(role = Role.Button, onClick = onEdit),
+    )
 }
 
 @Composable
