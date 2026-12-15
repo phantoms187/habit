@@ -53,4 +53,29 @@ describe("TodoItem", () => {
       { category: "music", category_color: null }
     );
   });
+
+  it("paints the whole task row with the category schedule surface", () => {
+    renderWithTheme(
+      <TodoItem
+        todo={{ ...todo, category: "work", category_color: null }}
+        onToggle={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    const entry = screen.getByTestId("todo-entry");
+    expect(entry).toHaveAttribute("data-entry-style", "category");
+    expect(entry).toHaveTextContent("Drink water");
+    expect(screen.getByText("work")).toBeInTheDocument();
+  });
+
+  it("uses the default parchment schedule surface when uncategorized", () => {
+    renderWithTheme(
+      <TodoItem todo={todo} onToggle={jest.fn()} onDelete={jest.fn()} />
+    );
+
+    const entry = screen.getByTestId("todo-entry");
+    expect(entry).toHaveAttribute("data-entry-style", "default");
+    expect(entry).toHaveTextContent("No category");
+  });
 });
