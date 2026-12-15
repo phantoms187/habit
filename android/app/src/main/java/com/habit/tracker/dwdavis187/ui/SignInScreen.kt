@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -31,11 +32,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.clerk.api.Clerk
@@ -82,7 +86,8 @@ fun SignInScreen() {
                 .background(headerBrush)
                 // Keep the whole top nav (logo + title) clear of the status bar.
                 .padding(start = 18.dp, end = 18.dp, top = 42.dp, bottom = 22.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            // Top-align so "Habit" sits level with the top edge of the H logo (not vertically centered).
+            verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
@@ -91,9 +96,36 @@ fun SignInScreen() {
             ) {
                 Text("H", color = HabitColors.paper, fontFamily = FontFamily.Serif, fontSize = 22.sp)
             }
-            Column {
-                Text("Habit", color = HabitColors.paper, fontFamily = FontFamily.Serif, fontSize = 27.sp)
-                Text("Sign in to continue", color = HabitColors.sage, fontFamily = FontFamily.SansSerif, fontSize = 15.sp)
+            // Nudge up so the Habit glyph top meets the logo top (serif still leaves a few dp after trim).
+            Column(Modifier.offset(y = (-4).dp)) {
+                Text(
+                    "Habit",
+                    style = TextStyle(
+                        color = HabitColors.paper,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 27.sp,
+                        lineHeight = 30.sp,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        lineHeightStyle = LineHeightStyle(
+                            alignment = LineHeightStyle.Alignment.Top,
+                            trim = LineHeightStyle.Trim.Both,
+                        ),
+                    ),
+                )
+                Text(
+                    "Sign in to continue",
+                    style = TextStyle(
+                        color = HabitColors.sage,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 15.sp,
+                        lineHeight = 18.sp,
+                        platformStyle = PlatformTextStyle(includeFontPadding = false),
+                        lineHeightStyle = LineHeightStyle(
+                            alignment = LineHeightStyle.Alignment.Top,
+                            trim = LineHeightStyle.Trim.Both,
+                        ),
+                    ),
+                )
             }
         }
         Column(
