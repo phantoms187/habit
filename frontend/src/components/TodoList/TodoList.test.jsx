@@ -54,6 +54,36 @@ describe("TodoList", () => {
     expect(screen.getByText("work")).toBeInTheDocument();
   });
 
+  it("changes an existing task category and color payload", async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn();
+    renderWithTheme(
+      <TodoList
+        todos={[
+          {
+            id: 1,
+            title: "Deep work",
+            completed: false,
+            category: "work",
+            category_color: null
+          }
+        ]}
+        onAdd={jest.fn()}
+        onToggle={jest.fn()}
+        onDelete={jest.fn()}
+        onUpdate={onUpdate}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Change category for Deep work" }));
+    await user.click(screen.getByRole("button", { name: "health" }));
+
+    expect(onUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 1, title: "Deep work" }),
+      { category: "health", category_color: null }
+    );
+  });
+
   it("places the add form above existing todos", () => {
     renderWithTheme(
       <TodoList

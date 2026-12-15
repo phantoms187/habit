@@ -32,4 +32,25 @@ describe("TodoItem", () => {
     expect(onDelete).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
+
+  it("lets the user change category among agenda presets", async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn();
+    renderWithTheme(
+      <TodoItem
+        todo={{ ...todo, category: "dogs" }}
+        onToggle={jest.fn()}
+        onDelete={jest.fn()}
+        onUpdate={onUpdate}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Change category for Drink water" }));
+    await user.click(screen.getByRole("button", { name: "music" }));
+
+    expect(onUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "dogs" }),
+      { category: "music", category_color: null }
+    );
+  });
 });

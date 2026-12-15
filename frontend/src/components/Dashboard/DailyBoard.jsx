@@ -131,6 +131,7 @@ const DailyBoard = ({ date }) => {
               onAdd={(todo) => run(() => createTodo(date, todo))}
               onToggle={(todo) => run(() => updateTodo(todo.id, { completed: !todo.completed }))}
               onDelete={(todo) => run(() => deleteTodo(todo.id))}
+              onUpdate={(todo, patch) => run(() => updateTodo(todo.id, patch))}
               showAdd
             />
           </TodosSlot>

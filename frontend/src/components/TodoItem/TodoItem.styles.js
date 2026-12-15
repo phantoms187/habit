@@ -30,5 +30,12 @@ export const Meta = styled.div`
   grid-column: 2;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.35rem;
+  font-size: 0.85rem;
+  color: ${({ theme }) => theme.colors.muted};
+`;
+
+export const Picker = styled.div`
+  grid-column: 1 / -1;
 `;
