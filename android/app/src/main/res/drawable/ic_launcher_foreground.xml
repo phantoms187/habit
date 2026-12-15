@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White H sized to match docs/play-store/icon-512.png on a 108dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Left stem -->
+    <path
+        android:fillColor="@color/ic_launcher_foreground"
+        android:pathData="M39.45,39.66h7.38v32.27h-7.38z" />
+    <!-- Right stem -->
+    <path
+        android:fillColor="@color/ic_launcher_foreground"
+        android:pathData="M60.12,39.66h7.38v32.27h-7.38z" />
+    <!-- Crossbar -->
+    <path
+        android:fillColor="@color/ic_launcher_foreground"
+        android:pathData="M39.45,52.52h28.05v6.33h-28.05z" />
+</vector>
