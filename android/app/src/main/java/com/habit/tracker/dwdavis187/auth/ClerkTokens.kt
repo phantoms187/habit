@@ -1,10 +1,10 @@
-package com.habit.tracker.auth
+package com.habit.tracker.dwdavis187.auth
 
 import com.clerk.api.Clerk
 import com.clerk.api.network.serialization.ClerkResult
-import com.habit.tracker.BuildConfig
-import com.habit.tracker.api.TokenProvider
-import com.habit.tracker.config.ClerkConfig
+import com.habit.tracker.dwdavis187.BuildConfig
+import com.habit.tracker.dwdavis187.api.TokenProvider
+import com.habit.tracker.dwdavis187.config.ClerkConfig
 
 /** Reads the current Clerk session JWT. Tokens are not logged. */
 class ClerkTokens : TokenProvider {

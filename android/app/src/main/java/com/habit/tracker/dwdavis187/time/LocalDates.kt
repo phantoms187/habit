@@ -1,9 +1,8 @@
-package com.habit.tracker.time
+package com.habit.tracker.dwdavis187.time
 
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Calendar dates as YYYY-MM-DD in the device timezone, matching the web client.
@@ -12,9 +11,6 @@ import java.util.Locale
 object LocalDates {
     private val iso: DateTimeFormatter = DateTimeFormatter.ISO_LOCAL_DATE
     private val isoPattern = Regex("""^\d{4}-\d{2}-\d{2}$""")
-    /** User-visible date: abbreviated weekday + month, e.g. "Mon, Dec 14". */
-    private val display: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)
 
     fun today(zone: ZoneId = ZoneId.systemDefault()): String =
         LocalDate.now(zone).format(iso)
@@ -24,9 +20,6 @@ object LocalDates {
     fun parse(isoDate: String): LocalDate = LocalDate.parse(isoDate, iso)
 
     fun format(date: LocalDate): String = date.format(iso)
-
-    /** Abbreviated display label matching the web app ("Mon, Dec 14"). */
-    fun formatDisplay(isoDate: String): String = parse(isoDate).format(display)
 
     fun shift(isoDate: String, days: Long): String = format(parse(isoDate).plusDays(days))
 

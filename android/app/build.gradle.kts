@@ -31,6 +31,9 @@ val clerkPublishableKey = configValue(
     "CLERK_PUBLISHABLE_KEY",
     "pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
 )
+// Fallback for CI / unset local.properties. Prefer production HTTPS when testing
+// the custom-domain cutover: https://habit-00to.onrender.com/api/v1 (web VITE_API_BASE)
+// or https://dwdavis187.dev/api/v1 (portfolio proxy). Do not use habit-three-delta.
 val habitApiBaseUrl = configValue(
     "HABIT_API_BASE_URL",
     "http://10.0.2.2:3000/api/v1",
@@ -45,11 +48,11 @@ if (hasReleaseKeystore) {
 }
 
 android {
-    namespace = "com.habit.tracker"
+    namespace = "com.habit.tracker.dwdavis187"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.habit.tracker"
+        applicationId = "com.habit.tracker.dwdavis187"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -138,6 +141,7 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.foundation:foundation")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
