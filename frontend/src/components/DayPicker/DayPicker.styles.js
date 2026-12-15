@@ -126,7 +126,7 @@ export const LabelAnchor = styled.div`
 /**
  * Prev (17.5%) | Date (65%, centered, wraps vertically) | Next (17.5%).
  * Side columns fill the remaining horizontal space; date never widens past 65%.
- * min-height matches weekly/agenda so daily/monthly don't shrink the header.
+ * min-height matches weekly so daily/monthly don't shrink the header.
  */
 export const Controls = styled.div`
   display: grid;

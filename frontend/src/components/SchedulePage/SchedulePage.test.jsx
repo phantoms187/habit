@@ -33,7 +33,7 @@ const renderSchedule = (path = "/schedule/daily") =>
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/schedule/:view" element={<SchedulePage />} />
-        <Route path="/dashboard" element={<p>Dashboard hub</p>} />
+        <Route path="/dashboard/:view" element={<p>Dashboard hub</p>} />
       </Routes>
     </MemoryRouter>
   );
@@ -50,7 +50,7 @@ describe("SchedulePage", () => {
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Weekly" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Monthly" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Agenda" })).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
@@ -98,7 +98,13 @@ describe("SchedulePage", () => {
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveTextContent("Daily");
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveTextContent("Weekly");
     expect(screen.getByRole("tab", { name: "Monthly" })).toHaveTextContent("Monthly");
-    expect(screen.getByRole("tab", { name: "Agenda" })).toHaveTextContent("Agenda");
+    expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
+  });
+
+  it("redirects the removed agenda view to daily", async () => {
+    renderSchedule("/schedule/agenda");
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("Walk")).toBeInTheDocument();
   });
 
   it("switches to weekly view from the top buttons only", async () => {

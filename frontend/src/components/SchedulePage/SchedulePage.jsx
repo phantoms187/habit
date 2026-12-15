@@ -16,7 +16,6 @@ import {
   startOfMonth,
   startOfWeekSunday
 } from "../../utils/localDate";
-import AgendaScheduleBoard from "./AgendaScheduleBoard";
 import { renderPeriodNav } from "./periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
 import { HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
@@ -158,7 +157,6 @@ const SchedulePage = () => {
         ) : null}
         {activeView === "weekly" ? <WeeklyScheduleBoard weekStart={weekStart} /> : null}
         {activeView === "monthly" ? <MonthlyScheduleBoard monthStart={monthStart} /> : null}
-        {activeView === "agenda" ? <AgendaScheduleBoard weekStart={weekStart} /> : null}
       </SchedulePane>
     </SidebarLayout>
   );

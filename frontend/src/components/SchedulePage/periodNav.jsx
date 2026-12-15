@@ -13,7 +13,7 @@ export const renderPeriodNav = ({
   setWeekStart,
   setMonthStart
 }) => {
-  if (activeView === "weekly" || activeView === "agenda") {
+  if (activeView === "weekly") {
     return <WeekPicker weekStart={weekStart} onChange={setWeekStart} variant="header" />;
   }
   if (activeView === "monthly") {
