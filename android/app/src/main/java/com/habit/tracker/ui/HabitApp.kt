@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,12 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
@@ -50,6 +53,16 @@ import com.habit.tracker.domain.HabitCategories
 import com.habit.tracker.onyx.EpdRefresh
 import com.habit.tracker.time.LocalDates
 import kotlinx.coroutines.launch
+
+/**
+ * Locked health category pastels — keep in sync with web
+ * ScheduleList CATEGORY_FILLS / CATEGORY_DEEP_FILLS (`health`).
+ */
+private object HealthCategoryStyle {
+    val fill = Color(0xFFF0E4A8)
+    val deepFill = Color(0xFFD4C86A)
+    val ink = HabitColors.forest
+}
 
 private enum class Section { Dashboard, Schedule }
 
@@ -274,7 +287,7 @@ private fun DashboardSection(
 
     Spacer(modifier = Modifier.height(12.dp))
     FocusBlock("Excitements", "excitement", "New excitement", day.excitements.map { it.title }, busy, onAddFocus)
-    FocusBlock("Exercises", "exercise", "New exercise", day.exercises.map { it.title }, busy, onAddFocus)
+    ExerciseFocusBlock(day.exercises.map { it.title }, busy, onAddFocus)
     FocusBlock("Priorities", "priority", "New priority", day.priorities.map { it.title }, busy, onAddFocus)
 }
 
@@ -418,6 +431,66 @@ private fun AddTaskRow(
                     draft = ""
                 }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+    }
+}
+
+/** Exercise entries match health category schedule bubbles (fill, chip, bold title). */
+@Composable
+private fun ExerciseFocusBlock(
+    items: List<String>,
+    busy: Boolean,
+    onAddFocus: (String, String) -> Unit,
+) {
+    Text("Exercises", fontSize = 20.sp, color = HabitColors.ink)
+    AddTaskRow(
+        placeholder = "New exercise",
+        enabled = !busy,
+        onAdd = { value -> onAddFocus("exercise", value) },
+    )
+    if (items.isEmpty()) {
+        Text("None", fontSize = 16.sp, color = HabitColors.muted)
+    }
+    items.forEach { title ->
+        ExerciseHealthEntry(title)
+    }
+    Spacer(Modifier.height(12.dp))
+}
+
+@Composable
+private fun ExerciseHealthEntry(title: String) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .border(1.dp, HealthCategoryStyle.deepFill.copy(alpha = 0.55f), shape)
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(HealthCategoryStyle.fill, HealthCategoryStyle.deepFill),
+                ),
+                shape = shape,
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = title,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = HealthCategoryStyle.ink,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "exercise",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = HealthCategoryStyle.ink,
+            modifier = Modifier
+                .align(Alignment.Start)
+                .border(1.dp, HealthCategoryStyle.ink, RoundedCornerShape(8.dp))
+                .background(HealthCategoryStyle.fill, RoundedCornerShape(8.dp))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
 }

@@ -135,3 +135,18 @@ export const Title = styled.h3`
   color: ${({ theme }) => theme.colors.forest};
   font-size: 1.05rem;
 `;
+
+/** Title inside health-styled schedule chrome (exercise entries). */
+export const ExerciseTitle = styled.p`
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0.1rem 0.15rem;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  font-size: inherit;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+`;
