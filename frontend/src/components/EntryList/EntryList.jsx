@@ -3,6 +3,13 @@ import PropTypes from "prop-types";
 import Button from "../Button";
 import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
+import {
+  CategoryTag,
+  EntryChrome,
+  EntryMeta,
+  MiniActions,
+  ScheduleEntryCard
+} from "../ScheduleList/ScheduleList.styles";
 import { Input } from "../TextInput/TextInput.styles";
 import {
   AddAction,
@@ -11,11 +18,15 @@ import {
   CloseLabel,
   Control,
   Empty,
+  ExerciseTitle,
   FadeForm,
   Row,
   Stack,
   Title
 } from "./EntryList.styles";
+
+/** Exercise rows reuse locked health category pastel surface + tag chrome. */
+const HEALTH_CATEGORY = "health";
 
 const EntryList = ({
   id,
@@ -34,6 +45,7 @@ const EntryList = ({
   const [value, setValue] = useState("");
   const inputRef = useRef(null);
   const { requestDelete, dialog } = useConfirmDelete();
+  const healthStyle = id === "exercise";
 
   useEffect(() => {
     if (adding) inputRef.current?.focus();
@@ -110,18 +122,43 @@ const EntryList = ({
         {items.length === 0 && empty ? <Empty>{empty}</Empty> : null}
         {items.length > 0 ? (
           <Stack>
-            {items.map((item) => (
-              <Row key={item.id}>
-                <Title>{item.title}</Title>
-                <Button
-                  variant="remove"
-                  aria-label="Remove"
-                  onClick={() => requestDelete(item.title, () => onDelete(item))}
+            {items.map((item) =>
+              healthStyle ? (
+                <ScheduleEntryCard
+                  key={item.id}
+                  $category={HEALTH_CATEGORY}
+                  data-entry-style="health"
+                  data-testid="exercise-entry"
                 >
-                  ×
-                </Button>
-              </Row>
-            ))}
+                  <EntryChrome>
+                    <ExerciseTitle>{item.title}</ExerciseTitle>
+                    <MiniActions>
+                      <Button
+                        variant="remove"
+                        aria-label="Remove"
+                        onClick={() => requestDelete(item.title, () => onDelete(item))}
+                      >
+                        ×
+                      </Button>
+                    </MiniActions>
+                  </EntryChrome>
+                  <EntryMeta>
+                    <CategoryTag $category={HEALTH_CATEGORY}>exercise</CategoryTag>
+                  </EntryMeta>
+                </ScheduleEntryCard>
+              ) : (
+                <Row key={item.id}>
+                  <Title>{item.title}</Title>
+                  <Button
+                    variant="remove"
+                    aria-label="Remove"
+                    onClick={() => requestDelete(item.title, () => onDelete(item))}
+                  >
+                    ×
+                  </Button>
+                </Row>
+              )
+            )}
           </Stack>
         ) : null}
         <FadeForm $open={adding} onSubmit={handleSubmit} aria-hidden={!adding}>

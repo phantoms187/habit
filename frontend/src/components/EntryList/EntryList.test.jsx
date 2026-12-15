@@ -36,4 +36,24 @@ describe("EntryList", () => {
     expect(screen.getByRole("button", { name: "Add Priority", expanded: false })).toBeInTheDocument();
     expect(screen.getByLabelText("New priority")).not.toHaveFocus();
   });
+
+  it("styles exercise entries like health category schedule items", () => {
+    renderWithTheme(
+      <EntryList
+        {...baseProps}
+        id="exercise"
+        title="Exercise"
+        empty="No exercise chosen yet."
+        fieldLabel="Exercise for the day"
+        addLabel="Add Exercise"
+        items={[{ id: 7, title: "Stretch" }]}
+        onAdd={jest.fn()}
+      />
+    );
+
+    const entry = screen.getByTestId("exercise-entry");
+    expect(entry).toHaveAttribute("data-entry-style", "health");
+    expect(screen.getByText("Stretch")).toBeInTheDocument();
+    expect(screen.getByText("exercise")).toBeInTheDocument();
+  });
 });
