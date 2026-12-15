@@ -17,13 +17,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,11 +40,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.collectAsState
 import com.clerk.api.Clerk
 import com.clerk.api.session.Session
 import com.habit.tracker.dwdavis187.BuildConfig
@@ -58,6 +63,19 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.pow
+
+private val PRESET_CATEGORIES = listOf("work", "dogs", "music", "health", "growth")
+private const val DEFAULT_CUSTOM_COLOR = "#D6D6D6"
+private const val DAY_MINUTES = 24 * 60
+
+/** Payload for creating a schedule item — mirrors web DayAgenda onAdd. */
+private data class NewScheduleEvent(
+    val title: String,
+    val startsAt: String,
+    val endsAt: String?,
+    val category: String?,
+    val categoryColor: String?,
+)
 
 private enum class Section { Dashboard, Schedule }
 
@@ -169,7 +187,13 @@ private fun HabitHome() {
                     onError = { error = it },
                 )
                 section == Section.Dashboard -> ScaffoldNote(timeframe)
-                timeframe == Timeframe.Daily -> DailySchedule(date = date, day = day)
+                timeframe == Timeframe.Daily -> DailySchedule(
+                    api = api,
+                    date = date,
+                    day = day,
+                    onReloadDay = { day = api.fetchDay(date) },
+                    onError = { error = it },
+                )
                 timeframe == Timeframe.Weekly || timeframe == Timeframe.Agenda -> WeekSchedule(
                     dates = LocalDates.daysOfWeekSunday(weekStart),
                     range = range,
@@ -377,9 +401,37 @@ private fun ScaffoldNote(timeframe: Timeframe) {
 }
 
 @Composable
-private fun DailySchedule(date: String, day: DayPayload?) {
-    // Same layout as one day in Weekly: title, wake/bed markers, schedule bubbles.
-    DayScheduleCard(iso = date, payload = day, titleFormatter = weekDayTitle)
+private fun DailySchedule(
+    api: HabitApi,
+    date: String,
+    day: DayPayload?,
+    onReloadDay: suspend () -> Unit,
+    onError: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    // Daily only: optional onAdd matches web DayAgenda (weekly cards stay read-only).
+    DayScheduleCard(
+        iso = date,
+        payload = day,
+        titleFormatter = weekDayTitle,
+        onAdd = { event ->
+            scope.launch {
+                try {
+                    api.createScheduleItem(
+                        date = date,
+                        title = event.title,
+                        startsAt = event.startsAt,
+                        endsAt = event.endsAt,
+                        category = event.category,
+                        categoryColor = event.categoryColor,
+                    )
+                    onReloadDay()
+                } catch (saveError: Exception) {
+                    onError(saveError.message ?: "Could not add event")
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -387,6 +439,7 @@ private fun WeekSchedule(dates: List<String>, range: Map<String, DayPayload>, ag
     val formatter = if (agenda) agendaTitle else weekDayTitle
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         dates.forEach { iso ->
+            // No onAdd — weekly/agenda stay read-only like web DayAgenda without onAdd.
             DayScheduleCard(iso = iso, payload = range[iso], titleFormatter = formatter)
         }
     }
@@ -398,21 +451,54 @@ private fun DayScheduleCard(
     iso: String,
     payload: DayPayload?,
     titleFormatter: DateTimeFormatter,
+    onAdd: ((NewScheduleEvent) -> Unit)? = null,
 ) {
+    val canAdd = onAdd != null
+    var formOpen by remember(iso) { mutableStateOf(false) }
+    var formError by remember(iso) { mutableStateOf("") }
+    val wakeAt = payload?.wakeAt.orEmpty()
+    val bedAt = payload?.bedAt.orEmpty()
+
+    fun closeForm() {
+        formOpen = false
+        formError = ""
+    }
+
     Column {
-        Text(
-            LocalDates.parse(iso).format(titleFormatter),
-            color = HabitColors.forest,
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 22.sp,
+        Row(
             // 20dp between date title and wake-up (matches web DayAgenda WakeMarker).
-            modifier = Modifier.padding(bottom = 20.dp),
-        )
+            Modifier.fillMaxWidth().padding(bottom = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                LocalDates.parse(iso).format(titleFormatter),
+                Modifier.weight(1f),
+                color = HabitColors.forest,
+                fontFamily = FontFamily.Serif,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 22.sp,
+            )
+            if (canAdd) {
+                Text(
+                    if (formOpen) "close" else "Add Event",
+                    color = HabitColors.forest,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    modifier = Modifier.clickable(role = Role.Button) {
+                        if (formOpen) closeForm() else {
+                            formOpen = true
+                            formError = ""
+                        }
+                    },
+                )
+            }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val items = payload?.scheduleItems.orEmpty()
-            if (validTime(payload?.wakeAt.orEmpty())) {
-                Marker("${formatClock(payload?.wakeAt.orEmpty())} - Wake Up")
+            if (validTime(wakeAt)) {
+                Marker("${formatClock(wakeAt)} - Wake Up")
             }
             if (items.isEmpty()) {
                 Text(
@@ -424,11 +510,263 @@ private fun DayScheduleCard(
             } else {
                 items.sortedBy { it.startsAt }.forEach { ScheduleBubble(it) }
             }
-            if (validTime(payload?.bedAt.orEmpty())) {
-                Marker("${formatClock(payload?.bedAt.orEmpty())} - Bed Time")
+            if (validTime(bedAt)) {
+                Marker("${formatClock(bedAt)} - Bed Time")
+            }
+            val addHandler = onAdd
+            if (addHandler != null && formOpen) {
+                AddEventForm(
+                    wakeAt = wakeAt,
+                    bedAt = bedAt,
+                    formError = formError,
+                    onFormError = { formError = it },
+                    onCancel = { closeForm() },
+                    onSubmit = { event ->
+                        addHandler(event)
+                        closeForm()
+                    },
+                )
             }
         }
     }
+}
+
+@Composable
+private fun AddEventForm(
+    wakeAt: String,
+    bedAt: String,
+    formError: String,
+    onFormError: (String) -> Unit,
+    onCancel: () -> Unit,
+    onSubmit: (NewScheduleEvent) -> Unit,
+) {
+    var eventTitle by remember { mutableStateOf("") }
+    var eventStart by remember { mutableStateOf("") }
+    var eventEnd by remember { mutableStateOf("") }
+    var eventDescription by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("") }
+    var customCategory by remember { mutableStateOf("") }
+    var customColor by remember { mutableStateOf(DEFAULT_CUSTOM_COLOR) }
+    var customOpen by remember { mutableStateOf(false) }
+    val wakeBedReady = boundsReady(wakeAt, bedAt)
+    val selectedCategory = if (customOpen) customCategory.trim() else category
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .clip(rowShape)
+            .background(HabitColors.cream)
+            .border(1.dp, HabitColors.parchment, rowShape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (!wakeBedReady) {
+            Text(
+                "Set wake-up and bedtime before adding events.",
+                color = HabitColors.danger,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 14.sp,
+            )
+        }
+        if (formError.isNotBlank()) {
+            Text(
+                formError,
+                color = HabitColors.danger,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 14.sp,
+            )
+        }
+        Text(
+            "Event title",
+            color = HabitColors.bark,
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ScheduleField(
+                value = eventTitle,
+                onValue = { eventTitle = it },
+                label = "Walk, cook, rest",
+                modifier = Modifier.weight(1f),
+                enabled = wakeBedReady,
+            )
+            Text(
+                "Add event",
+                color = if (wakeBedReady) HabitColors.forest else HabitColors.muted,
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier.clickable(enabled = wakeBedReady, role = Role.Button) {
+                    onFormError("")
+                    if (!wakeBedReady) {
+                        onFormError("Set wake-up and bedtime before adding events.")
+                        return@clickable
+                    }
+                    if (eventTitle.trim().isEmpty()) {
+                        onFormError("Add an event title.")
+                        return@clickable
+                    }
+                    if (eventStart.isBlank()) {
+                        onFormError("Pick or type a start time.")
+                        return@clickable
+                    }
+                    if (!validTime(eventStart)) {
+                        onFormError("Start time must be HH:MM.")
+                        return@clickable
+                    }
+                    val endValue = eventEnd.trim().ifBlank { null }
+                    if (endValue != null && !validTime(endValue)) {
+                        onFormError("End time must be HH:MM.")
+                        return@clickable
+                    }
+                    if (!eventWithinBounds(eventStart, endValue, wakeAt, bedAt)) {
+                        onFormError("Event must fall between wake-up and bedtime.")
+                        return@clickable
+                    }
+                    val isCustom = customOpen && selectedCategory.isNotEmpty()
+                    onSubmit(
+                        NewScheduleEvent(
+                            title = eventTitle.trim(),
+                            startsAt = eventStart,
+                            endsAt = endValue,
+                            category = selectedCategory.ifBlank { null },
+                            categoryColor = if (isCustom) {
+                                normalizeHex(customColor.ifBlank { DEFAULT_CUSTOM_COLOR })
+                            } else {
+                                null
+                            },
+                        ),
+                    )
+                },
+            )
+            Text(
+                "Cancel",
+                color = HabitColors.muted,
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onCancel),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScheduleField(
+                value = eventStart,
+                onValue = { eventStart = it },
+                label = "Start HH:MM",
+                modifier = Modifier.weight(1f),
+                keyboard = KeyboardType.Ascii,
+            )
+            ScheduleField(
+                value = eventEnd,
+                onValue = { eventEnd = it },
+                label = "End HH:MM",
+                modifier = Modifier.weight(1f),
+                keyboard = KeyboardType.Ascii,
+            )
+        }
+        Text(
+            "Category",
+            color = HabitColors.bark,
+            fontFamily = FontFamily.SansSerif,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            PRESET_CATEGORIES.forEach { name ->
+                val active = !customOpen && category == name
+                CategoryChip(name, active) {
+                    category = name
+                    customOpen = false
+                    customCategory = ""
+                    customColor = DEFAULT_CUSTOM_COLOR
+                }
+            }
+            CategoryChip("+", customOpen, label = "Add custom category") {
+                category = ""
+                customOpen = true
+                if (customColor.isBlank()) customColor = DEFAULT_CUSTOM_COLOR
+            }
+        }
+        if (customOpen) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ScheduleField(
+                    value = customCategory,
+                    onValue = { customCategory = it.take(40) },
+                    label = "Type a category",
+                    modifier = Modifier.weight(1f),
+                )
+                ScheduleField(
+                    value = customColor,
+                    onValue = { customColor = it },
+                    label = "#RRGGBB",
+                    modifier = Modifier.width(110.dp),
+                    keyboard = KeyboardType.Ascii,
+                )
+            }
+        }
+        ScheduleField(
+            value = eventDescription,
+            onValue = { eventDescription = it },
+            label = "Optional details",
+            singleLine = false,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp),
+        )
+    }
+}
+
+@Composable
+private fun CategoryChip(text: String, active: Boolean, label: String = text, onClick: () -> Unit) {
+    Text(
+        text,
+        color = if (active) HabitColors.white else HabitColors.forest,
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Bold,
+        fontSize = 13.sp,
+        modifier = Modifier
+            .clip(pill)
+            .border(1.dp, if (active) HabitColors.forest else HabitColors.parchment, pill)
+            .background(if (active) HabitColors.moss else HabitColors.white)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    )
+}
+
+@Composable
+private fun ScheduleField(
+    value: String,
+    onValue: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    singleLine: Boolean = true,
+    keyboard: KeyboardType = KeyboardType.Text,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValue,
+        modifier = modifier,
+        enabled = enabled,
+        label = { Text(label) },
+        singleLine = singleLine,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = HabitColors.moss,
+            unfocusedBorderColor = HabitColors.parchment,
+            focusedTextColor = HabitColors.ink,
+            unfocusedTextColor = HabitColors.ink,
+            cursorColor = HabitColors.forest,
+            disabledBorderColor = HabitColors.parchment,
+            disabledTextColor = HabitColors.muted,
+        ),
+    )
 }
 
 @Composable
@@ -575,12 +913,43 @@ private fun ordinal(day: Int): String {
     }
 }
 
+private fun normalizeHex(value: String): String {
+    val trimmed = value.trim()
+    val withHash = if (trimmed.startsWith("#")) trimmed else "#$trimmed"
+    return withHash.uppercase(Locale.US)
+}
+
 private fun validTime(value: String): Boolean = Regex("""^([01]\d|2[0-3]):[0-5]\d$""").matches(value)
 
 private fun parseMinutes(value: String): Int? {
     if (!validTime(value)) return null
     val parts = value.split(":")
     return parts[0].toInt() * 60 + parts[1].toInt()
+}
+
+/** Matches web ScheduleList.boundsReady — both wake and bed must be HH:MM. */
+private fun boundsReady(wakeAt: String, bedAt: String): Boolean =
+    validTime(wakeAt) && validTime(bedAt)
+
+/** Continuum minutes from wake (handles overnight), matching web timelineMinutes. */
+private fun timelineMinutes(hhmm: String, wakeAt: String): Int? {
+    val wake = parseMinutes(wakeAt) ?: return null
+    val t = parseMinutes(hhmm) ?: return null
+    return if (t < wake) t + DAY_MINUTES else t
+}
+
+/** Event start (and optional end) must sit strictly inside wake→bed — web eventWithinBounds. */
+private fun eventWithinBounds(startsAt: String, endsAt: String?, wakeAt: String, bedAt: String): Boolean {
+    if (!boundsReady(wakeAt, bedAt)) return false
+    val wake = parseMinutes(wakeAt) ?: return false
+    val bed = parseMinutes(bedAt) ?: return false
+    val endBound = if (bed <= wake) bed + DAY_MINUTES else bed
+    val start = timelineMinutes(startsAt, wakeAt) ?: return false
+    if (start <= wake || start >= endBound) return false
+    if (endsAt.isNullOrBlank()) return true
+    var end = timelineMinutes(endsAt, wakeAt) ?: return false
+    if (end < start) end += DAY_MINUTES
+    return end >= start && end <= endBound
 }
 
 private fun formatClock(value: String): String {
