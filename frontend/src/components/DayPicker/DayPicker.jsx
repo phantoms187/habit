@@ -15,7 +15,7 @@ import Button from "../Button";
 import AnchoredPickerPopover from "./AnchoredPickerPopover";
 import {
   Controls,
-  DateLabelButton,
+  DateLabel,
   DayCellButton,
   DayGrid,
   HeaderNavButton,
@@ -25,19 +25,25 @@ import {
   PickerToolbarLabel,
   PickerToolbarSplit,
   WeekdayLabel,
-  WeekdayRow
+  WeekdayRow,
+  WeekLabelStack
 } from "./DayPicker.styles";
 import { HeaderNextArrow, HeaderPrevArrow } from "./headerNavArrows";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-const formatDate = (isoDate) =>
-  formatLocalIsoDate(isoDate, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric"
-  });
+/** Full weekday alone — e.g. Monday. */
+const formatWeekday = (isoDate) => formatLocalIsoDate(isoDate, { weekday: "long" });
+
+/** Abbreviated month + day — e.g. Dec 14. */
+const formatMonthDay = (isoDate) =>
+  formatLocalIsoDate(isoDate, { month: "short", day: "numeric" });
+
+/** Accessible full date (year lives under Today in the header corner). */
+const formatDate = (isoDate) => {
+  const year = parseLocalIsoDate(isoDate).getFullYear();
+  return `${formatWeekday(isoDate)}, ${formatMonthDay(isoDate)}, ${year}`;
+};
 
 const DayPicker = ({ date, onChange, today: todayProp, variant = "page" }) => {
   const onHeader = variant === "header";
@@ -113,16 +119,22 @@ const DayPicker = ({ date, onChange, today: todayProp, variant = "page" }) => {
     <Controls ref={rootRef}>
       {prev}
       <LabelAnchor ref={anchorRef}>
-        <DateLabelButton
+        <WeekLabelStack
+          as="button"
           type="button"
-          $onHeader={onHeader}
+          $clickable
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-label={`Choose date, currently ${formatDate(date)}`}
           onClick={() => setOpen((current) => !current)}
         >
-          {formatDate(date)}
-        </DateLabelButton>
+          <DateLabel as="span" $onHeader={onHeader}>
+            {formatWeekday(date)}
+          </DateLabel>
+          <DateLabel as="span" $onHeader={onHeader} $tone="weekRange">
+            {formatMonthDay(date)}
+          </DateLabel>
+        </WeekLabelStack>
         <AnchoredPickerPopover
           anchorRef={anchorRef}
           open={open}

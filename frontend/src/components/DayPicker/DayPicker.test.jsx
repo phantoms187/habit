@@ -25,8 +25,11 @@ describe("DayPicker", () => {
       <DayPicker date="2026-11-13" today="2026-11-13" onChange={onChange} />
     );
 
+    expect(screen.getByText("Friday")).toBeInTheDocument();
+    expect(screen.getByText("Nov 13")).toBeInTheDocument();
+
     await user.click(
-      screen.getByRole("button", { name: /Choose date, currently Fri, Nov 13, 2026/i })
+      screen.getByRole("button", { name: /Choose date, currently Friday, Nov 13, 2026/i })
     );
 
     expect(screen.getByRole("dialog", { name: "Choose a date" })).toBeInTheDocument();
@@ -42,7 +45,7 @@ describe("DayPicker", () => {
     expect(screen.getByText("2027")).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", { name: /Fri, Dec 3, 2027/i })
+      screen.getByRole("button", { name: /Friday, Dec 3, 2027/i })
     );
     expect(onChange).toHaveBeenCalledWith("2027-12-03");
     expect(screen.queryByRole("dialog", { name: "Choose a date" })).not.toBeInTheDocument();
