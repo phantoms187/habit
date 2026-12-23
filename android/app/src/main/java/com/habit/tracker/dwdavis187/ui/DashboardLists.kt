@@ -82,6 +82,44 @@ private object HealthCategoryStyle {
     val ink = HabitColors.forest
 }
 
+/** Shared with web `categories.js` / schedule bubbles — task rows use the same fills. */
+private object CategoryPastels {
+    val defaultFill = Color(0xFFDECDB8)
+    val defaultDeep = Color(0xFFC4B090)
+
+    fun fill(category: String?, custom: String?): Color =
+        parseHexColor(custom) ?: when (category?.lowercase(java.util.Locale.US)) {
+            "work" -> Color(0xFFEEC4D6)
+            "dogs" -> Color(0xFF6BE0DB)
+            "music" -> Color(0xFFF0C080)
+            "health" -> Color(0xFFF0E4A8)
+            "growth" -> Color(0xFFB8DCB0)
+            // Uncategorized matches schedule parchment gradient; unnamed custom → #D6D6D6.
+            else -> if (category.isNullOrBlank()) Color(0xFFE8DCC8) else Color(0xFFD6D6D6)
+        }
+
+    fun deep(category: String?, custom: String?): Color =
+        parseHexColor(custom) ?: when (category?.lowercase(java.util.Locale.US)) {
+            "work" -> Color(0xFFD992B0)
+            "dogs" -> Color(0xFF6BE0DB)
+            "music" -> Color(0xFFEBA85F)
+            "health" -> Color(0xFFD4C86A)
+            "growth" -> Color(0xFF8FC48A)
+            else -> if (category.isNullOrBlank()) defaultFill else Color(0xFFD6D6D6)
+        }
+
+    private fun parseHexColor(value: String?): Color? {
+        val hex = value?.trim()?.removePrefix("#") ?: return null
+        if (!Regex("""^[0-9a-fA-F]{6}$""").matches(hex)) return null
+        return Color(0xFF000000 or hex.toLong(16))
+    }
+
+    fun ink(fill: Color): Color {
+        val luminance = (0.299f * fill.red + 0.587f * fill.green + 0.114f * fill.blue)
+        return if (luminance > 0.45f) HabitColors.forest else HabitColors.white
+    }
+}
+
 @Composable
 fun DailyDashboard(
     api: HabitApi,
@@ -384,28 +422,7 @@ private fun TaskEditorCard(
     BoardCard("Tasks", "Keep the list short enough to finish", if (open) "close" else "Add Task +", { open = !open; draft = "" }) {
         if (todos.isEmpty() && !open) EmptyLine("No todos yet. Add one small thing.")
         todos.forEach { todo ->
-            Row(
-                Modifier.fillMaxWidth().clip(rowShape).background(HabitColors.cream).border(1.dp, HabitColors.parchment, rowShape).padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    Modifier.weight(1f).clickable { onToggle(todo) },
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BoxCheck(todo.completed)
-                    Text(
-                        todo.title,
-                        color = if (todo.completed) HabitColors.muted else HabitColors.forest,
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 17.sp,
-                        textDecoration = if (todo.completed) TextDecoration.LineThrough else TextDecoration.None,
-                    )
-                }
-                RemoveButton { onRemove(todo.id) }
-            }
+            TaskCategoryEntry(todo = todo, onToggle = { onToggle(todo) }, onRemove = { onRemove(todo.id) })
         }
         if (open) {
             DraftField(draft, "New todo", { draft = it }) {
@@ -416,6 +433,62 @@ private fun TaskEditorCard(
                     open = false
                 }
             }
+        }
+    }
+}
+
+/** Task rows match schedule bubbles: full category gradient surface + outline chip. */
+@Composable
+private fun TaskCategoryEntry(todo: Todo, onToggle: () -> Unit, onRemove: () -> Unit) {
+    val fill = CategoryPastels.fill(todo.category, todo.categoryColor)
+    val deep = CategoryPastels.deep(todo.category, todo.categoryColor)
+    val ink = CategoryPastels.ink(fill)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(rowShape)
+            .border(1.dp, deep.copy(alpha = 0.55f), rowShape)
+            .background(brush = Brush.verticalGradient(colors = listOf(fill, deep)))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clickable(onClick = onToggle),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BoxCheck(todo.completed)
+                Text(
+                    text = todo.title,
+                    color = if (todo.completed) HabitColors.muted else ink,
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
+                    textDecoration = if (todo.completed) TextDecoration.LineThrough else TextDecoration.None,
+                )
+            }
+            RemoveButton(onRemove)
+        }
+        if (!todo.category.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = todo.category,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.SansSerif,
+                color = ink,
+                modifier = Modifier
+                    .align(Alignment.Start)
+                    .border(1.dp, ink, RoundedCornerShape(8.dp))
+                    .background(fill, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
         }
     }
 }

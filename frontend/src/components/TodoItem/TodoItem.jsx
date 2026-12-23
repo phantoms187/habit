@@ -6,15 +6,20 @@ import { useConfirmDelete } from "../ConfirmDialog";
 import {
   CategoryOption,
   CategoryOptions,
-  CategoryTag
+  CategoryTag,
+  EntryChrome,
+  EntryMeta,
+  MiniActions,
+  ScheduleEntryCard
 } from "../ScheduleList/ScheduleList.styles";
-import { Checkbox, Meta, Picker, Row, Title } from "./TodoItem.styles";
+import { Checkbox, Item, Picker, Title } from "./TodoItem.styles";
 
 const TodoItem = ({ todo, onToggle, onDelete, onUpdate }) => {
   const { requestDelete, dialog } = useConfirmDelete();
   const [picking, setPicking] = useState(false);
   const tint = entryTint(todo);
   const canUpdate = typeof onUpdate === "function";
+  const hasCategory = Boolean(todo.category);
 
   const applyCategory = (category) => {
     if (!canUpdate) return;
@@ -28,63 +33,75 @@ const TodoItem = ({ todo, onToggle, onDelete, onUpdate }) => {
 
   return (
     <>
-      <Row $completed={todo.completed}>
-        <Checkbox
-          type="checkbox"
-          checked={todo.completed}
-          onChange={() => onToggle(todo)}
-          aria-label={`Complete ${todo.title}`}
-        />
-        <Title $completed={todo.completed}>{todo.title}</Title>
-        <Button
-          variant="remove"
-          aria-label="Remove"
-          onClick={() => requestDelete(todo.title, () => onDelete(todo))}
+      <Item>
+        <ScheduleEntryCard
+          $open={picking}
+          $category={todo.category || ""}
+          $color={tint || undefined}
+          data-entry-style={hasCategory ? "category" : "default"}
+          data-testid="todo-entry"
         >
-          ×
-        </Button>
-        <Meta>
-          {todo.category ? (
-            <CategoryTag $category={todo.category} $color={tint || undefined}>
-              {todo.category}
-            </CategoryTag>
-          ) : (
-            <span>No category</span>
-          )}
-          {canUpdate ? (
-            <Button
-              type="button"
-              variant="icon"
-              aria-label={`Change category for ${todo.title}`}
-              aria-expanded={picking}
-              onClick={() => setPicking((open) => !open)}
-            >
-              {picking ? "×" : "◎"}
-            </Button>
+          <EntryChrome>
+            <Checkbox
+              type="checkbox"
+              checked={todo.completed}
+              onChange={() => onToggle(todo)}
+              aria-label={`Complete ${todo.title}`}
+            />
+            <Title $completed={todo.completed}>{todo.title}</Title>
+            <MiniActions>
+              <Button
+                variant="remove"
+                aria-label="Remove"
+                onClick={() => requestDelete(todo.title, () => onDelete(todo))}
+              >
+                ×
+              </Button>
+            </MiniActions>
+          </EntryChrome>
+          <EntryMeta>
+            {hasCategory ? (
+              <CategoryTag $category={todo.category} $color={tint || undefined}>
+                {todo.category}
+              </CategoryTag>
+            ) : (
+              <span>No category</span>
+            )}
+            {canUpdate ? (
+              <Button
+                type="button"
+                variant="icon"
+                aria-label={`Change category for ${todo.title}`}
+                aria-expanded={picking}
+                onClick={() => setPicking((open) => !open)}
+              >
+                {picking ? "×" : "◎"}
+              </Button>
+            ) : null}
+          </EntryMeta>
+          {picking && canUpdate ? (
+            <Picker>
+              <CategoryOptions role="group" aria-label={`Category for ${todo.title}`}>
+                {PRESET_CATEGORIES.map((category) => {
+                  const active = todo.category === category;
+                  return (
+                    <CategoryOption
+                      key={category}
+                      type="button"
+                      $category={category}
+                      $active={active}
+                      aria-pressed={active}
+                      onClick={() => applyCategory(category)}
+                    >
+                      {category}
+                    </CategoryOption>
+                  );
+                })}
+              </CategoryOptions>
+            </Picker>
           ) : null}
-        </Meta>
-        {picking && canUpdate ? (
-          <Picker>
-            <CategoryOptions role="group" aria-label={`Category for ${todo.title}`}>
-              {PRESET_CATEGORIES.map((category) => {
-                const active = todo.category === category;
-                return (
-                  <CategoryOption
-                    key={category}
-                    type="button"
-                    $category={category}
-                    $active={active}
-                    aria-pressed={active}
-                    onClick={() => applyCategory(category)}
-                  >
-                    {category}
-                  </CategoryOption>
-                );
-              })}
-            </CategoryOptions>
-          </Picker>
-        ) : null}
-      </Row>
+        </ScheduleEntryCard>
+      </Item>
       {dialog}
     </>
   );
