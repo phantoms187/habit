@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "../Button";
 import DayAgenda from "../DayAgenda";
-import { HeaderActions } from "../Header/Header.styles";
+import { HeaderActions, HeaderTodayStack, HeaderYear } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
@@ -16,7 +16,7 @@ import {
   startOfMonth,
   startOfWeekSunday
 } from "../../utils/localDate";
-import { renderPeriodNav } from "./periodNav";
+import { periodYear, renderPeriodNav } from "./periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
 import { HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
 
@@ -134,9 +134,14 @@ const SchedulePage = () => {
       }
       action={
         <HeaderActions>
-          <Button variant="header" compact onClick={onToday}>
-            Today
-          </Button>
+          <HeaderTodayStack>
+            <Button variant="header" compact onClick={onToday}>
+              Today
+            </Button>
+            <HeaderYear aria-hidden="true">
+              {periodYear(activeView, date, weekStart, monthStart)}
+            </HeaderYear>
+          </HeaderTodayStack>
           <UserButton />
         </HeaderActions>
       }

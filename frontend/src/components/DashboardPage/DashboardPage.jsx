@@ -3,9 +3,9 @@ import { useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import Button from "../Button";
 import DailyBoard from "../Dashboard/DailyBoard";
-import { HeaderActions } from "../Header/Header.styles";
+import { HeaderActions, HeaderTodayStack, HeaderYear } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
-import { renderPeriodNav } from "../SchedulePage/periodNav";
+import { periodYear, renderPeriodNav } from "../SchedulePage/periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "../SchedulePage/ScheduleViewSwitcher";
 import { HeaderTimeframe, SchedulePane } from "../SchedulePage/SchedulePage.styles";
 import { localIsoDate, startOfMonth, startOfWeekSunday } from "../../utils/localDate";
@@ -71,9 +71,14 @@ const DashboardPage = () => {
       }
       action={
         <HeaderActions>
-          <Button variant="header" compact onClick={onToday}>
-            Today
-          </Button>
+          <HeaderTodayStack>
+            <Button variant="header" compact onClick={onToday}>
+              Today
+            </Button>
+            <HeaderYear aria-hidden="true">
+              {periodYear(activeView, date, weekStart, monthStart)}
+            </HeaderYear>
+          </HeaderTodayStack>
           <UserButton />
         </HeaderActions>
       }

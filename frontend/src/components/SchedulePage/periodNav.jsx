@@ -1,6 +1,21 @@
 import DayPicker from "../DayPicker";
 import MonthPicker from "../MonthPicker";
 import WeekPicker from "../WeekPicker";
+import { endOfWeekSaturday, parseLocalIsoDate } from "../../utils/localDate";
+
+/**
+ * Year for the header corner under Today (not inside the centered date cluster).
+ * Daily → selected day; weekly → Saturday of the week; monthly → month start.
+ */
+export const periodYear = (activeView, date, weekStart, monthStart) => {
+  if (activeView === "weekly") {
+    return parseLocalIsoDate(endOfWeekSaturday(weekStart)).getFullYear();
+  }
+  if (activeView === "monthly") {
+    return parseLocalIsoDate(monthStart).getFullYear();
+  }
+  return parseLocalIsoDate(date).getFullYear();
+};
 
 /** Prev / date / next control for the active timeframe view. */
 export const renderPeriodNav = ({
