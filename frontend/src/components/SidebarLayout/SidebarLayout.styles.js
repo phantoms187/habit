@@ -52,6 +52,11 @@ export const SidebarScheduleRow = styled.div`
   align-items: center;
   gap: 0.35rem;
   width: 100%;
+
+  button:first-child {
+    flex: 1 1 auto;
+    width: auto;
+  }
 `;
 
 export const SidebarButton = styled.button`
@@ -60,7 +65,6 @@ export const SidebarButton = styled.button`
   justify-content: flex-start;
   width: 100%;
   min-width: 0;
-  flex: 1 1 auto;
   box-sizing: border-box;
   margin: 0;
   padding: ${({ $nested }) => ($nested ? "0.28rem 0.7rem" : "0.35rem 0.8rem")};
