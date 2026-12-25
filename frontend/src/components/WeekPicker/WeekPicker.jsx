@@ -128,7 +128,7 @@ const WeekPicker = ({ weekStart, onChange, today: todayProp, variant = "page" })
   };
 
   return (
-    <Controls ref={rootRef}>
+    <Controls ref={rootRef} $onHeader={onHeader}>
       {prev}
       <LabelAnchor ref={anchorRef}>
         <WeekLabelStack

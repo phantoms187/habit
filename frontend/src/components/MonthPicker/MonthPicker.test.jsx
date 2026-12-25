@@ -19,6 +19,26 @@ describe("MonthPicker", () => {
     expect(onChange).toHaveBeenCalledWith("2026-12-01");
   });
 
+  it("shows only the full month name in the header while keeping the year accessible", async () => {
+    const user = userEvent.setup();
+    const onChange = jest.fn();
+
+    renderWithTheme(
+      <MonthPicker monthStart="2026-12-01" onChange={onChange} variant="header" />
+    );
+
+    const label = screen.getByRole("button", { name: "Choose month, currently December 2026" });
+    expect(label).toHaveTextContent(/^December$/);
+    expect(screen.queryByText("Dec 2026")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(onChange).toHaveBeenCalledWith("2027-01-01");
+
+    await user.click(label);
+    expect(screen.getByRole("dialog", { name: "Choose a month" })).toBeInTheDocument();
+    expect(screen.getByText("2026")).toBeInTheDocument();
+  });
+
   it("opens a month-and-year picker without day cells", async () => {
     const user = userEvent.setup();
     const onChange = jest.fn();

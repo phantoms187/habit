@@ -33,8 +33,9 @@ const MONTH_NAMES = [
 
 const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   const onHeader = variant === "header";
-  const label = formatMonthLabel(monthStart);
   const selectedMonth = parseLocalIsoDate(startOfMonth(monthStart));
+  const label = onHeader ? MONTH_NAMES[selectedMonth.getMonth()] : formatMonthLabel(monthStart);
+  const accessibleLabel = onHeader ? `${label} ${selectedMonth.getFullYear()}` : label;
   const [open, setOpen] = useState(false);
   const [viewYear, setViewYear] = useState(() => selectedMonth.getFullYear());
   const rootRef = useRef(null);
@@ -99,7 +100,7 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   };
 
   return (
-    <Controls ref={rootRef}>
+    <Controls ref={rootRef} $onHeader={onHeader}>
       {prev}
       <LabelAnchor ref={anchorRef}>
         <DateLabelButton
@@ -107,7 +108,7 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
           $onHeader={onHeader}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label={`Choose month, currently ${label}`}
+          aria-label={`Choose month, currently ${accessibleLabel}`}
           onClick={() => setOpen((current) => !current)}
         >
           {label}
