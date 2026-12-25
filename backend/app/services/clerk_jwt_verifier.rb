@@ -33,7 +33,7 @@ class ClerkJwtVerifier
     end
 
     def authorized_parties
-      ENV.fetch("CLERK_AUTHORIZED_PARTIES", "").split(",").map(&:strip).reject(&:empty?)
+      HabitFrontendOrigins.authorized_parties
     end
 
     def missing_config_message

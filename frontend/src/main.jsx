@@ -4,12 +4,16 @@ import { ClerkProvider } from "@clerk/react";
 import { ThemeProvider } from "styled-components";
 import App from "./App";
 import ClerkConfigError from "./components/ClerkConfigError/ClerkConfigError";
+import { resolveClerkProxyUrl } from "./clerkProxy";
 import { GlobalStyle } from "./GlobalStyle";
 import { theme } from "./theme";
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY?.trim();
-/* Path C: relative proxy so clerk-js uses https on this origin's /__clerk */
-const proxyUrl = import.meta.env.VITE_CLERK_PROXY_URL?.trim() || undefined;
+/* Path C on *.vercel.app only. Custom Habit domain talks to clerk.habit.dwdavis187.dev. */
+const proxyUrl = resolveClerkProxyUrl(
+  import.meta.env.VITE_CLERK_PROXY_URL,
+  typeof window !== "undefined" ? window.location.hostname : ""
+);
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
@@ -22,6 +26,10 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           afterSignOutUrl="/"
           signInUrl="/sign-in"
           signUpUrl="/sign-up"
+          allowedRedirectOrigins={[
+            "https://habit.dwdavis187.dev",
+            "https://dwdavis187.dev",
+          ]}
         >
           <App />
         </ClerkProvider>
