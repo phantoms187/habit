@@ -1,4 +1,6 @@
 import styled from "styled-components";
+import { scheduleEntrySurfaceCss } from "../ScheduleList/ScheduleList.styles";
+import { MOBILE_NAV_MAX } from "../SidebarLayout/MobileBottomNav.styles";
 
 export const CalendarShell = styled.div`
   display: grid;
@@ -86,4 +88,77 @@ export const EmptyCell = styled.p`
   margin: 0;
   color: ${({ theme }) => theme.colors.muted};
   font-size: 0.75rem;
+`;
+
+/**
+ * Small-screen month: cancel the pane's 1.15rem side padding so day cards
+ * run to the screen edges. Large-screen CalendarShell is unchanged.
+ */
+export const MobileMonthShell = styled.div.attrs({ "data-month-bleed": "true" })`
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+  box-sizing: border-box;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    width: calc(100% + 2.3rem);
+    max-width: none;
+    margin-left: -1.15rem;
+    margin-right: -1.15rem;
+    padding: 0 0.2rem;
+  }
+`;
+
+export const MobileDayList = styled.div`
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+`;
+
+export const MobileDayCard = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.65rem 0.55rem 0.7rem;
+  box-sizing: border-box;
+  background: ${({ theme }) => theme.colors.white};
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
+  border-radius: ${({ theme }) => theme.radii.md};
+  box-shadow: ${({ theme }) => theme.shadows.soft};
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: ${({ theme }) => theme.colors.forest};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.forest};
+    outline-offset: 2px;
+  }
+`;
+
+export const MobileDayHeading = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+`;
+
+export const MobileWeekday = styled.p`
+  margin: 0;
+  color: ${({ theme }) => theme.colors.muted};
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+`;
+
+export const CompactEntry = styled.div`
+  ${scheduleEntrySurfaceCss}
+  width: 100%;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.92rem;
 `;

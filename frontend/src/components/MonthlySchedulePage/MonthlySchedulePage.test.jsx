@@ -21,8 +21,21 @@ jest.mock("@clerk/react", () => ({
   })
 }));
 
+const mockViewport = (compact) => {
+  window.matchMedia = jest.fn().mockImplementation((query) => ({
+    matches: compact && String(query).includes("900"),
+    media: query,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    dispatchEvent: jest.fn()
+  }));
+};
+
 describe("Monthly schedule view", () => {
   beforeEach(() => {
+    mockViewport(false);
     const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
     resetScheduleRangeCache();
     api.fetchDay.mockImplementation(async (date) => ({
@@ -180,5 +193,76 @@ describe("Monthly schedule view", () => {
     expect(screen.getByText("10:00am – 10:30am")).toBeInTheDocument();
     const entry = screen.getByText("Standup").closest("div");
     expect(entry).toHaveStyle({ background: expect.stringContaining("#5484ED") });
+  });
+});
+
+describe("Monthly schedule view on a small screen", () => {
+  beforeEach(() => {
+    mockViewport(true);
+    const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
+    resetScheduleRangeCache();
+  });
+
+  it("lists each in-month day as a compact card with title-and-color activities", async () => {
+    const thisMonth = startOfMonth(localIsoDate());
+    api.fetchDay.mockImplementation(async (date) => ({
+      date,
+      schedule_items:
+        date === thisMonth
+          ? [
+              {
+                id: 77,
+                title: "Standup",
+                starts_at: "10:00",
+                ends_at: "10:30",
+                category: "work",
+                category_color: "#5484ED"
+              }
+            ]
+          : [],
+      notes: []
+    }));
+
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole("list", { name: "Monthly schedule" })).toBeInTheDocument();
+    expect(screen.queryByRole("grid", { name: "Monthly schedule" })).not.toBeInTheDocument();
+    expect(screen.getByText("Standup")).toBeInTheDocument();
+    expect(screen.queryByText("10:00am – 10:30am")).not.toBeInTheDocument();
+    expect(screen.queryByText("work")).not.toBeInTheDocument();
+    const entry = screen.getByText("Standup");
+    expect(entry).toHaveStyle({ background: expect.stringContaining("#5484ED") });
+  });
+
+  it("opens the day schedule when a compact day card is clicked", async () => {
+    const user = userEvent.setup();
+    const thisMonth = startOfMonth(localIsoDate());
+    api.fetchDay.mockImplementation(async (date) => ({
+      date,
+      schedule_items:
+        date === thisMonth
+          ? [{ id: 20, title: "Month kickoff", starts_at: "08:00", ends_at: "08:30" }]
+          : [],
+      notes: []
+    }));
+
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("Month kickoff")).toBeInTheDocument();
+    await user.click(screen.getByRole("listitem", { name: `Open schedule for ${thisMonth}` }));
+    expect(await screen.findByText("Month kickoff")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
   });
 });
