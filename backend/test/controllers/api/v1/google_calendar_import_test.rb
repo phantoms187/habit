@@ -75,6 +75,38 @@ module Api
           assert_equal "not_connected", body["reason"]
         end
       end
+
+      test "sync pulls immediately for a connected user who wants Calendar" do
+        @user.update!(calendar_sync_wanted: true)
+        GoogleCalendarConnection.create!(
+          user: @user,
+          calendar_id: "primary",
+          refresh_token: "1//manual-refresh"
+        )
+        pull_singleton = GoogleCalendar::PullChanges.singleton_class
+        pull_patched = false
+
+        begin
+          pull_singleton.alias_method :__original_call, :call
+          pull_singleton.define_method(:call) { |**_| { created: 1, updated: 0, deleted: 0, skipped: 0 } }
+          pull_patched = true
+
+          stub_clerk_auth!(clerk_user_id: @user.clerk_user_id) do
+            post "/api/v1/google_calendar/sync", headers: auth_header
+            assert_response :success
+            body = JSON.parse(response.body)
+            assert_equal true, body["ok"]
+            assert_equal false, body["skipped"]
+            assert_equal true, body["connected"]
+            assert_equal 1, body.dig("result", "created")
+          end
+        ensure
+          if pull_patched
+            pull_singleton.alias_method :call, :__original_call
+            pull_singleton.remove_method :__original_call
+          end
+        end
+      end
     end
   end
 end

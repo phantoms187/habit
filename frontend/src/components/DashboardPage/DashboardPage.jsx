@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import Button from "../Button";
 import DailyBoard from "../Dashboard/DailyBoard";
+import GoogleCalendarRefreshButton from "../GoogleCalendarRefreshButton";
 import { HeaderActions, HeaderTodayStack, HeaderYear } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
 import { periodYear, renderPeriodNav } from "../SchedulePage/periodNav";
@@ -79,6 +80,7 @@ const DashboardPage = () => {
               {periodYear(activeView, date, weekStart, monthStart)}
             </HeaderYear>
           </HeaderTodayStack>
+          <GoogleCalendarRefreshButton />
           <UserButton />
         </HeaderActions>
       }
