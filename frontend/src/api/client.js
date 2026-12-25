@@ -1,4 +1,5 @@
 import { invalidateScheduleRangeCache } from "./scheduleRangeCache";
+import { notifyCalendarSynced } from "../utils/calendarSyncEvents";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api/v1";
 
@@ -93,10 +94,15 @@ export const deleteScheduleItem = async (id) => {
   return data;
 };
 
-/** Enqueue a Google Calendar pull for the current user; clears schedule range cache on success. */
+export const fetchGoogleCalendarStatus = () => request("/google_calendar/status");
+
+/** Pull Google Calendar for the current user; clears schedule range cache on success. */
 export const pullGoogleCalendar = async () => {
   const data = await request("/google_calendar/sync", { method: "POST" });
   bumpScheduleRangeCache();
+  if (!data?.skipped) {
+    notifyCalendarSynced();
+  }
   return data;
 };
 

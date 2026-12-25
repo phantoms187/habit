@@ -8,6 +8,7 @@ import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
 import { createScheduleItem, deleteScheduleItem, fetchDay } from "../../api/client";
+import { CALENDAR_SYNCED_EVENT } from "../../utils/calendarSyncEvents";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
   formatLocalIsoDate,
@@ -82,6 +83,15 @@ const SchedulePage = () => {
     setDay(emptyScheduleDay);
     loadDay(date);
     return undefined;
+  }, [activeView, date, loadDay]);
+
+  useEffect(() => {
+    if (activeView !== "daily") return undefined;
+    const onSynced = () => {
+      loadDay(date);
+    };
+    window.addEventListener(CALENDAR_SYNCED_EVENT, onSynced);
+    return () => window.removeEventListener(CALENDAR_SYNCED_EVENT, onSynced);
   }, [activeView, date, loadDay]);
 
   const run = async (action) => {

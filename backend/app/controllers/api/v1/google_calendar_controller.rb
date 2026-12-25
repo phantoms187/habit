@@ -40,7 +40,14 @@ module Api
       end
 
       def status
-        not_implemented!("Return Calendar link status (Google users only; email → not connected)")
+        connection = current_user.google_calendar_connection
+        render json: connection&.payload || {
+          connected: false,
+          calendar_id: nil,
+          calendar_background_color: nil,
+          last_pulled_at: nil,
+          channel_expires_at: nil
+        }
       end
 
       def destroy
@@ -48,7 +55,36 @@ module Api
       end
 
       def sync
-        not_implemented!("Enqueue GoogleCalendarPollJob for current_user if auto-connected")
+        connection = current_user.google_calendar_connection
+        unless connection&.connected?
+          return render json: {
+            ok: true,
+            skipped: true,
+            reason: "not_connected",
+            connected: false
+          }
+        end
+
+        full = stale_or_legacy_sync?(connection)
+        result = GoogleCalendar::PullChanges.call(user: current_user, full: full)
+        connection.reload
+        render json: {
+          ok: true,
+          skipped: false,
+          connected: true,
+          full: full,
+          result: result,
+          last_pulled_at: connection.last_pulled_at&.iso8601
+        }
+      rescue GoogleCalendar::PullChanges::Error, GoogleCalendar::OauthClient::Error => e
+        payload = {
+          error: e.message,
+          reconnect: reconnect_required?(e)
+        }
+        if payload[:reconnect] && GoogleCalendar::OauthClient.configured?
+          payload[:authorize_url] = GoogleCalendar::OauthClient.authorization_url_for(user: current_user)
+        end
+        render json: payload, status: :unprocessable_entity
       end
 
       # Google Calendar push notification receiver (headers only).
@@ -84,6 +120,19 @@ module Api
       end
 
       private
+
+      def stale_or_legacy_sync?(connection)
+        token = connection.sync_token.to_s.strip
+        return true if token.present? && !token.start_with?("{")
+        return true if connection.last_pulled_at.blank?
+
+        connection.last_pulled_at < 1.day.ago
+      end
+
+      def reconnect_required?(error)
+        message = error.message.to_s.downcase
+        message.include?("invalid_grant") || message.include?("bad request")
+      end
 
       def authenticate_cron_secret!
         expected = ENV["CRON_SECRET"].to_s

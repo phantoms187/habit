@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import AuthTokenBridge from "./components/AuthTokenBridge/AuthTokenBridge";
+import GoogleCalendarAutoSync from "./components/GoogleCalendarAutoSync";
 import DashboardPage from "./components/DashboardPage";
 import Landing from "./components/Landing";
 import RequireAuth from "./components/RequireAuth/RequireAuth";
@@ -10,6 +11,7 @@ import SignUpPage from "./components/SignUpPage/SignUpPage";
 const App = () => (
   <BrowserRouter>
     <AuthTokenBridge />
+    <GoogleCalendarAutoSync />
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/sign-in/*" element={<SignInPage />} />

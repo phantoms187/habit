@@ -64,11 +64,11 @@ describe("schedule range cache invalidation via client", () => {
   it("leaves the cache intact when Google pull fails", async () => {
     global.fetch.mockResolvedValue({
       ok: false,
-      status: 501,
-      text: async () => JSON.stringify({ error: "Not implemented" })
+      status: 422,
+      text: async () => JSON.stringify({ error: "Google OAuth error: Bad Request" })
     });
 
-    await expect(pullGoogleCalendar()).rejects.toThrow("Not implemented");
+    await expect(pullGoogleCalendar()).rejects.toThrow("Google OAuth error: Bad Request");
     expect(getCachedScheduleRange("user_test", "2026-11-01", "2026-11-30")).not.toBeNull();
   });
 });

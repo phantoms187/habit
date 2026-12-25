@@ -8,6 +8,7 @@ import {
   deleteNote,
   deleteScheduleItem
 } from "../../api/client";
+import { CALENDAR_SYNCED_EVENT } from "../../utils/calendarSyncEvents";
 import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
@@ -88,6 +89,14 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
     }
     loadWeek(weekStart);
   }, [weekStart, loadWeek, userId]);
+
+  useEffect(() => {
+    const onSynced = () => {
+      loadWeek(weekStart, { force: true });
+    };
+    window.addEventListener(CALENDAR_SYNCED_EVENT, onSynced);
+    return () => window.removeEventListener(CALENDAR_SYNCED_EVENT, onSynced);
+  }, [loadWeek, weekStart]);
 
   useEffect(() => {
     if (!loading) {
