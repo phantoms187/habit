@@ -10,6 +10,13 @@ export const SchedulePane = styled.div`
     max-width: 100%;
     min-width: 0;
   }
+
+  /* Monthly mobile list cancels pane side padding; do not clamp it back. */
+  @media (max-width: 900px) {
+    > [data-month-bleed="true"] {
+      max-width: none;
+    }
+  }
 `;
 
 /** Date row + view switcher stacked in the app header. */

@@ -11,6 +11,7 @@ import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import {
   daysOfMonth,
   daysOfMonthGrid,
+  formatLocalIsoDate,
   isSameMonth,
   localIsoDate,
   parseLocalIsoDate
@@ -20,12 +21,19 @@ import {
   LoadingSpinner,
   Status
 } from "../Dashboard/Dashboard.styles";
+import MonthlyCompactEntry from "./MonthlyCompactEntry";
+import useCompactMonthlyLayout from "./useCompactMonthlyLayout";
 import {
   CalendarShell,
   DayCell,
   DayNumber,
   EmptyCell,
   EntryStack,
+  MobileDayCard,
+  MobileDayHeading,
+  MobileDayList,
+  MobileMonthShell,
+  MobileWeekday,
   MonthGrid,
   WeekdayLabel,
   WeekdayRow
@@ -48,11 +56,27 @@ const daysByDateFromRange = (payloads) => {
   return next;
 };
 
+const dayOpenHandlers = (inMonth, date, openDaySchedule) =>
+  inMonth
+    ? {
+        tabIndex: 0,
+        onClick: () => openDaySchedule(date),
+        onKeyDown: (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openDaySchedule(date);
+          }
+        }
+      }
+    : {};
+
 const MonthlyScheduleBoard = ({ monthStart }) => {
   const navigate = useNavigate();
   const { userId } = useAuth();
   const today = localIsoDate();
+  const compactLayout = useCompactMonthlyLayout();
   const gridDates = useMemo(() => daysOfMonthGrid(monthStart), [monthStart]);
+  const monthDates = useMemo(() => daysOfMonth(monthStart), [monthStart]);
 
   const [daysByDate, setDaysByDate] = useState(() => ({}));
   const [loading, setLoading] = useState(true);
@@ -126,6 +150,98 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
   // Soft refresh after delete keeps the previous grid under the spinner.
   const blankLoading = loading && Object.keys(daysByDate).length === 0;
 
+  const renderDesktopGrid = () => (
+    <CalendarShell>
+      <WeekdayRow aria-hidden="true">
+        {WEEKDAYS.map((label) => (
+          <WeekdayLabel key={label}>{label}</WeekdayLabel>
+        ))}
+      </WeekdayRow>
+      <MonthGrid role="grid" aria-label="Monthly schedule">
+        {gridDates.map((date) => {
+          const inMonth = isSameMonth(date, monthStart);
+          const day = inMonth ? daysByDate[date] || { date, ...emptyDay } : null;
+          const items = sortByStart(day?.schedule_items || []);
+          const dayNum = parseLocalIsoDate(date).getDate();
+          const isToday = date === today;
+
+          return (
+            <DayCell
+              key={date}
+              role="gridcell"
+              aria-label={inMonth ? `Open schedule for ${date}` : date}
+              $outside={!inMonth}
+              $clickable={inMonth}
+              {...dayOpenHandlers(inMonth, date, openDaySchedule)}
+            >
+              <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
+              {inMonth ? (
+                items.length === 0 ? (
+                  <EmptyCell>Nothing scheduled.</EmptyCell>
+                ) : (
+                  <EntryStack>
+                    {items.map((item) => (
+                      <DayAgendaEntry
+                        key={item.id}
+                        item={item}
+                        expandOnClick={false}
+                        onDelete={(entry) => run(() => deleteScheduleItem(entry.id))}
+                      />
+                    ))}
+                  </EntryStack>
+                )
+              ) : null}
+            </DayCell>
+          );
+        })}
+      </MonthGrid>
+    </CalendarShell>
+  );
+
+  const renderMobileList = () => (
+    <MobileMonthShell>
+      <MobileDayList role="list" aria-label="Monthly schedule">
+        {monthDates.map((date) => {
+          const day = daysByDate[date] || { date, ...emptyDay };
+          const items = sortByStart(day.schedule_items || []);
+          const dayNum = parseLocalIsoDate(date).getDate();
+          const isToday = date === today;
+          const weekday = formatLocalIsoDate(date, { weekday: "short" });
+          const heading = formatLocalIsoDate(date, {
+            weekday: "short",
+            month: "short",
+            day: "numeric"
+          });
+
+          return (
+            <MobileDayCard
+              key={date}
+              role="listitem"
+              aria-label={`Open schedule for ${date}`}
+              {...dayOpenHandlers(true, date, openDaySchedule)}
+            >
+              <MobileDayHeading>
+                <MobileWeekday>{weekday}</MobileWeekday>
+                <DayNumber $today={isToday} aria-label={heading}>
+                  {dayNum}
+                </DayNumber>
+              </MobileDayHeading>
+              {items.length === 0 ? (
+                <EmptyCell>Nothing scheduled.</EmptyCell>
+              ) : (
+                <EntryStack>
+                  {items.map((item) => (
+                    <MonthlyCompactEntry key={item.id} item={item} />
+                  ))}
+                </EntryStack>
+              )}
+            </MobileDayCard>
+          );
+        })}
+      </MobileDayList>
+    </MobileMonthShell>
+  );
+
   return (
     <>
       {loading ? (
@@ -134,64 +250,7 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
         </LoadingOverlay>
       ) : null}
       {error ? <Status $error>{error}</Status> : null}
-      {blankLoading ? null : (
-        <CalendarShell>
-          <WeekdayRow aria-hidden="true">
-            {WEEKDAYS.map((label) => (
-              <WeekdayLabel key={label}>{label}</WeekdayLabel>
-            ))}
-          </WeekdayRow>
-          <MonthGrid role="grid" aria-label="Monthly schedule">
-            {gridDates.map((date) => {
-              const inMonth = isSameMonth(date, monthStart);
-              const day = inMonth ? daysByDate[date] || { date, ...emptyDay } : null;
-              const items = sortByStart(day?.schedule_items || []);
-              const dayNum = parseLocalIsoDate(date).getDate();
-              const isToday = date === today;
-
-              return (
-                <DayCell
-                  key={date}
-                  role="gridcell"
-                  aria-label={inMonth ? `Open schedule for ${date}` : date}
-                  $outside={!inMonth}
-                  $clickable={inMonth}
-                  tabIndex={inMonth ? 0 : undefined}
-                  onClick={inMonth ? () => openDaySchedule(date) : undefined}
-                  onKeyDown={
-                    inMonth
-                      ? (event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            openDaySchedule(date);
-                          }
-                        }
-                      : undefined
-                  }
-                >
-                  <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
-                  {inMonth ? (
-                    items.length === 0 ? (
-                      <EmptyCell>Nothing scheduled.</EmptyCell>
-                    ) : (
-                      <EntryStack>
-                        {items.map((item) => (
-                          <DayAgendaEntry
-                            key={item.id}
-                            item={item}
-                            expandOnClick={false}
-                            onDelete={(entry) => run(() => deleteScheduleItem(entry.id))}
-                          />
-                        ))}
-                      </EntryStack>
-                    )
-                  ) : null}
-                </DayCell>
-              );
-            })}
-          </MonthGrid>
-        </CalendarShell>
-      )}
+      {blankLoading ? null : compactLayout ? renderMobileList() : renderDesktopGrid()}
     </>
   );
 };
