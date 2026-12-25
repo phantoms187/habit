@@ -22,14 +22,15 @@ module GoogleCalendar
     MAX_RESULTS = 250
 
     class << self
-      def call(user:, dry_run: false)
-        new(user: user, dry_run: dry_run).call
+      def call(user:, dry_run: false, full: false)
+        new(user: user, dry_run: dry_run, full: full).call
       end
     end
 
-    def initialize(user:, dry_run: false)
+    def initialize(user:, dry_run: false, full: false)
       @user = user
       @dry_run = dry_run
+      @full = full
       @stats = { created: 0, updated: 0, deleted: 0, skipped: 0 }
     end
 
@@ -51,7 +52,9 @@ module GoogleCalendar
       end
       calendar_ids = calendars.filter_map { |cal| cal["id"].presence }.uniq
 
-      sync_tokens = parse_sync_tokens(connection.sync_token)
+      # Legacy plain tokens came from the first primary-only pull, which also
+      # skipped all-day events. Ignore them so the next pull backfills.
+      sync_tokens = full_sync?(connection) ? {} : parse_sync_tokens(connection.sync_token)
       events_with_bg = []
       next_sync_tokens = {}
       primary_bg = nil
@@ -282,6 +285,15 @@ module GoogleCalendar
       data
     rescue JSON::ParserError
       raise ApiError, "Google Calendar returned invalid JSON (HTTP #{response.code})"
+    end
+
+    def full_sync?(connection)
+      @full || legacy_sync_token?(connection.sync_token)
+    end
+
+    def legacy_sync_token?(raw)
+      stripped = raw.to_s.strip
+      stripped.present? && !stripped.start_with?("{")
     end
 
     # Legacy: plain syncToken string → treat as token for "primary".

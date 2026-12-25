@@ -78,6 +78,22 @@ describe("GoogleCalendarImportPrompt", () => {
     );
   });
 
+  it("pulls immediately for a connected Google account", async () => {
+    mockUseUser.mockReturnValue({
+      isLoaded: true,
+      user: { id: "user_test", externalAccounts: [{ provider: "google" }] }
+    });
+    api.fetchGoogleCalendarStatus.mockResolvedValue({ connected: true });
+    api.pullGoogleCalendar.mockResolvedValue({ skipped: false, ok: true });
+
+    renderPrompt();
+
+    await waitFor(() => {
+      expect(api.pullGoogleCalendar).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("does not prompt again after the first decision", async () => {
     mockUseUser.mockReturnValue({
       isLoaded: true,

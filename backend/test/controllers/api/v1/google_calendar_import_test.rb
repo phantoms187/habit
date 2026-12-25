@@ -83,6 +83,21 @@ module Api
           calendar_id: "primary",
           refresh_token: "1//manual-refresh"
         )
+        pull_connected_user!
+      end
+
+      test "sync pulls for an existing connected user even if calendar_sync_wanted is false" do
+        @user.update!(calendar_sync_wanted: false)
+        GoogleCalendarConnection.create!(
+          user: @user,
+          calendar_id: "primary",
+          refresh_token: "1//legacy-refresh",
+          last_pulled_at: Time.utc(2026, 11, 28, 9, 51, 49)
+        )
+        pull_connected_user!
+      end
+
+      def pull_connected_user!
         pull_singleton = GoogleCalendar::PullChanges.singleton_class
         pull_patched = false
 

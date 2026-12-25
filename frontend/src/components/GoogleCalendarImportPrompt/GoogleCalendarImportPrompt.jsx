@@ -110,6 +110,7 @@ const GoogleCalendarImportPrompt = () => {
         .catch(() => undefined);
     };
 
+    tick();
     const timer = window.setInterval(tick, GOOGLE_CALENDAR_SYNC_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [connected, googleAssociated, isSignedIn]);

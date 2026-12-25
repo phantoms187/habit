@@ -99,7 +99,7 @@ module Api
 
       def sync
         connection = current_user.google_calendar_connection
-        unless current_user.calendar_sync_wanted? && connection&.connected?
+        unless connection&.connected?
           return render json: {
             ok: true,
             skipped: true,
@@ -108,16 +108,26 @@ module Api
           }
         end
 
-        result = GoogleCalendar::PullChanges.call(user: current_user)
+        full = stale_or_legacy_sync?(connection)
+        result = GoogleCalendar::PullChanges.call(user: current_user, full: full)
+        connection.reload
         render json: {
           ok: true,
           skipped: false,
           connected: true,
+          full: full,
           result: result,
-          last_pulled_at: connection.reload.last_pulled_at&.iso8601
+          last_pulled_at: connection.last_pulled_at&.iso8601
         }
       rescue GoogleCalendar::PullChanges::Error, GoogleCalendar::OauthClient::Error => e
-        render json: { error: e.message }, status: :unprocessable_entity
+        payload = {
+          error: e.message,
+          reconnect: reconnect_required?(e)
+        }
+        if payload[:reconnect] && GoogleCalendar::OauthClient.configured?
+          payload[:authorize_url] = GoogleCalendar::OauthClient.authorization_url_for(user: current_user)
+        end
+        render json: payload, status: :unprocessable_entity
       end
 
       # Google Calendar push notification receiver (headers only).
@@ -156,6 +166,19 @@ module Api
 
       def calendar_import_service
         @calendar_import_service ||= GoogleCalendar::AutoConnectFromGoogleSignIn.new(user: current_user)
+      end
+
+      def stale_or_legacy_sync?(connection)
+        token = connection.sync_token.to_s.strip
+        return true if token.present? && !token.start_with?("{")
+        return true if connection.last_pulled_at.blank?
+
+        connection.last_pulled_at < 1.day.ago
+      end
+
+      def reconnect_required?(error)
+        message = error.message.to_s.downcase
+        message.include?("invalid_grant") || message.include?("bad request")
       end
 
       def request_return_origin

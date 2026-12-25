@@ -397,15 +397,15 @@ module GoogleCalendar
       assert_equal({ "primary" => "fresh_token" }, JSON.parse(@connection.reload.sync_token))
     end
 
-    test "legacy plain sync_token is treated as primary calendar token" do
+    test "legacy plain sync_token forces a full backfill pull" do
       @connection.update!(sync_token: "legacy_plain_token")
 
       event = timed_event(
         id: "evt_legacy",
         etag: "\"l1\"",
         summary: "Legacy",
-        start_at: "2026-11-28T08:00:00-08:00",
-        end_at: "2026-11-28T08:30:00-08:00"
+        start_at: "2026-12-15T08:00:00-08:00",
+        end_at: "2026-12-15T08:30:00-08:00"
       )
 
       captured = {}
@@ -419,8 +419,28 @@ module GoogleCalendar
         PullChanges.call(user: @user)
       end
 
-      assert_equal "legacy_plain_token", captured[:event_calls][0][:sync_token]
+      assert_nil captured[:event_calls][0][:sync_token]
       assert_equal({ "primary" => "sync_new" }, JSON.parse(@connection.reload.sync_token))
+      item = ScheduleItem.joins(:day).find_by!(days: { user_id: @user.id }, google_event_id: "evt_legacy")
+      assert_equal Date.new(2026, 12, 15), item.day.date
+    end
+
+    test "full pull ignores a stored JSON sync token" do
+      @connection.update!(sync_token: JSON.generate("primary" => "stored_token"))
+
+      captured = {}
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [], "nextSyncToken" => "sync_full" } ]
+        },
+        captured: captured
+      ) do
+        PullChanges.call(user: @user, full: true)
+      end
+
+      assert_nil captured[:event_calls][0][:sync_token]
+      assert_equal({ "primary" => "sync_full" }, JSON.parse(@connection.reload.sync_token))
     end
 
     private

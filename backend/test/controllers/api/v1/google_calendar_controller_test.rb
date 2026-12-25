@@ -131,6 +131,100 @@ module Api
         assert_response :not_found
       end
 
+      test "status reports connected when a refresh token is stored" do
+        GoogleCalendarConnection.create!(
+          user: @user,
+          calendar_id: "primary",
+          refresh_token: "1//status-refresh",
+          last_pulled_at: Time.utc(2026, 11, 28, 9, 51, 49)
+        )
+
+        stub_clerk_auth!(clerk_user_id: @user.clerk_user_id) do
+          get "/api/v1/google_calendar/status", headers: auth_header
+          assert_response :success
+          body = JSON.parse(response.body)
+          assert_equal true, body["connected"]
+          assert_equal "primary", body["calendar_id"]
+        end
+      end
+
+      test "sync skips when the signed-in user has no Calendar connection" do
+        stub_clerk_auth!(clerk_user_id: @user.clerk_user_id) do
+          post "/api/v1/google_calendar/sync", headers: auth_header
+          assert_response :success
+          body = JSON.parse(response.body)
+          assert_equal true, body["ok"]
+          assert_equal true, body["skipped"]
+          assert_equal "not_connected", body["reason"]
+        end
+      end
+
+      test "sync full-pulls a connected user whose last pull is stale" do
+        connection = GoogleCalendarConnection.create!(
+          user: @user,
+          calendar_id: "primary",
+          refresh_token: "1//sync-refresh",
+          sync_token: "legacy-plain-token",
+          last_pulled_at: Time.utc(2026, 11, 28, 9, 51, 49)
+        )
+        captured = {}
+        singleton = GoogleCalendar::PullChanges.singleton_class
+        singleton.alias_method :__original_call, :call
+        singleton.define_method(:call) do |user:, dry_run: false, full: false|
+          captured[:user_id] = user.id
+          captured[:full] = full
+          connection.update!(last_pulled_at: Time.current, sync_token: JSON.generate("primary" => "fresh"))
+          { status: :ok, created: 2, updated: 0, deleted: 0, skipped: 0 }
+        end
+
+        begin
+          stub_clerk_auth!(clerk_user_id: @user.clerk_user_id) do
+            post "/api/v1/google_calendar/sync", headers: auth_header
+            assert_response :success
+            body = JSON.parse(response.body)
+            assert_equal true, body["ok"]
+            assert_equal false, body["skipped"]
+            assert_equal true, body["full"]
+            assert_equal 2, body.dig("result", "created")
+          end
+        ensure
+          singleton.alias_method :call, :__original_call
+          singleton.remove_method :__original_call
+        end
+
+        assert_equal @user.id, captured[:user_id]
+        assert_equal true, captured[:full]
+      end
+
+      test "sync surfaces Google OAuth refresh failures" do
+        GoogleCalendarConnection.create!(
+          user: @user,
+          calendar_id: "primary",
+          refresh_token: "1//sync-refresh",
+          last_pulled_at: Time.current
+        )
+        singleton = GoogleCalendar::PullChanges.singleton_class
+        singleton.alias_method :__original_call, :call
+        singleton.define_method(:call) do |**_|
+          raise GoogleCalendar::OauthClient::ResponseError, "Google OAuth error: Bad Request"
+        end
+
+        begin
+          stub_clerk_auth!(clerk_user_id: @user.clerk_user_id) do
+            post "/api/v1/google_calendar/sync", headers: auth_header
+            assert_response :unprocessable_entity
+            body = JSON.parse(response.body)
+            assert_match(/Bad Request/, body["error"])
+            assert_equal true, body["reconnect"]
+            assert_match(%r{\Ahttps://accounts\.google\.com/o/oauth2/v2/auth\?}, body["authorize_url"])
+            refute_match(/1\/\/sync-refresh/, body["authorize_url"].to_s)
+          end
+        ensure
+          singleton.alias_method :call, :__original_call
+          singleton.remove_method :__original_call
+        end
+      end
+
       test "cron_pull requires CRON_SECRET configured" do
         previous = ENV["CRON_SECRET"]
         ENV.delete("CRON_SECRET")
