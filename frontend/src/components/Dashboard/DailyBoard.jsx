@@ -18,6 +18,7 @@ import {
   updateTodo
 } from "../../api/client";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import { localIsoDate } from "../../utils/localDate";
 import {
   BoardColumn,
@@ -70,6 +71,11 @@ const DailyBoard = ({ date }) => {
     setDay(emptyDay);
     loadDay(date);
   }, [date, loadDay]);
+
+  useEffect(
+    () => subscribeCalendarSynced(() => loadDay(date)),
+    [date, loadDay]
+  );
 
   useEffect(() => {
     if (!loading) {

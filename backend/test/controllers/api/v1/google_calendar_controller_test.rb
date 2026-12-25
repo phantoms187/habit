@@ -22,7 +22,9 @@ module Api
       test "callback exchanges code and stores tokens on google_calendar_connections" do
         state = GoogleCalendar::OauthClient.sign_state(user_id: @user.id)
         singleton = GoogleCalendar::OauthClient.singleton_class
+        pull_singleton = GoogleCalendar::PullChanges.singleton_class
         patched = false
+        pull_patched = false
 
         begin
           singleton.alias_method :__original_post_form, :post_form
@@ -35,7 +37,13 @@ module Api
           end
           patched = true
 
-          get "/api/v1/google_calendar/callback", params: { code: "auth-code", state: state }
+          pull_singleton.alias_method :__original_call, :call
+          pull_singleton.define_method(:call) { |**_| { created: 0, updated: 0, deleted: 0, skipped: 0 } }
+          pull_patched = true
+
+          get "/api/v1/google_calendar/callback",
+              params: { code: "auth-code", state: state },
+              headers: { "Accept" => "application/json" }
 
           assert_response :success
           body = JSON.parse(response.body)
@@ -45,28 +53,82 @@ module Api
           connection = @user.reload.google_calendar_connection
           assert_equal "ya29.callback", connection.access_token
           assert_equal "1//callback-refresh", connection.refresh_token
+          assert_equal true, @user.calendar_sync_wanted
         ensure
           if patched
             singleton.alias_method :post_form, :__original_post_form
             singleton.remove_method :__original_post_form
+          end
+          if pull_patched
+            pull_singleton.alias_method :call, :__original_call
+            pull_singleton.remove_method :__original_call
+          end
+        end
+      end
+
+      test "browser callback redirects back to Habit after Google consent" do
+        state = GoogleCalendar::OauthClient.sign_state(
+          user_id: @user.id,
+          return_origin: "https://habit.dwdavis187.dev"
+        )
+        singleton = GoogleCalendar::OauthClient.singleton_class
+        pull_singleton = GoogleCalendar::PullChanges.singleton_class
+        patched = false
+        pull_patched = false
+
+        begin
+          singleton.alias_method :__original_post_form, :post_form
+          singleton.define_method(:post_form) do |_url, _params|
+            {
+              "access_token" => "ya29.browser",
+              "refresh_token" => "1//browser-refresh",
+              "expires_in" => 3600
+            }
+          end
+          patched = true
+          pull_singleton.alias_method :__original_call, :call
+          pull_singleton.define_method(:call) { |**_| { created: 0 } }
+          pull_patched = true
+
+          get "/api/v1/google_calendar/callback",
+              params: { code: "auth-code", state: state },
+              headers: { "Accept" => "text/html" }
+
+          assert_redirected_to "https://habit.dwdavis187.dev/dashboard/daily?calendar_import=connected"
+        ensure
+          if patched
+            singleton.alias_method :post_form, :__original_post_form
+            singleton.remove_method :__original_post_form
+          end
+          if pull_patched
+            pull_singleton.alias_method :call, :__original_call
+            pull_singleton.remove_method :__original_call
           end
         end
       end
 
       test "callback returns bad_request when Google sends error" do
         get "/api/v1/google_calendar/callback",
-            params: { error: "access_denied", error_description: "User denied" }
+            params: { error: "access_denied", error_description: "User denied" },
+            headers: { "Accept" => "application/json" }
 
         assert_response :bad_request
         body = JSON.parse(response.body)
         assert_equal "access_denied", body["error"]
       end
 
-      test "status remains not implemented" do
+      test "status reports disconnected for a signed-in user" do
         stub_clerk_auth!(clerk_user_id: @user.clerk_user_id) do
           get "/api/v1/google_calendar/status", headers: auth_header
-          assert_response :not_implemented
+          assert_response :success
+          body = JSON.parse(response.body)
+          assert_equal false, body["connected"]
         end
+      end
+
+      test "connect route is absent" do
+        get "/api/v1/google_calendar/connect"
+        assert_response :not_found
       end
 
       test "cron_pull requires CRON_SECRET configured" do

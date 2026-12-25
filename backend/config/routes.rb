@@ -17,11 +17,13 @@ Rails.application.routes.draw do
       resources :dogs, only: %i[index show create update destroy]
       resources :times_this_month_entries, only: %i[index show create update destroy]
 
-      # Google Calendar sync — callback uses OauthClient; other actions still 501.
-      # Auto-connect on Google Clerk sign-in only; no Connect route/button.
+      # Google Calendar sync — path B first-time import prompt for Google accounts.
+      # No Connect route/button. Email-only users never start Calendar OAuth.
       # Design: google-calendar-sync.md (repo root)
       scope :google_calendar, controller: :google_calendar do
         get :callback
+        get :import
+        post :import, action: :decide_import
         get :status
         delete :connection, action: :destroy
         post :sync

@@ -7,4 +7,8 @@ class User < ApplicationRecord
   has_one :google_calendar_connection, dependent: :destroy
 
   validates :clerk_user_id, presence: true, uniqueness: true
+
+  def calendar_sync_wanted?
+    calendar_sync_wanted
+  end
 end

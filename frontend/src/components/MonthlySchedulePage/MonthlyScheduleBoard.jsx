@@ -7,6 +7,7 @@ import { deleteScheduleItem } from "../../api/client";
 import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import {
   daysOfMonth,
   daysOfMonthGrid,
@@ -105,6 +106,11 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
     }
     loadMonth(monthStart);
   }, [monthStart, loadMonth, userId]);
+
+  useEffect(
+    () => subscribeCalendarSynced(() => loadMonth(monthStart, { force: true })),
+    [monthStart, loadMonth]
+  );
 
   const run = async (action) => {
     setError("");
