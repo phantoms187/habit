@@ -6,7 +6,8 @@ import NoteList from "../NoteList";
 import {
   createNote,
   deleteNote,
-  deleteScheduleItem
+  deleteScheduleItem,
+  updateScheduleItem
 } from "../../api/client";
 import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
@@ -131,6 +132,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
             key={day.date}
             title={dayCardTitle(day.date)}
             items={day.schedule_items || []}
+            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
         ))}

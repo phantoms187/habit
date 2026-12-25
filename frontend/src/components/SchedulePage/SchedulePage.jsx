@@ -7,7 +7,12 @@ import { HeaderActions, HeaderTodayStack, HeaderYear } from "../Header/Header.st
 import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
-import { createScheduleItem, deleteScheduleItem, fetchDay } from "../../api/client";
+import {
+  createScheduleItem,
+  deleteScheduleItem,
+  fetchDay,
+  updateScheduleItem
+} from "../../api/client";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import {
@@ -159,6 +164,7 @@ const SchedulePage = () => {
             title={dayCardTitle(date)}
             items={day.schedule_items || []}
             onAdd={(item) => run(() => createScheduleItem(date, item))}
+            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
         ) : null}

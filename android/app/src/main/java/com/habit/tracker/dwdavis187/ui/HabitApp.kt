@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -59,6 +60,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
@@ -67,6 +70,10 @@ import kotlin.math.pow
 
 private val PRESET_CATEGORIES = listOf("work", "dogs", "music", "health", "growth")
 private const val DEFAULT_CUSTOM_COLOR = "#D6D6D6"
+private const val ALL_DAY_STARTS_AT = "00:01"
+private const val ALL_DAY_ENDS_AT = "23:58"
+private const val NEAR_ALL_DAY_START_MAX = 5
+private const val NEAR_ALL_DAY_END_MIN = (23 * 60) + 55
 
 /** Payload for creating a schedule item — mirrors web DayAgenda onAdd. */
 private data class NewScheduleEvent(
@@ -234,9 +241,12 @@ private fun HabitHome() {
                             onError = { error = it },
                         )
                         timeframe == Timeframe.Weekly || timeframe == Timeframe.Agenda -> WeekSchedule(
+                            api = api,
                             dates = LocalDates.daysOfWeekSunday(weekStart),
                             range = range,
                             agenda = timeframe == Timeframe.Agenda,
+                            onReload = { range = fetchAll(api, LocalDates.daysOfWeekSunday(weekStart)) },
+                            onError = { error = it },
                         )
                         else -> MonthSchedule(monthStart = monthStart, today = LocalDates.today(), range = range)
                     }
@@ -566,16 +576,86 @@ private fun DailySchedule(
                 }
             }
         },
+        onUpdate = { id, event ->
+            scope.launch {
+                try {
+                    api.updateScheduleItem(
+                        id,
+                        buildJsonObject {
+                            put("title", event.title)
+                            put("starts_at", event.startsAt)
+                            if (event.endsAt != null) put("ends_at", event.endsAt)
+                            if (event.category != null) put("category", event.category)
+                            if (event.categoryColor != null) put("category_color", event.categoryColor)
+                        },
+                    )
+                    onReloadDay()
+                } catch (saveError: Exception) {
+                    onError(saveError.message ?: "Could not update event")
+                }
+            }
+        },
+        onDelete = { item ->
+            scope.launch {
+                try {
+                    api.deleteScheduleItem(item.id)
+                    onReloadDay()
+                } catch (saveError: Exception) {
+                    onError(saveError.message ?: "Could not delete event")
+                }
+            }
+        },
     )
 }
 
 @Composable
-private fun WeekSchedule(dates: List<String>, range: Map<String, DayPayload>, agenda: Boolean) {
+private fun WeekSchedule(
+    api: HabitApi,
+    dates: List<String>,
+    range: Map<String, DayPayload>,
+    agenda: Boolean,
+    onReload: suspend () -> Unit,
+    onError: (String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
     val formatter = if (agenda) agendaTitle else weekDayTitle
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         dates.forEach { iso ->
-            // No onAdd — weekly/agenda stay read-only like web DayAgenda without onAdd.
-            DayScheduleCard(iso = iso, payload = range[iso], titleFormatter = formatter)
+            // No onAdd — weekly/agenda stay without create, matching web DayAgenda without onAdd.
+            DayScheduleCard(
+                iso = iso,
+                payload = range[iso],
+                titleFormatter = formatter,
+                onUpdate = { id, event ->
+                    scope.launch {
+                        try {
+                            api.updateScheduleItem(
+                                id,
+                                buildJsonObject {
+                                    put("title", event.title)
+                                    put("starts_at", event.startsAt)
+                                    if (event.endsAt != null) put("ends_at", event.endsAt)
+                                    if (event.category != null) put("category", event.category)
+                                    if (event.categoryColor != null) put("category_color", event.categoryColor)
+                                },
+                            )
+                            onReload()
+                        } catch (saveError: Exception) {
+                            onError(saveError.message ?: "Could not update event")
+                        }
+                    }
+                },
+                onDelete = { item ->
+                    scope.launch {
+                        try {
+                            api.deleteScheduleItem(item.id)
+                            onReload()
+                        } catch (saveError: Exception) {
+                            onError(saveError.message ?: "Could not delete event")
+                        }
+                    }
+                },
+            )
         }
     }
 }
@@ -587,14 +667,18 @@ private fun DayScheduleCard(
     payload: DayPayload?,
     titleFormatter: DateTimeFormatter,
     onAdd: ((NewScheduleEvent) -> Unit)? = null,
+    onUpdate: ((Long, NewScheduleEvent) -> Unit)? = null,
+    onDelete: ((ScheduleItem) -> Unit)? = null,
 ) {
     val canAdd = onAdd != null
     var formOpen by remember(iso) { mutableStateOf(false) }
     var formError by remember(iso) { mutableStateOf("") }
+    var editingItem by remember(iso) { mutableStateOf<ScheduleItem?>(null) }
 
     fun closeForm() {
         formOpen = false
         formError = ""
+        editingItem = null
     }
 
     Column {
@@ -640,17 +724,38 @@ private fun DayScheduleCard(
                 )
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items.sortedBy { it.startsAt }.forEach { ScheduleBubble(it) }
+                    items.sortedBy { it.startsAt }.forEach { item ->
+                        ScheduleBubble(
+                            item = item,
+                            onEdit = if (onUpdate != null) {
+                                {
+                                    editingItem = item
+                                    formOpen = true
+                                    formError = ""
+                                }
+                            } else {
+                                null
+                            },
+                            onDelete = onDelete,
+                        )
+                    }
                 }
             }
             val addHandler = onAdd
-            if (addHandler != null && formOpen) {
+            val updateHandler = onUpdate
+            val editing = editingItem
+            if (formOpen && (addHandler != null || editing != null)) {
                 AddEventForm(
                     formError = formError,
+                    initial = editing,
                     onFormError = { formError = it },
                     onCancel = { closeForm() },
                     onSubmit = { event ->
-                        addHandler(event)
+                        if (editing != null && updateHandler != null) {
+                            updateHandler(editing.id, event)
+                        } else {
+                            addHandler?.invoke(event)
+                        }
                         closeForm()
                     },
                 )
@@ -662,18 +767,26 @@ private fun DayScheduleCard(
 @Composable
 private fun AddEventForm(
     formError: String,
+    initial: ScheduleItem? = null,
     onFormError: (String) -> Unit,
     onCancel: () -> Unit,
     onSubmit: (NewScheduleEvent) -> Unit,
 ) {
-    var eventTitle by remember { mutableStateOf("") }
-    var eventStart by remember { mutableStateOf("") }
-    var eventEnd by remember { mutableStateOf("") }
-    var eventDescription by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") }
-    var customCategory by remember { mutableStateOf("") }
-    var customColor by remember { mutableStateOf(DEFAULT_CUSTOM_COLOR) }
-    var customOpen by remember { mutableStateOf(false) }
+    val initialAllDay = initial != null && isAllDayEvent(initial.startsAt, initial.endsAt)
+    val initialPreset = initial?.category != null && PRESET_CATEGORIES.contains(initial.category)
+    var eventTitle by remember(initial?.id) { mutableStateOf(initial?.title.orEmpty()) }
+    var eventStart by remember(initial?.id) { mutableStateOf(if (initialAllDay) "" else initial?.startsAt.orEmpty()) }
+    var eventEnd by remember(initial?.id) { mutableStateOf(if (initialAllDay) "" else initial?.endsAt.orEmpty()) }
+    var eventDescription by remember(initial?.id) { mutableStateOf("") }
+    var category by remember(initial?.id) { mutableStateOf(if (initialPreset) initial?.category.orEmpty() else "") }
+    var customCategory by remember(initial?.id) {
+        mutableStateOf(if (initial?.category != null && !initialPreset) initial.category.orEmpty() else "")
+    }
+    var customColor by remember(initial?.id) {
+        mutableStateOf(initial?.categoryColor ?: DEFAULT_CUSTOM_COLOR)
+    }
+    var customOpen by remember(initial?.id) { mutableStateOf(initial?.category != null && !initialPreset) }
+    var allDay by remember(initial?.id) { mutableStateOf(initialAllDay) }
     val selectedCategory = if (customOpen) customCategory.trim() else category
 
     Column(
@@ -712,7 +825,7 @@ private fun AddEventForm(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "Add event",
+                if (initial != null) "Save" else "Add event",
                 color = HabitColors.forest,
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold,
@@ -723,16 +836,16 @@ private fun AddEventForm(
                         onFormError("Add an event title.")
                         return@clickable
                     }
-                    if (eventStart.isBlank()) {
+                    if (!allDay && eventStart.isBlank()) {
                         onFormError("Pick or type a start time.")
                         return@clickable
                     }
-                    if (!validTime(eventStart)) {
+                    if (!allDay && !validTime(eventStart)) {
                         onFormError("Start time must be HH:MM.")
                         return@clickable
                     }
                     val endValue = eventEnd.trim().ifBlank { null }
-                    if (endValue != null && !validTime(endValue)) {
+                    if (!allDay && endValue != null && !validTime(endValue)) {
                         onFormError("End time must be HH:MM.")
                         return@clickable
                     }
@@ -740,8 +853,8 @@ private fun AddEventForm(
                     onSubmit(
                         NewScheduleEvent(
                             title = eventTitle.trim(),
-                            startsAt = eventStart,
-                            endsAt = endValue,
+                            startsAt = if (allDay) ALL_DAY_STARTS_AT else eventStart,
+                            endsAt = if (allDay) ALL_DAY_ENDS_AT else endValue,
                             category = selectedCategory.ifBlank { null },
                             categoryColor = if (isCustom) {
                                 normalizeHex(customColor.ifBlank { DEFAULT_CUSTOM_COLOR })
@@ -761,20 +874,36 @@ private fun AddEventForm(
                 modifier = Modifier.clickable(role = Role.Button, onClick = onCancel),
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             ScheduleField(
-                value = eventStart,
+                value = if (allDay) "" else eventStart,
                 onValue = { eventStart = it },
                 label = "Start HH:MM",
                 modifier = Modifier.weight(1f),
+                enabled = !allDay,
                 keyboard = KeyboardType.Ascii,
             )
             ScheduleField(
-                value = eventEnd,
+                value = if (allDay) "" else eventEnd,
                 onValue = { eventEnd = it },
                 label = "End HH:MM",
                 modifier = Modifier.weight(1f),
+                enabled = !allDay,
                 keyboard = KeyboardType.Ascii,
+            )
+            Checkbox(
+                checked = allDay,
+                onCheckedChange = { allDay = it },
+            )
+            Text(
+                "all day",
+                color = HabitColors.bark,
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
             )
         }
         Text(
@@ -937,25 +1066,81 @@ private fun MonthSchedule(monthStart: String, today: String, range: Map<String, 
 }
 
 @Composable
-private fun ScheduleBubble(item: ScheduleItem, modifier: Modifier = Modifier) {
+private fun ScheduleBubble(
+    item: ScheduleItem,
+    modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null,
+    onDelete: ((ScheduleItem) -> Unit)? = null,
+) {
     val fill = categoryFill(item)
     val deep = categoryDeep(item)
+    val allDay = isAllDayEvent(item.startsAt, item.endsAt)
+    var open by remember(item.id) { mutableStateOf(false) }
+    val timeLabel = if (allDay) {
+        "all day"
+    } else {
+        formatClock(item.startsAt) + (item.endsAt?.let { " – ${formatClock(it)}" }.orEmpty())
+    }
     Column(
         modifier
             .fillMaxWidth()
             .clip(rowShape)
             .background(Brush.verticalGradient(listOf(fill, deep)))
             .border(1.dp, deep.copy(alpha = 0.55f), rowShape)
+            .clickable(role = Role.Button) { open = !open }
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
         Text(item.title, color = inkFor(fill), fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(
-            formatClock(item.startsAt) + (item.endsAt?.let { " – ${formatClock(it)}" }.orEmpty()),
-            color = inkFor(fill),
-            fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
-        )
+        if (allDay) {
+            Text(
+                "all day",
+                color = inkFor(fill),
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+            )
+        }
+        if (open) {
+            Text(
+                timeLabel,
+                color = inkFor(fill),
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            item.category?.takeIf { it.isNotBlank() }?.let { label ->
+                Text(
+                    label,
+                    color = inkFor(fill),
+                    fontFamily = FontFamily.SansSerif,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
+                if (onEdit != null) {
+                    Text(
+                        "Edit",
+                        color = inkFor(fill),
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onEdit),
+                    )
+                }
+                if (onDelete != null) {
+                    Text(
+                        "Delete",
+                        color = inkFor(fill),
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        modifier = Modifier.clickable(role = Role.Button) { onDelete(item) },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1020,6 +1205,13 @@ private fun normalizeHex(value: String): String {
 }
 
 private fun validTime(value: String): Boolean = Regex("""^([01]\d|2[0-3]):[0-5]\d$""").matches(value)
+
+private fun isAllDayEvent(startsAt: String?, endsAt: String?): Boolean {
+    if (startsAt.isNullOrBlank() && endsAt.isNullOrBlank()) return true
+    val start = startsAt?.let { parseMinutes(it) } ?: return false
+    val end = endsAt?.let { parseMinutes(it) } ?: return false
+    return start <= NEAR_ALL_DAY_START_MAX && end >= NEAR_ALL_DAY_END_MIN
+}
 
 private fun parseMinutes(value: String): Int? {
     if (!validTime(value)) return null

@@ -13,3 +13,79 @@ export const Empty = styled.p`
   color: ${({ theme }) => theme.colors.muted};
   font-size: 0.95rem;
 `;
+
+export const AllDayCheck = styled.label`
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.55rem;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+
+  input {
+    margin: 0;
+  }
+`;
+
+export const TimeRowWithAllDay = styled.div`
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    & > *:nth-child(1) {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    & > *:nth-child(2) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    & > *:nth-child(3) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+`;
+
+export const DetailActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+`;
+
+export const DetailTime = styled.p`
+  margin: 0 0 0.35rem;
+  font-style: normal;
+  font-weight: 700;
+`;
+
+export const DetailPanel = styled.div`
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid ${({ theme }) => theme.colors.parchment};
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme }) => theme.colors.white};
+  color: ${({ theme }) => theme.colors.ink};
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+
+  p {
+    margin: 0.35rem 0 0;
+    font-style: italic;
+  }
+`;
