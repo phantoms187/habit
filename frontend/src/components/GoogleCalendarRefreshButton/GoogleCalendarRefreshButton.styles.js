@@ -16,13 +16,13 @@ export const RefreshIconButton = styled.button`
   padding: 0;
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: 50%;
-  background: transparent;
+  background: ${({ theme }) => theme.colors.forestDeep};
   color: ${({ theme }) => theme.colors.white};
   cursor: pointer;
   line-height: 1;
 
   &:hover:not(:disabled) {
-    background: ${({ theme }) => theme.colors.moss};
+    background: ${({ theme }) => theme.colors.forestDeep};
   }
 
   &:disabled {
