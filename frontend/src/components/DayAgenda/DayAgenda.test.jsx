@@ -33,12 +33,10 @@ describe("DayAgenda", () => {
     expect(screen.getByRole("dialog", { name: "Walk description" })).toHaveTextContent("Park loop");
   });
 
-  it("renders events only with 15px below wake and above bed — no half-hour end-caps", () => {
+  it("renders events only — no wake-up, bedtime, or half-hour end-caps", () => {
     const { container } = renderWithTheme(
       <DayAgenda
         title="Sun, Nov 22"
-        wakeAt="07:00"
-        bedAt="13:00"
         items={[
           { id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:30", category: "dogs" },
           { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30", category: "music" }
@@ -47,11 +45,8 @@ describe("DayAgenda", () => {
       />
     );
 
-    expect(screen.getByText("7:00am - Wake Up")).toHaveStyle({
-      marginTop: "20px",
-      marginBottom: "15px"
-    });
-    expect(screen.getByText("1:00pm - Bed Time")).toHaveStyle({ marginTop: "15px" });
+    expect(screen.queryByText(/Wake Up/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bed Time/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Walk" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Studio" })).toBeInTheDocument();
     expect(container.querySelector('[data-gap="before-first"]')).not.toBeInTheDocument();
@@ -60,9 +55,7 @@ describe("DayAgenda", () => {
   });
 
   it("hides Add Event unless onAdd is provided", () => {
-    renderWithTheme(
-      <DayAgenda title="Sun, Nov 22" items={[]} wakeAt="07:00" bedAt="22:00" onDelete={jest.fn()} />
-    );
+    renderWithTheme(<DayAgenda title="Sun, Nov 22" items={[]} onDelete={jest.fn()} />);
     expect(screen.queryByRole("button", { name: "Add Event" })).not.toBeInTheDocument();
   });
 
@@ -71,14 +64,7 @@ describe("DayAgenda", () => {
     const onAdd = jest.fn();
 
     renderWithTheme(
-      <DayAgenda
-        title="Sun, Nov 22"
-        items={[]}
-        wakeAt="07:00"
-        bedAt="22:00"
-        onAdd={onAdd}
-        onDelete={jest.fn()}
-      />
+      <DayAgenda title="Sun, Nov 22" items={[]} onAdd={onAdd} onDelete={jest.fn()} />
     );
 
     await user.click(screen.getByText("Add Event"));

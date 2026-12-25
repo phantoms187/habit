@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import DayAgendaEntry from "../DayAgenda/DayAgendaEntry";
 import { deleteScheduleItem } from "../../api/client";
-import { CALENDAR_SYNCED_EVENT } from "../../utils/calendarSyncEvents";
 import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import {
   daysOfMonth,
   daysOfMonthGrid,
@@ -107,13 +107,10 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
     loadMonth(monthStart);
   }, [monthStart, loadMonth, userId]);
 
-  useEffect(() => {
-    const onSynced = () => {
-      loadMonth(monthStart, { force: true });
-    };
-    window.addEventListener(CALENDAR_SYNCED_EVENT, onSynced);
-    return () => window.removeEventListener(CALENDAR_SYNCED_EVENT, onSynced);
-  }, [loadMonth, monthStart]);
+  useEffect(
+    () => subscribeCalendarSynced(() => loadMonth(monthStart, { force: true })),
+    [monthStart, loadMonth]
+  );
 
   const run = async (action) => {
     setError("");

@@ -2,9 +2,10 @@ import { useRef } from "react";
 import PropTypes from "prop-types";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Shell } from "../AppLayout/AppLayout.styles";
+import GoogleCalendarRefreshButton from "../GoogleCalendarRefreshButton";
 import Header from "../Header";
 import MobileBottomNav from "./MobileBottomNav";
-import { PageBody, Pane, Sidebar, SidebarButton } from "./SidebarLayout.styles";
+import { PageBody, Pane, Sidebar, SidebarButton, SidebarScheduleLabel, SidebarScheduleRow } from "./SidebarLayout.styles";
 
 const SWIPE_MIN_DX = 64;
 const SWIPE_MAX_DY_RATIO = 0.75;
@@ -60,9 +61,12 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
           <SidebarButton type="button" $active={onDashboard} onClick={goDashboard}>
             Dashboard
           </SidebarButton>
-          <SidebarButton type="button" $active={onSchedule} onClick={goSchedule}>
-            Schedule
-          </SidebarButton>
+          <SidebarScheduleRow $active={onSchedule}>
+            <SidebarScheduleLabel type="button" onClick={goSchedule}>
+              Schedule
+            </SidebarScheduleLabel>
+            <GoogleCalendarRefreshButton />
+          </SidebarScheduleRow>
         </Sidebar>
         <Pane onTouchStart={onPaneTouchStart} onTouchEnd={onPaneTouchEnd}>
           {children}

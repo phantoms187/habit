@@ -4,7 +4,6 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       get "days/:date", to: "days#show"
-      patch "days/:date", to: "days#update"
 
       resources :todos, only: %i[create update destroy]
       resources :schedule_items, only: %i[create update destroy]
@@ -17,11 +16,13 @@ Rails.application.routes.draw do
       resources :dogs, only: %i[index show create update destroy]
       resources :times_this_month_entries, only: %i[index show create update destroy]
 
-      # Google Calendar sync — callback, status, and sync are live. Destroy stays 501.
-      # Auto-connect on Google Clerk sign-in only; no Connect route/button.
+      # Google Calendar sync — path B first-time import prompt for Google accounts.
+      # No Connect route/button. Email-only users never start Calendar OAuth.
       # Design: google-calendar-sync.md (repo root)
       scope :google_calendar, controller: :google_calendar do
         get :callback
+        get :import
+        post :import, action: :decide_import
         get :status
         delete :connection, action: :destroy
         post :sync

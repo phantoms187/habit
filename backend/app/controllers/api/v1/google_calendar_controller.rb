@@ -2,52 +2,95 @@ module Api
   module V1
     # Google Calendar sync endpoints.
     #
-    # Product: Calendar auto-connects on Google Clerk signup/sign-in only.
-    # There is NO Connect button / GET …/connect for email users.
-    # Callback is optional silent OAuth bootstrap after Google sign-in
-    # (also usable for local Dave token setup via signed state).
-    # See google-calendar-sync.md (repo root).
+    # Path B: Google-associated Habit accounts get one Calendar import prompt.
+    # Habit then runs its own OAuth against the existing callback. There is no
+    # Connect route and email-only users never start Calendar OAuth.
     class GoogleCalendarController < ApplicationController
       skip_before_action :authenticate_clerk_user!, only: %i[callback notifications cron_pull]
       before_action :authenticate_cron_secret!, only: :cron_pull
 
-      # Optional silent bootstrap after Google sign-in (signed state → user).
-      # Not a user-facing "Connect" entry point.
       def callback
         if params[:error].present?
-          return render json: {
-            error: params[:error],
-            detail: params[:error_description]
-          }, status: :bad_request
+          return finish_callback(
+            return_origin: safe_return_origin_from_state,
+            calendar_import: "denied",
+            json: {
+              error: params[:error],
+              detail: params[:error_description]
+            },
+            json_status: :bad_request
+          )
         end
 
-        user_id = GoogleCalendar::OauthClient.verify_state!(params[:state])
-        user = User.find(user_id)
+        state_data = GoogleCalendar::OauthClient.verify_state_data!(params[:state])
+        return_origin = state_data["return_origin"]
+        user = User.find(state_data["uid"])
         connection = GoogleCalendar::OauthClient.exchange_and_store!(
           code: params[:code],
           user: user
         )
+        user.update!(calendar_sync_wanted: true) unless user.calendar_sync_wanted?
 
-        render json: {
-          connected: connection.connected?,
-          calendar_id: connection.calendar_id,
-          access_token_expires_at: connection.access_token_expires_at&.iso8601
-        }
+        pull_result = pull_after_connect(user)
+
+        finish_callback(
+          return_origin: return_origin,
+          calendar_import: "connected",
+          json: {
+            connected: connection.connected?,
+            calendar_id: connection.calendar_id,
+            access_token_expires_at: connection.access_token_expires_at&.iso8601,
+            pull: pull_result
+          },
+          json_status: :ok
+        )
       rescue ActiveRecord::RecordNotFound
         render json: { error: "Unknown user for OAuth state" }, status: :not_found
       rescue GoogleCalendar::OauthClient::Error => e
+        if browser_callback?
+          redirect_to GoogleCalendar::OauthClient.frontend_return_url(
+            return_origin: safe_return_origin_from_state,
+            calendar_import: "error"
+          ), allow_other_host: true
+        else
+          render json: { error: e.message }, status: :unprocessable_entity
+        end
+      end
+
+      def import
+        render json: calendar_import_service.status
+      end
+
+      def decide_import
+        result = calendar_import_service.record_decision!(
+          accept: params[:accept],
+          return_origin: request_return_origin
+        )
+        render json: result
+      rescue GoogleCalendar::AutoConnectFromGoogleSignIn::NotGoogleUser => e
+        render json: {
+          error: e.message,
+          prompt: false,
+          google_account: false,
+          authorize_url: nil
+        }, status: :forbidden
+      rescue GoogleCalendar::AutoConnectFromGoogleSignIn::Error, GoogleCalendar::OauthClient::Error => e
         render json: { error: e.message }, status: :unprocessable_entity
       end
 
       def status
         connection = current_user.google_calendar_connection
-        render json: connection&.payload || {
+        payload = connection&.payload || {
           connected: false,
           calendar_id: nil,
           calendar_background_color: nil,
           last_pulled_at: nil,
           channel_expires_at: nil
         }
+        render json: payload.merge(
+          google_account: calendar_import_service.google_account?,
+          calendar_sync_wanted: current_user.calendar_sync_wanted?
+        )
       end
 
       def destroy
@@ -121,6 +164,10 @@ module Api
 
       private
 
+      def calendar_import_service
+        @calendar_import_service ||= GoogleCalendar::AutoConnectFromGoogleSignIn.new(user: current_user)
+      end
+
       def stale_or_legacy_sync?(connection)
         token = connection.sync_token.to_s.strip
         return true if token.present? && !token.start_with?("{")
@@ -131,7 +178,42 @@ module Api
 
       def reconnect_required?(error)
         message = error.message.to_s.downcase
-        message.include?("invalid_grant") || message.include?("bad request")
+        message.include?("invalid_grant") ||
+          message.include?("bad request") ||
+          message.include?("insufficient authentication scopes") ||
+          message.include?("(403)")
+      end
+
+      def request_return_origin
+        GoogleCalendar::OauthClient.allowed_return_origin(request.headers["Origin"])
+      end
+
+      def browser_callback?
+        request.format.html? || request.headers["Accept"].to_s.include?("text/html")
+      end
+
+      def finish_callback(return_origin:, calendar_import:, json:, json_status:)
+        if browser_callback?
+          redirect_to GoogleCalendar::OauthClient.frontend_return_url(
+            return_origin: return_origin,
+            calendar_import: calendar_import
+          ), allow_other_host: true
+        else
+          render json: json, status: json_status
+        end
+      end
+
+      def safe_return_origin_from_state
+        GoogleCalendar::OauthClient.verify_state_data!(params[:state])["return_origin"]
+      rescue GoogleCalendar::OauthClient::Error
+        nil
+      end
+
+      def pull_after_connect(user)
+        GoogleCalendar::PullChanges.call(user: user)
+      rescue GoogleCalendar::PullChanges::Error, GoogleCalendar::OauthClient::Error => e
+        Rails.logger.warn("[GoogleCalendar] initial pull after import failed: #{e.message}")
+        { error: e.message }
       end
 
       def authenticate_cron_secret!

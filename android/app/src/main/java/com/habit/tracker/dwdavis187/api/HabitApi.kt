@@ -40,19 +40,6 @@ class HabitApi(
     suspend fun fetchDay(date: String): DayPayload =
         json.decodeFromString(DayPayload.serializer(), request("GET", "/days/$date"))
 
-    suspend fun updateDay(date: String, wakeAt: String?, bedAt: String?): DayPayload {
-        val body = buildJsonObject {
-            put(
-                "day",
-                buildJsonObject {
-                    if (wakeAt != null) put("wake_at", wakeAt)
-                    if (bedAt != null) put("bed_at", bedAt)
-                },
-            )
-        }
-        return json.decodeFromString(DayPayload.serializer(), request("PATCH", "/days/$date", body))
-    }
-
     suspend fun createTodo(date: String, title: String): Todo {
         val body = buildJsonObject {
             put("date", date)

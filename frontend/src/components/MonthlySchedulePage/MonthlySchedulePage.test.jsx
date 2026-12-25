@@ -14,6 +14,10 @@ jest.mock("@clerk/react", () => ({
     isSignedIn: true,
     userId: "user_test",
     getToken: async () => "test-token"
+  }),
+  useUser: () => ({
+    isLoaded: true,
+    user: { id: "user_test", externalAccounts: [] }
   })
 }));
 
@@ -125,8 +129,6 @@ describe("Monthly schedule view", () => {
         date === thisMonth
           ? [{ id: 20, title: "Month kickoff", starts_at: "08:00", ends_at: "08:30" }]
           : [],
-      wake_at: "07:11",
-      bed_at: "00:11",
       notes: []
     }));
 

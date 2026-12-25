@@ -34,8 +34,11 @@ module GoogleCalendar
       assert_equal ENV["GOOGLE_OAUTH_REDIRECT_URI"], params["redirect_uri"]
       assert_equal "code", params["response_type"]
       assert_equal OauthClient::SCOPE, params["scope"]
+      assert_includes params["scope"], "https://www.googleapis.com/auth/calendar.events"
+      assert_includes params["scope"], "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
       assert_equal "offline", params["access_type"]
       assert_equal "consent", params["prompt"]
+      assert_equal "true", params["include_granted_scopes"]
       assert_equal "signed-state", params["state"]
     end
 

@@ -1,5 +1,6 @@
 require "net/http"
 require "json"
+require "cgi"
 
 module GoogleCalendar
   # Real Google OAuth 2.0 helpers for Calendar API v3 (events scope).
@@ -15,7 +16,7 @@ module GoogleCalendar
     class NotImplemented < Error; end
     class ResponseError < Error; end
 
-    SCOPE = "https://www.googleapis.com/auth/calendar.events".freeze
+    SCOPE = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly".freeze
     AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth".freeze
     TOKEN_URL = "https://oauth2.googleapis.com/token".freeze
     REVOKE_URL = "https://oauth2.googleapis.com/revoke".freeze
@@ -65,16 +66,21 @@ module GoogleCalendar
       end
 
       # Signed CSRF state bound to a Habit user_id (callback cannot send Clerk Bearer).
-      def sign_state(user_id:)
+      def sign_state(user_id:, return_origin: nil)
         raise Error, "user_id is blank" if user_id.blank?
 
-        message_verifier.generate(
-          { "uid" => user_id.to_s, "purpose" => STATE_PURPOSE },
-          expires_in: STATE_TTL
-        )
+        payload = { "uid" => user_id.to_s, "purpose" => STATE_PURPOSE }
+        origin = allowed_return_origin(return_origin)
+        payload["return_origin"] = origin if origin.present?
+
+        message_verifier.generate(payload, expires_in: STATE_TTL)
       end
 
       def verify_state!(state)
+        verify_state_data!(state)["uid"]
+      end
+
+      def verify_state_data!(state)
         raise Error, "OAuth state is blank" if state.to_s.strip.blank?
 
         data = message_verifier.verify(state.to_s)
@@ -82,13 +88,33 @@ module GoogleCalendar
           raise Error, "Invalid OAuth state"
         end
 
-        data["uid"]
+        data
       rescue ActiveSupport::MessageVerifier::InvalidSignature, ActiveSupport::MessageEncryptor::InvalidMessage
         raise Error, "Invalid or expired OAuth state"
       end
 
-      def authorization_url_for(user:)
-        authorization_url(state: sign_state(user_id: user.id))
+      def authorization_url_for(user:, return_origin: nil)
+        authorization_url(state: sign_state(user_id: user.id, return_origin: return_origin))
+      end
+
+      def allowed_return_origin(origin)
+        value = origin.to_s.strip.sub(%r{/\z}, "")
+        return "" if value.blank?
+
+        HabitFrontendOrigins.cors_origins.include?(value) ? value : ""
+      end
+
+      def frontend_return_url(return_origin:, calendar_import:)
+        origin = allowed_return_origin(return_origin).presence || default_frontend_origin
+        "#{origin}/dashboard/daily?calendar_import=#{CGI.escape(calendar_import.to_s)}"
+      end
+
+      def default_frontend_origin
+        configured = ENV["HABIT_FRONTEND_URL"].to_s.strip.sub(%r{/\z}, "")
+        allowed = allowed_return_origin(configured)
+        return allowed if allowed.present?
+
+        HabitFrontendOrigins::CUSTOM_WEB_ORIGINS.first
       end
 
       # Exchange authorization code for access + refresh tokens (does not persist).

@@ -17,19 +17,8 @@ export const Split = styled.div`
 export const Timeline = styled.div`
   display: flex;
   flex-direction: column;
-  /* All schedule colors (blocks, labels, grid, wake/bed) @ 69% opacity */
+  /* All schedule colors (blocks, labels, grid) @ 69% opacity */
   opacity: 0.69;
-`;
-
-export const Marker = styled.p`
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin: 0;
-  color: ${({ theme }) => theme.colors.bark};
-  font-size: 14px;
-  font-weight: 700;
 `;
 
 export const Square = styled.span`

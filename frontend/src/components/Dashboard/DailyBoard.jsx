@@ -17,8 +17,8 @@ import {
   fetchDay,
   updateTodo
 } from "../../api/client";
-import { CALENDAR_SYNCED_EVENT } from "../../utils/calendarSyncEvents";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import { localIsoDate } from "../../utils/localDate";
 import {
   BoardColumn,
@@ -72,13 +72,10 @@ const DailyBoard = ({ date }) => {
     loadDay(date);
   }, [date, loadDay]);
 
-  useEffect(() => {
-    const onSynced = () => {
-      loadDay(date);
-    };
-    window.addEventListener(CALENDAR_SYNCED_EVENT, onSynced);
-    return () => window.removeEventListener(CALENDAR_SYNCED_EVENT, onSynced);
-  }, [date, loadDay]);
+  useEffect(
+    () => subscribeCalendarSynced(() => loadDay(date)),
+    [date, loadDay]
+  );
 
   useEffect(() => {
     if (!loading) {

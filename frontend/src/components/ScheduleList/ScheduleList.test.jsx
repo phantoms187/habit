@@ -2,17 +2,13 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
 import ScheduleList, {
-  boundsReady,
   eventOffsetMinutes,
-  eventWithinBounds,
   halfHourSlots,
   hourLabelBlockedByEvents,
   isHourLabel,
   layoutDayBlocks,
   MAX_OVERLAP_COLS
 } from "./ScheduleList";
-
-const readyBounds = { wakeAt: "06:00", bedAt: "22:00" };
 
 describe("layoutDayBlocks", () => {
   const min = (h, m) => h * 60 + m;
@@ -59,25 +55,19 @@ describe("layoutDayBlocks", () => {
 });
 
 describe("halfHourSlots", () => {
-  it("uses clock half-hours after wake until bed", () => {
-    expect(halfHourSlots("08:45", "11:00")).toEqual([
-      "09:00",
-      "09:30",
-      "10:00",
-      "10:30"
-    ]);
+  it("uses clock half-hours across the calendar day", () => {
+    const slots = halfHourSlots();
+    expect(slots[0]).toBe("00:00");
+    expect(slots).toContain("07:00");
+    expect(slots).toContain("07:30");
+    expect(slots[slots.length - 1]).toBe("23:30");
+    expect(slots).toHaveLength(48);
   });
 
-  it("includes wake when wake is already on a half-hour", () => {
-    expect(halfHourSlots("07:00", "09:00")[0]).toBe("07:00");
-    expect(halfHourSlots("07:00", "09:00")).toContain("07:30");
-  });
-
-  it("pins Mia 7:00 to the 7:00 grid line (not ~7:50)", () => {
-    const slots = halfHourSlots("06:00", "22:00");
-    expect(slots[0]).toBe("06:00");
-    expect(eventOffsetMinutes("07:00", "06:00", slots[0])).toBe(60);
-    expect(eventOffsetMinutes("07:00", "06:00", slots[0]) / 30).toBe(2);
+  it("pins Mia 7:00 to the 7:00 grid line", () => {
+    expect(eventOffsetMinutes("07:00", "07:00")).toBe(0);
+    expect(eventOffsetMinutes("07:00", "06:00")).toBe(60);
+    expect(eventOffsetMinutes("07:00", "06:00") / 30).toBe(2);
   });
 
   it("marks whole hours for grid labels only", () => {
@@ -90,45 +80,34 @@ describe("halfHourSlots", () => {
       { id: 1, title: "A", starts_at: "09:15", ends_at: "10:00" },
       { id: 2, title: "B", starts_at: "11:00", ends_at: "11:30" }
     ];
-    expect(hourLabelBlockedByEvents("10:00", items, "08:45")).toBe(true);
-    expect(hourLabelBlockedByEvents("11:00", items, "08:45")).toBe(true);
-    expect(hourLabelBlockedByEvents("09:00", items, "08:45")).toBe(false);
-  });
-
-  it("requires wake and bed before events are in bounds", () => {
-    expect(boundsReady("", "")).toBe(false);
-    expect(boundsReady("07:00", "22:00")).toBe(true);
-    expect(eventWithinBounds("08:00", "08:30", "07:00", "22:00")).toBe(true);
-    expect(eventWithinBounds("06:00", null, "07:00", "22:00")).toBe(false);
+    expect(hourLabelBlockedByEvents("10:00", items)).toBe(true);
+    expect(hourLabelBlockedByEvents("11:00", items)).toBe(true);
+    expect(hourLabelBlockedByEvents("09:00", items)).toBe(false);
   });
 });
 
 describe("ScheduleList", () => {
-  it("shows only wake/bed message when empty (no hour grid)", () => {
-    renderWithTheme(
-      <ScheduleList wakeAt="08:45" bedAt="12:00" items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />
-    );
+  it("shows empty message when there are no events (no hour grid)", () => {
+    renderWithTheme(<ScheduleList items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />);
     expect(screen.getByText("Nothing scheduled yet.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Half-hour schedule")).not.toBeInTheDocument();
     expect(screen.queryByText("9am")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Wake Up/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bed Time/)).not.toBeInTheDocument();
   });
 
-  it("prompts when wake or bed is unset", async () => {
+  it("lets the add form open without wake-up or bedtime", async () => {
     const user = userEvent.setup();
     renderWithTheme(<ScheduleList items={[]} onAdd={jest.fn()} onDelete={jest.fn()} />);
     await user.click(screen.getByText("Add Event"));
-    expect(
-      screen.getByText("Set wake-up and bedtime before adding events.")
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add event" })).toBeDisabled();
+    expect(screen.queryByText("Set wake-up and bedtime before adding events.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add event" })).toBeEnabled();
   });
 
   it("adds a schedule block", async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();
-    renderWithTheme(
-      <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
-    );
+    renderWithTheme(<ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} />);
 
     await user.click(screen.getByText("Add Event"));
     await user.type(screen.getByLabelText("Event title"), "Garden");
@@ -162,9 +141,7 @@ describe("ScheduleList", () => {
   it("adds an event with a preset category tag", async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();
-    renderWithTheme(
-      <ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} {...readyBounds} />
-    );
+    renderWithTheme(<ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} />);
 
     await user.click(screen.getByText("Add Event"));
     await user.type(screen.getByLabelText("Event title"), "Studio");
@@ -192,7 +169,6 @@ describe("ScheduleList", () => {
   it("shows category tags on scheduled items", () => {
     renderWithTheme(
       <ScheduleList
-        {...readyBounds}
         items={[{ id: 1, title: "Walk", starts_at: "08:00", ends_at: "09:00", category: "dogs" }]}
         onAdd={jest.fn()}
         onDelete={jest.fn()}
@@ -210,19 +186,15 @@ describe("ScheduleList", () => {
       starts_at: "08:00",
       ends_at: "09:00"
     }));
-    renderWithTheme(
-      <ScheduleList {...readyBounds} items={items} onAdd={jest.fn()} onDelete={jest.fn()} />
-    );
+    renderWithTheme(<ScheduleList items={items} onAdd={jest.fn()} onDelete={jest.fn()} />);
     expect(
       screen.getByText(/More than 6 events overlap at once — ask trip\./)
     ).toBeInTheDocument();
   });
 
-  it("plots events on the wake→bed half-hour grid with hour-only labels", () => {
+  it("plots events on the half-hour grid with hour-only labels", () => {
     renderWithTheme(
       <ScheduleList
-        wakeAt="08:45"
-        bedAt="12:00"
         items={[
           { id: 1, title: "Walk", starts_at: "09:15", ends_at: "10:00", category: "dogs" },
           { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30", category: "music" }
@@ -244,7 +216,7 @@ describe("ScheduleList", () => {
     expect(grid.querySelector('[data-gap="before-first"]')).toBeInTheDocument();
     expect(grid.querySelector('[data-gap="after-last"]')).toBeInTheDocument();
     expect(within(grid).queryByText(/unassigned/i)).not.toBeInTheDocument();
-    /* Compressed: only end caps + event rows — not a full wake→bed filler grid. */
+    /* Compressed: only end caps + event rows — not a full-day filler grid. */
     expect(grid.querySelectorAll("[data-slot]").length).toBeLessThan(8);
   });
 
@@ -253,7 +225,6 @@ describe("ScheduleList", () => {
     const onUpdate = jest.fn();
     renderWithTheme(
       <ScheduleList
-        {...readyBounds}
         items={[{ id: 7, title: "Walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]}
         onAdd={jest.fn()}
         onUpdate={onUpdate}

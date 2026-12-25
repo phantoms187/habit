@@ -8,8 +8,8 @@ import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
 import { createScheduleItem, deleteScheduleItem, fetchDay } from "../../api/client";
-import { CALENDAR_SYNCED_EVENT } from "../../utils/calendarSyncEvents";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import {
   formatLocalIsoDate,
   isLocalIsoDate,
@@ -22,9 +22,7 @@ import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
 import { HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
 
 const emptyScheduleDay = {
-  schedule_items: [],
-  wake_at: "07:11",
-  bed_at: "00:11"
+  schedule_items: []
 };
 
 /** Same title format as one day on Weekly (`EEE, MMM d`). */
@@ -87,11 +85,7 @@ const SchedulePage = () => {
 
   useEffect(() => {
     if (activeView !== "daily") return undefined;
-    const onSynced = () => {
-      loadDay(date);
-    };
-    window.addEventListener(CALENDAR_SYNCED_EVENT, onSynced);
-    return () => window.removeEventListener(CALENDAR_SYNCED_EVENT, onSynced);
+    return subscribeCalendarSynced(() => loadDay(date));
   }, [activeView, date, loadDay]);
 
   const run = async (action) => {
@@ -164,8 +158,6 @@ const SchedulePage = () => {
             key={date}
             title={dayCardTitle(date)}
             items={day.schedule_items || []}
-            wakeAt={day.wake_at || ""}
-            bedAt={day.bed_at || ""}
             onAdd={(item) => run(() => createScheduleItem(date, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />
