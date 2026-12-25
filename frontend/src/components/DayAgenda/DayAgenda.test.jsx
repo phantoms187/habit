@@ -30,7 +30,7 @@ describe("DayAgenda", () => {
     window.matchMedia = originalMatchMedia;
   });
 
-  it("shows time, category, edit, and delete on large screens", async () => {
+  it("shows time and category inline with the title and keeps desktop actions", async () => {
     const user = userEvent.setup();
     const onUpdate = jest.fn();
 
@@ -52,9 +52,9 @@ describe("DayAgenda", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: "Walk" })).toBeInTheDocument();
-    expect(screen.getByText("8:00am – 8:30am")).toBeInTheDocument();
-    expect(screen.getByText("dogs")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Walk" }).parentElement;
+    expect(screen.getByText("8:00am – 8:30am").parentElement).toBe(row);
+    expect(screen.getByText("dogs").parentElement).toBe(row);
     expect(screen.getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove Walk" })).toBeInTheDocument();
 
@@ -64,7 +64,7 @@ describe("DayAgenda", () => {
     expect(screen.queryByRole("dialog", { name: "Walk details" })).not.toBeInTheDocument();
   });
 
-  it("hides time, category, and actions on mobile, then shows them in the detail", async () => {
+  it("shows time and category inline on mobile while keeping actions in the detail", async () => {
     mockViewport(390);
     const user = userEvent.setup();
     const onUpdate = jest.fn();
@@ -87,13 +87,13 @@ describe("DayAgenda", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: "Walk" })).toBeInTheDocument();
-    expect(screen.queryByText("8:00am – 8:30am")).not.toBeInTheDocument();
-    expect(screen.queryByText("dogs")).not.toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Walk" }).parentElement;
+    expect(screen.getByText("8:00am – 8:30am").parentElement).toBe(row);
+    expect(screen.getByText("dogs").parentElement).toBe(row);
     expect(screen.queryByRole("button", { name: "Edit Walk" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove Walk" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Walk" }));
+    await user.click(screen.getByRole("button", { name: "8:00am – 8:30am" }));
     const detail = screen.getByRole("dialog", { name: "Walk details" });
     expect(detail).toHaveTextContent("8:00am – 8:30am");
     expect(detail).toHaveTextContent("dogs");
@@ -123,7 +123,7 @@ describe("DayAgenda", () => {
     expect(screen.getByText("11:30pm – 12:30am (next day)")).toBeInTheDocument();
   });
 
-  it("shows overnight times with a next-day indication in the mobile detail", async () => {
+  it("shows overnight times inline and in the mobile detail without an empty category pill", async () => {
     mockViewport(390);
     const user = userEvent.setup();
 
@@ -143,8 +143,9 @@ describe("DayAgenda", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: "Book cab 313 615am" })).toBeInTheDocument();
-    expect(screen.queryByText("11:30pm – 12:30am (next day)")).not.toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Book cab 313 615am" }).parentElement;
+    expect(screen.getByText("11:30pm – 12:30am (next day)").parentElement).toBe(row);
+    expect(row.children).toHaveLength(2);
 
     await user.click(screen.getByRole("button", { name: "Book cab 313 615am" }));
     const detail = screen.getByRole("dialog", { name: "Book cab 313 615am details" });
@@ -179,7 +180,7 @@ describe("DayAgenda", () => {
     expect(screen.getByRole("dialog", { name: "Holiday description" })).toBeInTheDocument();
   });
 
-  it("hides all day on the mobile card and shows it in the detail", async () => {
+  it("shows all day and category inline on mobile and in the detail", async () => {
     mockViewport(390);
     const user = userEvent.setup();
 
@@ -200,9 +201,10 @@ describe("DayAgenda", () => {
       />
     );
 
-    expect(screen.queryByText("all day")).not.toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Holiday" }).parentElement;
+    expect(screen.getByText("all day").parentElement).toBe(row);
     expect(screen.queryByText("12:01am – 11:58pm")).not.toBeInTheDocument();
-    expect(screen.queryByText("growth")).not.toBeInTheDocument();
+    expect(screen.getByText("growth").parentElement).toBe(row);
 
     await user.click(screen.getByRole("button", { name: "Holiday" }));
     const detail = screen.getByRole("dialog", { name: "Holiday details" });

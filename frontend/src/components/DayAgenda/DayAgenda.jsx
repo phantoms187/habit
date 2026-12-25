@@ -245,6 +245,7 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
               key={item.id}
               item={item}
               compact={compact}
+              inlineDetails
               onDelete={onDelete}
               onEdit={canEdit ? startEdit : undefined}
             />

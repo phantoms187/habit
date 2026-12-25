@@ -16,7 +16,7 @@ import {
   ScheduleEntryCard,
   TitleToggle
 } from "../ScheduleList/ScheduleList.styles";
-import { DetailActions, DetailPanel, DetailTime } from "./DayAgenda.styles";
+import { DetailActions, DetailPanel, DetailTime, InlineEntryChrome } from "./DayAgenda.styles";
 
 const formatRange = (startsAt, endsAt) =>
   withNextDayLabel(
@@ -32,15 +32,17 @@ const DayAgendaEntry = ({
   onDelete,
   onEdit,
   expandOnClick = true,
-  compact = false
+  compact = false,
+  inlineDetails = false
 }) => {
   const { requestDelete, dialog } = useConfirmDelete();
   const [open, setOpen] = useState(false);
   const tint = entryTint(item);
   const timeLabel = timeText(item);
   const canEdit = typeof onEdit === "function";
-  const showCardTime = !compact;
-  const showCardLabel = !compact && Boolean(item.category);
+  const showCardTime = inlineDetails || !compact;
+  const showCardLabel = showCardTime && Boolean(item.category);
+  const Chrome = inlineDetails ? InlineEntryChrome : EntryChrome;
   const showActions = !compact;
 
   const toggleExpand = (event) => {
@@ -60,10 +62,30 @@ const DayAgendaEntry = ({
     onEdit(item);
   };
 
+  const cardDetails = (
+    <>
+      {showCardTime ? (
+        <EntryTime
+          type="button"
+          aria-expanded={expandOnClick ? open : undefined}
+          tabIndex={expandOnClick ? undefined : -1}
+          onClick={toggleExpand}
+        >
+          {timeLabel}
+        </EntryTime>
+      ) : null}
+      {showCardLabel ? (
+        <CategoryTag $category={item.category} $color={tint || undefined}>
+          {item.category}
+        </CategoryTag>
+      ) : null}
+    </>
+  );
+
   return (
     <>
       <ScheduleEntryCard $open={open} $category={item.category || ""} $color={tint}>
-        <EntryChrome>
+        <Chrome>
           <TitleToggle
             type="button"
             aria-expanded={expandOnClick ? open : undefined}
@@ -72,6 +94,7 @@ const DayAgendaEntry = ({
           >
             {item.title}
           </TitleToggle>
+          {inlineDetails ? cardDetails : null}
           {showActions ? (
             <MiniActions>
               {canEdit ? (
@@ -84,25 +107,9 @@ const DayAgendaEntry = ({
               </Button>
             </MiniActions>
           ) : null}
-        </EntryChrome>
-        {showCardTime || showCardLabel ? (
-          <EntryMeta>
-            {showCardTime ? (
-              <EntryTime
-                type="button"
-                aria-expanded={expandOnClick ? open : undefined}
-                tabIndex={expandOnClick ? undefined : -1}
-                onClick={toggleExpand}
-              >
-                {timeLabel}
-              </EntryTime>
-            ) : null}
-            {showCardLabel ? (
-              <CategoryTag $category={item.category} $color={tint || undefined}>
-                {item.category}
-              </CategoryTag>
-            ) : null}
-          </EntryMeta>
+        </Chrome>
+        {!inlineDetails && (showCardTime || showCardLabel) ? (
+          <EntryMeta>{cardDetails}</EntryMeta>
         ) : null}
         {open ? (
           compact ? (
@@ -156,8 +163,10 @@ DayAgendaEntry.propTypes = {
   onEdit: PropTypes.func,
   /** When false, title/time clicks bubble (e.g. monthly cell → day schedule). */
   expandOnClick: PropTypes.bool,
-  /** Mobile day card: title and color only; click opens time, label, edit, and delete. */
-  compact: PropTypes.bool
+  /** Mobile day card: keep actions in the expandable details panel. */
+  compact: PropTypes.bool,
+  /** Daily/weekly agenda: show title, time and category in the same row. */
+  inlineDetails: PropTypes.bool
 };
 
 export default DayAgendaEntry;

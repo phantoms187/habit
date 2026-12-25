@@ -35,7 +35,7 @@ describe("Weekly schedule view", () => {
       date,
       schedule_items:
         date === startOfWeekSunday(localIsoDate())
-          ? [{ id: 20, title: "Week walk", starts_at: "08:00", ends_at: "08:30" }]
+          ? [{ id: 20, title: "Week walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]
           : [],
       notes: date === startOfWeekSunday(localIsoDate()) ? [{ id: 3, title: "Note", body: "Trail" }] : []
     }));
@@ -63,7 +63,9 @@ describe("Weekly schedule view", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
 
-    expect(await screen.findByText("Week walk")).toBeInTheDocument();
+    const title = await screen.findByText("Week walk");
+    expect(screen.getByText("8:00am – 8:30am").parentElement).toBe(title.parentElement);
+    expect(screen.getByText("dogs").parentElement).toBe(title.parentElement);
     expect(screen.getByText("Trail")).toBeInTheDocument();
     expect(screen.getByText("Notes")).toBeInTheDocument();
     expect(screen.getByLabelText("Weekly schedule")).toBeInTheDocument();

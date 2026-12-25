@@ -27,7 +27,7 @@ const dayCardTitle = (isoDate) =>
 const payload = {
   id: 1,
   date: "2026-11-13",
-  schedule_items: [{ id: 20, title: "Walk", starts_at: "08:00", ends_at: "08:30" }]
+  schedule_items: [{ id: 20, title: "Walk", starts_at: "08:00", ends_at: "08:30", category: "dogs" }]
 };
 
 const renderSchedule = (path = "/schedule/daily") =>
@@ -55,7 +55,9 @@ describe("SchedulePage", () => {
     expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
-    expect(await screen.findByText("Walk")).toBeInTheDocument();
+    const title = await screen.findByText("Walk");
+    expect(screen.getByText("8:00am – 8:30am").parentElement).toBe(title.parentElement);
+    expect(screen.getByText("dogs").parentElement).toBe(title.parentElement);
     expect(screen.getByText(dayCardTitle(localIsoDate()))).toBeInTheDocument();
     expect(screen.queryByText(/Wake Up/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Bed Time/)).not.toBeInTheDocument();
