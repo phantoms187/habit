@@ -166,6 +166,18 @@ describe("ScheduleList", () => {
     });
   });
 
+  it("marks overnight schedule times as next day", () => {
+    renderWithTheme(
+      <ScheduleList
+        items={[{ id: 9, title: "Book cab", starts_at: "23:30", ends_at: "00:30" }]}
+        onAdd={jest.fn()}
+        onDelete={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText("11:30pm – 12:30am (next day)")).toBeInTheDocument();
+  });
+
   it("shows category tags on scheduled items", () => {
     renderWithTheme(
       <ScheduleList

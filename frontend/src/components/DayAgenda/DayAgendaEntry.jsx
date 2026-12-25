@@ -2,6 +2,7 @@ import PropTypes from "prop-types";
 import { useState } from "react";
 import { entryTint } from "../../utils/categories";
 import { isAllDayEvent } from "../../utils/allDay";
+import { withNextDayLabel } from "../../utils/scheduleTime";
 import Button from "../Button";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { formatClock } from "../TimePicker/TimePicker";
@@ -18,7 +19,11 @@ import {
 import { DetailActions, DetailPanel, DetailTime } from "./DayAgenda.styles";
 
 const formatRange = (startsAt, endsAt) =>
-  endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt);
+  withNextDayLabel(
+    endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt),
+    startsAt,
+    endsAt
+  );
 
 const timeText = (item) => (isAllDayEvent(item) ? "all day" : formatRange(item.starts_at, item.ends_at));
 

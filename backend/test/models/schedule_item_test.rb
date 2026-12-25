@@ -12,11 +12,12 @@ class ScheduleItemTest < ActiveSupport::TestCase
     assert_includes item.errors[:starts_at], "must be HH:MM"
   end
 
-  test "requires end time to be after start time" do
-    item = @day.schedule_items.new(title: "Walk", starts_at: "10:00", ends_at: "09:00")
+  test "accepts overnight times that end on the next day" do
+    item = @day.schedule_items.new(title: "Book cab", starts_at: "23:30", ends_at: "00:30")
+    late = @day.schedule_items.new(title: "Flight", starts_at: "23:59", ends_at: "03:55")
 
-    assert_not item.valid?
-    assert_includes item.errors[:ends_at], "must be after the start time"
+    assert item.valid?
+    assert late.valid?
   end
 
   test "accepts events at any time of day" do

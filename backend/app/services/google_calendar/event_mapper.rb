@@ -44,6 +44,10 @@ module GoogleCalendar
           else
             start_time + DEFAULT_DURATION_MINUTES.minutes
           end
+        # Overnight Habit items store the next-day clock end on the start date.
+        if schedule_item.ends_at.present? && schedule_item.ends_at < schedule_item.starts_at
+          end_time += 1.day
+        end
 
         tz_name = default_time_zone
         private_props = { "habit_schedule_item_id" => schedule_item.id.to_s }
@@ -107,7 +111,9 @@ module GoogleCalendar
 
         starts_at = format_hhmm(start_time)
         ends_at = format_hhmm(end_time)
-        ends_at = nil if ends_at == starts_at
+        # Same-day zero duration stays open-ended. Overnight events keep the
+        # later day's clock time on the start date (e.g. 23:30–00:30).
+        ends_at = nil if ends_at == starts_at && end_time.to_date == start_time.to_date
 
         build_attrs(
           google_event,

@@ -1079,7 +1079,7 @@ private fun ScheduleBubble(
     val timeLabel = if (allDay) {
         "all day"
     } else {
-        formatClock(item.startsAt) + (item.endsAt?.let { " – ${formatClock(it)}" }.orEmpty())
+        formatScheduleRange(item.startsAt, item.endsAt)
     }
     Column(
         modifier
@@ -1225,6 +1225,13 @@ private fun formatClock(value: String): String {
     val suffix = if (hour24 >= 12) "pm" else "am"
     val hour = hour24 % 12
     return "${if (hour == 0) 12 else hour}:${(minutes % 60).toString().padStart(2, '0')}$suffix"
+}
+
+private fun formatScheduleRange(startsAt: String, endsAt: String?): String {
+    val start = formatClock(startsAt)
+    if (endsAt.isNullOrBlank()) return start
+    val range = "$start – ${formatClock(endsAt)}"
+    return if (endsAt < startsAt) "$range (next day)" else range
 }
 
 private fun categoryFill(item: ScheduleItem): Color = namedColor(item.category, item.categoryColor, deep = false)
