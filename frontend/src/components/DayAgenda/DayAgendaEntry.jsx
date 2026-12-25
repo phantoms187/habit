@@ -32,15 +32,16 @@ const DayAgendaEntry = ({
   onDelete,
   onEdit,
   expandOnClick = true,
-  hideTimeAndLabel = false
+  compact = false
 }) => {
   const { requestDelete, dialog } = useConfirmDelete();
   const [open, setOpen] = useState(false);
   const tint = entryTint(item);
   const timeLabel = timeText(item);
-  const allDay = isAllDayEvent(item);
-  const showCardTime = !hideTimeAndLabel || allDay;
-  const showCardLabel = !hideTimeAndLabel && Boolean(item.category);
+  const canEdit = typeof onEdit === "function";
+  const showCardTime = !compact;
+  const showCardLabel = !compact && Boolean(item.category);
+  const showActions = !compact;
 
   const toggleExpand = (event) => {
     if (!expandOnClick) return;
@@ -51,6 +52,12 @@ const DayAgendaEntry = ({
   const deleteItem = (event) => {
     event.stopPropagation();
     requestDelete(item.title, () => onDelete(item));
+  };
+
+  const editItem = (event) => {
+    event.stopPropagation();
+    setOpen(false);
+    onEdit(item);
   };
 
   return (
@@ -65,11 +72,18 @@ const DayAgendaEntry = ({
           >
             {item.title}
           </TitleToggle>
-          <MiniActions>
-            <Button variant="remove" aria-label={`Remove ${item.title}`} onClick={deleteItem}>
-              ×
-            </Button>
-          </MiniActions>
+          {showActions ? (
+            <MiniActions>
+              {canEdit ? (
+                <Button variant="icon" aria-label={`Edit ${item.title}`} onClick={editItem}>
+                  ✎
+                </Button>
+              ) : null}
+              <Button variant="remove" aria-label={`Remove ${item.title}`} onClick={deleteItem}>
+                ×
+              </Button>
+            </MiniActions>
+          ) : null}
         </EntryChrome>
         {showCardTime || showCardLabel ? (
           <EntryMeta>
@@ -91,7 +105,7 @@ const DayAgendaEntry = ({
           </EntryMeta>
         ) : null}
         {open ? (
-          hideTimeAndLabel ? (
+          compact ? (
             <DetailPanel role="dialog" aria-label={`${item.title} details`}>
               <DetailTime>{timeLabel}</DetailTime>
               {item.category ? (
@@ -101,16 +115,12 @@ const DayAgendaEntry = ({
               ) : null}
               <p>{item.description?.trim() || "No description yet."}</p>
               <DetailActions>
-                {typeof onEdit === "function" ? (
+                {canEdit ? (
                   <Button
                     type="button"
                     variant="ghost"
                     aria-label={`Edit ${item.title}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setOpen(false);
-                      onEdit(item);
-                    }}
+                    onClick={editItem}
                   >
                     Edit
                   </Button>
@@ -146,8 +156,8 @@ DayAgendaEntry.propTypes = {
   onEdit: PropTypes.func,
   /** When false, title/time clicks bubble (e.g. monthly cell → day schedule). */
   expandOnClick: PropTypes.bool,
-  /** Day card: hide clock time and category label except all-day "all day". */
-  hideTimeAndLabel: PropTypes.bool
+  /** Mobile day card: title and color only; click opens time, label, edit, and delete. */
+  compact: PropTypes.bool
 };
 
 export default DayAgendaEntry;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import { useIsMobileViewport } from "../../hooks/useIsMobileViewport";
 import { PRESET_CATEGORIES, DEFAULT_CUSTOM_COLOR } from "../../utils/categories";
 import { allDayScheduleTimes, isAllDayEvent } from "../../utils/allDay";
 import Button from "../Button";
@@ -75,6 +76,7 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
   const sorted = sortByStart(items);
   const canAdd = typeof onAdd === "function";
   const canEdit = typeof onUpdate === "function";
+  const compact = useIsMobileViewport();
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [eventForm, setEventForm] = useState(emptyEvent);
@@ -242,7 +244,7 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
             <DayAgendaEntry
               key={item.id}
               item={item}
-              hideTimeAndLabel
+              compact={compact}
               onDelete={onDelete}
               onEdit={canEdit ? startEdit : undefined}
             />
