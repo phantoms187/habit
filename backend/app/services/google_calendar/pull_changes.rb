@@ -410,7 +410,6 @@ module GoogleCalendar
     def persist_google_attrs!(item, attrs)
       date = attrs.fetch(:date)
       day = find_or_create_day!(date)
-      ensure_day_covers!(day, attrs[:starts_at], attrs[:ends_at])
 
       item.suppress_google_push = true
       item.day = day
@@ -429,46 +428,7 @@ module GoogleCalendar
     end
 
     def find_or_create_day!(date)
-      day = @user.days.find_or_create_by!(date: date)
-      day.ensure_default_bounds!
-      day
-    end
-
-    # ScheduleItem requires starts/ends inside wake→bed; expand bounds if needed.
-    def ensure_day_covers!(day, starts_at, ends_at)
-      day.ensure_default_bounds!
-      return if times_within_bounds?(day, starts_at, ends_at)
-
-      # Prefer a full calendar-day window when imported Google times fall outside.
-      day.update!(wake_at: "00:00", bed_at: "23:59")
-      return if times_within_bounds?(day, starts_at, ends_at)
-
-      start_m = Day.parse_minutes(starts_at)
-      end_m = ends_at.present? ? Day.parse_minutes(ends_at) : start_m
-      return if start_m.nil? || end_m.nil?
-
-      wake_mins = [ start_m - 1, 0 ].max
-      bed_mins = [ end_m + 1, Day::DAY_MINUTES - 1 ].min
-      bed_mins = wake_mins + 1 if bed_mins <= wake_mins
-
-      day.update!(
-        wake_at: format("%02d:%02d", wake_mins / 60, wake_mins % 60),
-        bed_at: format("%02d:%02d", bed_mins / 60, bed_mins % 60)
-      )
-    end
-
-    def times_within_bounds?(day, starts_at, ends_at)
-      return false unless day.bounds_set?
-      return false unless starts_at.to_s.match?(ScheduleItem::TIME_FORMAT)
-
-      probe = ScheduleItem.new(
-        day: day,
-        title: "probe",
-        starts_at: starts_at,
-        ends_at: ends_at.presence
-      )
-      probe.valid?
-      probe.errors[:starts_at].empty? && probe.errors[:ends_at].empty? && probe.errors[:base].empty?
+      @user.days.find_or_create_by!(date: date)
     end
   end
 end

@@ -58,9 +58,6 @@ async function request(path, options = {}) {
 
 export const fetchDay = (date) => request(`/days/${date}`);
 
-export const updateDay = (date, day) =>
-  request(`/days/${date}`, { method: "PATCH", body: JSON.stringify({ day }) });
-
 export const createTodo = (date, todo) =>
   request("/todos", { method: "POST", body: JSON.stringify({ date, todo }) });
 

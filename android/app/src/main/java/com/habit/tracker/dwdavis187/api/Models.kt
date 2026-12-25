@@ -45,8 +45,6 @@ data class FocusItem(
 data class DayPayload(
     val id: Long,
     val date: String,
-    @SerialName("wake_at") val wakeAt: String? = null,
-    @SerialName("bed_at") val bedAt: String? = null,
     val todos: List<Todo> = emptyList(),
     @SerialName("schedule_items") val scheduleItems: List<ScheduleItem> = emptyList(),
     val notes: List<Note> = emptyList(),

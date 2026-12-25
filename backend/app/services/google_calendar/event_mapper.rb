@@ -15,8 +15,6 @@ module GoogleCalendar
 
     DEFAULT_DURATION_MINUTES = 30
     TIME_FORMAT = "%H:%M"
-    # Strictly inside a 00:00–23:59 day window (ScheduleItem requires start > wake
-    # and end <= bed on the wake→bed continuum).
     ALL_DAY_STARTS_AT = "00:01"
     ALL_DAY_ENDS_AT = "23:58"
 

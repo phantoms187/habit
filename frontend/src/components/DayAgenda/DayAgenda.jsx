@@ -4,7 +4,7 @@ import Button from "../Button";
 import Card from "../Card";
 import TextArea from "../TextArea";
 import { Input } from "../TextInput/TextInput.styles";
-import TimePicker, { formatClock } from "../TimePicker/TimePicker";
+import TimePicker from "../TimePicker/TimePicker";
 import {
   AddAction,
   AddEvent,
@@ -23,11 +23,9 @@ import {
   TitleField,
   TitleRow
 } from "../ScheduleList/ScheduleList.styles";
-import { boundsReady, eventWithinBounds } from "../ScheduleList/ScheduleList";
 import DayAgendaEntry from "./DayAgendaEntry";
-import { BedMarker, Empty, Stack, WakeMarker } from "./DayAgenda.styles";
+import { Empty, Stack } from "./DayAgenda.styles";
 
-const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
 const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
 
@@ -56,7 +54,7 @@ const formSnapshot = (form) =>
 const sortByStart = (items) =>
   [...items].sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
 
-const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) => {
+const DayAgenda = ({ title, items, onDelete, onAdd }) => {
   const sorted = sortByStart(items);
   const canAdd = typeof onAdd === "function";
   const [formOpen, setFormOpen] = useState(false);
@@ -65,9 +63,6 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
   const [formError, setFormError] = useState("");
   const formRef = useRef(null);
   const empty = sorted.length === 0 && !formOpen;
-  const showWake = VALID_TIME.test(wakeAt || "");
-  const showBed = VALID_TIME.test(bedAt || "");
-  const wakeBedReady = boundsReady(wakeAt, bedAt);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
 
   useEffect(() => {
@@ -130,20 +125,12 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
   const handleSubmit = (event) => {
     event.preventDefault();
     setFormError("");
-    if (!wakeBedReady) {
-      setFormError("Set wake-up and bedtime before adding events.");
-      return;
-    }
     if (!eventForm.eventTitle.trim()) {
       setFormError("Add an event title.");
       return;
     }
     if (!eventForm.eventStart) {
       setFormError("Pick or type a start time.");
-      return;
-    }
-    if (!eventWithinBounds(eventForm.eventStart, eventForm.eventEnd || null, wakeAt, bedAt)) {
-      setFormError("Event must fall between wake-up and bedtime.");
       return;
     }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
@@ -202,24 +189,17 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
         ) : null
       }
     >
-      {showWake ? <WakeMarker>{`${formatClock(wakeAt)} - Wake Up`}</WakeMarker> : null}
       {sorted.length === 0 ? (
-        <Empty $spaced={!showWake}>Nothing scheduled.</Empty>
+        <Empty $spaced>Nothing scheduled.</Empty>
       ) : (
-        <Stack $spaced={!showWake}>
+        <Stack $spaced>
           {sorted.map((item) => (
             <DayAgendaEntry key={item.id} item={item} onDelete={onDelete} />
           ))}
         </Stack>
       )}
-      {showBed ? <BedMarker>{`${formatClock(bedAt)} - Bed Time`}</BedMarker> : null}
       {canAdd && formOpen ? (
         <AddEvent ref={formRef} onSubmit={handleSubmit}>
-          {!wakeBedReady ? (
-            <BoundsPrompt role="status">
-              Set wake-up and bedtime before adding events.
-            </BoundsPrompt>
-          ) : null}
           {formError ? <BoundsPrompt role="alert">{formError}</BoundsPrompt> : null}
           <TitleField>
             <FieldLabel htmlFor="day-agenda-event-title">Event title</FieldLabel>
@@ -230,9 +210,8 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
                 value={eventForm.eventTitle}
                 onChange={handleChange}
                 placeholder="Walk, cook, rest"
-                disabled={!wakeBedReady}
               />
-              <Button type="submit" dirty={formDirty} disabled={!wakeBedReady}>
+              <Button type="submit" dirty={formDirty}>
                 Add event
               </Button>
               <Button type="button" variant="ghost" onClick={closeEventForm}>
@@ -338,9 +317,7 @@ DayAgenda.propTypes = {
     })
   ).isRequired,
   onDelete: PropTypes.func.isRequired,
-  onAdd: PropTypes.func,
-  wakeAt: PropTypes.string,
-  bedAt: PropTypes.string
+  onAdd: PropTypes.func
 };
 
 export default DayAgenda;
