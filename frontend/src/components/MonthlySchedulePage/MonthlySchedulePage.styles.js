@@ -7,6 +7,10 @@ export const CalendarShell = styled.div`
   gap: 0.65rem;
   min-width: 0;
   max-width: 100%;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    gap: 0.25rem;
+  }
 `;
 
 export const WeekdayRow = styled.div`
@@ -14,6 +18,10 @@ export const WeekdayRow = styled.div`
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.45rem;
   min-width: 0;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    gap: 1px;
+  }
 `;
 
 export const WeekdayLabel = styled.div`
@@ -25,6 +33,11 @@ export const WeekdayLabel = styled.div`
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    padding: 0.2rem 0;
+    font-size: 0.65rem;
+  }
 `;
 
 export const MonthGrid = styled.div`
@@ -33,6 +46,13 @@ export const MonthGrid = styled.div`
   gap: 0.45rem;
   min-width: 0;
   max-width: 100%;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    gap: 1px;
+    border: 1px solid ${({ theme }) => theme.colors.parchment};
+    background: ${({ theme }) => theme.colors.parchment};
+    box-sizing: border-box;
+  }
 `;
 
 export const DayCell = styled.section`
@@ -67,6 +87,20 @@ export const DayCell = styled.section`
     }
   `
       : ""}
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    min-height: 6.5rem;
+    padding: 0.2rem 2px;
+    gap: 0.25rem;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: ${({ theme, $outside }) => ($outside ? theme.colors.parchment : theme.colors.white)};
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
 `;
 
 export const DayNumber = styled.p`
@@ -75,6 +109,18 @@ export const DayNumber = styled.p`
   font-size: 0.85rem;
   font-weight: ${({ $today }) => ($today ? 800 : 700)};
   line-height: 1.2;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    align-self: center;
+    display: grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    font-size: 0.72rem;
+    border-radius: ${({ theme }) => theme.radii.pill};
+    background: ${({ theme, $today }) => ($today ? theme.colors.forest : "transparent")};
+    color: ${({ theme, $today }) => ($today ? theme.colors.white : theme.colors.bark)};
+  }
 `;
 
 export const EntryStack = styled.div`
@@ -82,6 +128,12 @@ export const EntryStack = styled.div`
   gap: 0.35rem;
   opacity: 0.69;
   min-width: 0;
+
+  @media (max-width: ${MOBILE_NAV_MAX}) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    opacity: 1;
+  }
 `;
 
 export const EmptyCell = styled.p`
@@ -90,75 +142,41 @@ export const EmptyCell = styled.p`
   font-size: 0.75rem;
 `;
 
-/**
- * Small-screen month: cancel the pane's 1.15rem side padding so day cards
- * run to the screen edges. Large-screen CalendarShell is unchanged.
- */
-export const MobileMonthShell = styled.div.attrs({ "data-month-bleed": "true" })`
-  display: grid;
-  gap: 0.55rem;
-  min-width: 0;
-  box-sizing: border-box;
-
+/** Extend the month grid to the edges of the mobile pane. */
+export const MobileMonthShell = styled(CalendarShell).attrs({ "data-month-bleed": "true" })`
   @media (max-width: ${MOBILE_NAV_MAX}) {
     width: calc(100% + 2.3rem);
     max-width: none;
     margin-left: -1.15rem;
     margin-right: -1.15rem;
-    padding: 0 0.2rem;
   }
-`;
-
-export const MobileDayList = styled.div`
-  display: grid;
-  gap: 0.5rem;
-  min-width: 0;
-`;
-
-export const MobileDayCard = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-width: 0;
-  padding: 0.65rem 0.55rem 0.7rem;
-  box-sizing: border-box;
-  background: ${({ theme }) => theme.colors.white};
-  border: 1px solid ${({ theme }) => theme.colors.parchment};
-  border-radius: ${({ theme }) => theme.radii.md};
-  box-shadow: ${({ theme }) => theme.shadows.soft};
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.forest};
-  }
-
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.forest};
-    outline-offset: 2px;
-  }
-`;
-
-export const MobileDayHeading = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-width: 0;
-`;
-
-export const MobileWeekday = styled.p`
-  margin: 0;
-  color: ${({ theme }) => theme.colors.muted};
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 `;
 
 export const CompactEntry = styled.div`
   ${scheduleEntrySurfaceCss}
+  display: block;
   width: 100%;
-  padding: 0.42rem 0.7rem;
-  font-size: 0.92rem;
+  min-width: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  font-size: 0.65rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+export const MoreEntries = styled.span`
+  display: block;
+  min-width: 0;
+  padding: 1px 2px;
+  color: ${({ theme }) => theme.colors.bark};
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `;
