@@ -1,4 +1,28 @@
 import styled from "styled-components";
+import { CategoryTag, EntryChrome, EntryTime, TitleToggle } from "../ScheduleList/ScheduleList.styles";
+
+/** Keep the agenda title, time and category in one row when space permits. */
+export const InlineEntryChrome = styled(EntryChrome)`
+  flex-wrap: wrap;
+  gap: 0.25rem 0.45rem;
+
+  > ${TitleToggle} {
+    flex: 1 1 3rem;
+    min-width: min(3rem, 100%);
+  }
+
+  > ${EntryTime} {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  > ${CategoryTag} {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+`;
 
 /** Match ScheduleList Timeline opacity so entry fills look identical. */
 export const Stack = styled.div`
