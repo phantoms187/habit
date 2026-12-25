@@ -11,7 +11,7 @@ export const SchedulePane = styled.div`
     min-width: 0;
   }
 
-  /* Monthly mobile list cancels pane side padding; do not clamp it back. */
+  /* Monthly mobile grid cancels pane side padding; do not clamp it back. */
   @media (max-width: 900px) {
     > [data-month-bleed="true"] {
       max-width: none;

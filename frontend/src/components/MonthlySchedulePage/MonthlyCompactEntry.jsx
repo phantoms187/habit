@@ -7,7 +7,7 @@ const MonthlyCompactEntry = ({ item }) => {
   const tint = entryTint(item);
 
   return (
-    <CompactEntry $category={item.category || ""} $color={tint}>
+    <CompactEntry $category={item.category || ""} $color={tint} title={item.title}>
       {item.title}
     </CompactEntry>
   );

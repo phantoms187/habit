@@ -1,8 +1,8 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
-import { localIsoDate, startOfMonth } from "../../utils/localDate";
+import { daysOfMonthGrid, localIsoDate, startOfMonth } from "../../utils/localDate";
 import SchedulePage from "../SchedulePage/SchedulePage";
 import * as api from "../../api/client";
 
@@ -203,7 +203,7 @@ describe("Monthly schedule view on a small screen", () => {
     resetScheduleRangeCache();
   });
 
-  it("lists each in-month day as a compact card with title-and-color activities", async () => {
+  it("renders the full calendar grid with title-and-color activities", async () => {
     const thisMonth = startOfMonth(localIsoDate());
     api.fetchDay.mockImplementation(async (date) => ({
       date,
@@ -231,16 +231,52 @@ describe("Monthly schedule view on a small screen", () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByRole("list", { name: "Monthly schedule" })).toBeInTheDocument();
-    expect(screen.queryByRole("grid", { name: "Monthly schedule" })).not.toBeInTheDocument();
+    const grid = await screen.findByRole("grid", { name: "Monthly schedule" });
+    const dates = daysOfMonthGrid(thisMonth);
+    expect(within(grid).getAllByRole("gridcell")).toHaveLength(dates.length);
+    expect(dates.length % 7).toBe(0);
+    expect(within(grid).getAllByRole("gridcell").map((cell) => cell.getAttribute("aria-label"))).toEqual(
+      dates.map((date) => date.slice(0, 7) === thisMonth.slice(0, 7) ? `Open schedule for ${date}` : date)
+    );
+    expect(screen.getByText("Sun")).toBeInTheDocument();
+    expect(screen.getByText("Sat")).toBeInTheDocument();
+    expect(screen.queryByText("Nothing scheduled.")).not.toBeInTheDocument();
     expect(screen.getByText("Standup")).toBeInTheDocument();
     expect(screen.queryByText("10:00am – 10:30am")).not.toBeInTheDocument();
     expect(screen.queryByText("work")).not.toBeInTheDocument();
     const entry = screen.getByText("Standup");
     expect(entry).toHaveStyle({ background: expect.stringContaining("#5484ED") });
+    expect(entry).toHaveAttribute("title", "Standup");
   });
 
-  it("opens the day schedule when a compact day card is clicked", async () => {
+  it("shows the first three activities in time order and counts the rest", async () => {
+    const thisMonth = startOfMonth(localIsoDate());
+    api.fetchDay.mockImplementation(async (date) => ({
+      date,
+      schedule_items: date === thisMonth ? [
+        { id: 1, title: "Dinner", starts_at: "19:00", ends_at: "20:00" },
+        { id: 2, title: "Walk", starts_at: "08:00", ends_at: "09:00" },
+        { id: 3, title: "Lunch", starts_at: "12:00", ends_at: "13:00" },
+        { id: 4, title: "Exercise", starts_at: "10:00", ends_at: "11:00" }
+      ] : [],
+      notes: []
+    }));
+
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const cell = await screen.findByRole("gridcell", { name: `Open schedule for ${thisMonth}` });
+    expect(cell).toHaveTextContent(/WalkExerciseLunch\+1 more/);
+    expect(within(cell).queryByText("Dinner")).not.toBeInTheDocument();
+    expect(within(cell).getByLabelText("1 more activity")).toBeInTheDocument();
+  });
+
+  it("opens the day schedule when a compact calendar cell is clicked", async () => {
     const user = userEvent.setup();
     const thisMonth = startOfMonth(localIsoDate());
     api.fetchDay.mockImplementation(async (date) => ({
@@ -261,7 +297,7 @@ describe("Monthly schedule view on a small screen", () => {
     );
 
     expect(await screen.findByText("Month kickoff")).toBeInTheDocument();
-    await user.click(screen.getByRole("listitem", { name: `Open schedule for ${thisMonth}` }));
+    await user.click(screen.getByRole("gridcell", { name: `Open schedule for ${thisMonth}` }));
     expect(await screen.findByText("Month kickoff")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
   });
