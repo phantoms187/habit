@@ -8,14 +8,10 @@ import {
 
 describe("buildEndCapGaps", () => {
   it("adds only a half-hour before the first item and after the last", () => {
-    const gaps = buildEndCapGaps(
-      [
-        { id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:30" },
-        { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30" }
-      ],
-      "07:00",
-      "13:00"
-    );
+    const gaps = buildEndCapGaps([
+      { id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:30" },
+      { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30" }
+    ]);
 
     expect(gaps).toEqual([
       {
@@ -33,24 +29,20 @@ describe("buildEndCapGaps", () => {
     ]);
   });
 
-  it("clips the leading gap to wake and the trailing gap to bed", () => {
-    const gaps = buildEndCapGaps(
-      [{ id: 1, title: "Walk", starts_at: "07:10", ends_at: "12:50" }],
-      "07:00",
-      "13:00"
-    );
+  it("clips the leading gap at midnight and the trailing gap at the end of day", () => {
+    const gaps = buildEndCapGaps([{ id: 1, title: "Walk", starts_at: "00:10", ends_at: "23:50" }]);
 
     expect(gaps).toEqual([
       {
         key: "gap-before-1",
-        start: 7 * 60,
-        end: 7 * 60 + 10,
+        start: 0,
+        end: 10,
         placement: "before-first"
       },
       {
         key: "gap-after-1",
-        start: 12 * 60 + 50,
-        end: 13 * 60,
+        start: 23 * 60 + 50,
+        end: 24 * 60,
         placement: "after-last"
       }
     ]);
@@ -59,14 +51,10 @@ describe("buildEndCapGaps", () => {
 
 describe("coveredRangesForSchedule", () => {
   it("keeps end caps + events and drops mid-day filler", () => {
-    const covered = coveredRangesForSchedule(
-      [
-        { id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:30" },
-        { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30" }
-      ],
-      "07:00",
-      "22:00"
-    );
+    const covered = coveredRangesForSchedule([
+      { id: 1, title: "Walk", starts_at: "09:15", ends_at: "09:30" },
+      { id: 2, title: "Studio", starts_at: "11:00", ends_at: "11:30" }
+    ]);
 
     expect(covered).toEqual([
       { start: 8 * 60 + 45, end: 9 * 60 + 30 },
@@ -76,7 +64,6 @@ describe("coveredRangesForSchedule", () => {
     expect(
       visibleSlotsForCovered(
         ["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00"],
-        "07:00",
         covered
       )
     ).toEqual(["08:30", "09:00", "11:00", "11:30"]);

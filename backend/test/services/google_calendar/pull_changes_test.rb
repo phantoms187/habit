@@ -179,8 +179,6 @@ module GoogleCalendar
       assert_equal "Thanksgiving", item.title
       assert_equal "00:01", item.starts_at
       assert_equal "23:58", item.ends_at
-      assert_equal "00:00", day.wake_at
-      assert_equal "23:59", day.bed_at
     end
 
     test "full sync omits timeMin and timeMax for unbounded window" do
@@ -270,7 +268,7 @@ module GoogleCalendar
     end
 
     test "google wins overwrites conflicting local schedule item" do
-      day = @user.days.create!(date: Date.new(2026, 11, 28), wake_at: "07:00", bed_at: "22:00")
+      day = @user.days.create!(date: Date.new(2026, 11, 28))
       item = day.schedule_items.create!(
         title: "Local title",
         starts_at: "10:00",
@@ -309,7 +307,7 @@ module GoogleCalendar
     end
 
     test "cancelled Google event destroys linked schedule item" do
-      day = @user.days.create!(date: Date.new(2026, 11, 28), wake_at: "07:00", bed_at: "22:00")
+      day = @user.days.create!(date: Date.new(2026, 11, 28))
       day.schedule_items.create!(
         title: "Gone",
         starts_at: "12:00",

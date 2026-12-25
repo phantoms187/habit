@@ -24,11 +24,4 @@ class DayTest < ActiveSupport::TestCase
     assert_equal 1, payload[:todos].length
     assert_equal 1, payload[:notes].length
   end
-
-  test "defaults wake and bed on create" do
-    day = @user.days.create!(date: Date.current)
-
-    assert_equal Day::DEFAULT_WAKE_AT, day.wake_at
-    assert_equal Day::DEFAULT_BED_AT, day.bed_at
-  end
 end

@@ -21,7 +21,7 @@ module GoogleCalendar
         access_token_expires_at: 1.hour.from_now,
         calendar_id: "primary"
       )
-      @day = @user.days.create!(date: Date.new(2026, 11, 28), wake_at: "07:00", bed_at: "22:00")
+      @day = @user.days.create!(date: Date.new(2026, 11, 28))
     end
 
     teardown do
@@ -34,7 +34,7 @@ module GoogleCalendar
 
     test "returns skipped when no connection" do
       other = User.create!(clerk_user_id: "user_push_none_#{SecureRandom.hex(4)}")
-      day = other.days.create!(date: Date.current, wake_at: "07:00", bed_at: "22:00")
+      day = other.days.create!(date: Date.current)
       item = day.schedule_items.create!(title: "X", starts_at: "08:00", ends_at: "08:30")
       assert_equal :skipped_no_connection, PushHabitEvent.call(user: other, schedule_item: item, action: :create)
     end
