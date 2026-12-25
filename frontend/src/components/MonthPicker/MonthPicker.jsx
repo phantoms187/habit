@@ -100,7 +100,7 @@ const MonthPicker = ({ monthStart, onChange, variant = "page" }) => {
   };
 
   return (
-    <Controls ref={rootRef}>
+    <Controls ref={rootRef} $onHeader={onHeader}>
       {prev}
       <LabelAnchor ref={anchorRef}>
         <DateLabelButton

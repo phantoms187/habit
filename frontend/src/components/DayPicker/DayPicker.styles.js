@@ -3,6 +3,9 @@ import styled from "styled-components";
 /** Week N (28px/1.2) + gap + range (16px/1.25) — tallest period label in the header. */
 export const HEADER_PERIOD_LABEL_MIN_HEIGHT = "calc(28px * 1.2 + 0.15rem + 16px * 1.25)";
 
+const HEADER_NAV_BUTTON_SIZE = "1.68rem"; // 80% of the previous 2.1rem
+const HEADER_NAV_GAP = "20px";
+
 export const DateLabel = styled.p`
   margin: 0;
   width: auto;
@@ -125,13 +128,14 @@ export const LabelAnchor = styled.div`
 
 /**
  * Prev + date + next as one centered cluster — no side columns.
- * Buttons sit against the date label; min-height matches weekly header.
+ * Header buttons keep 20px of breathing room on each side of the date label.
+ * The min-height matches the weekly header.
  */
 export const Controls = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: ${({ $onHeader }) => ($onHeader ? HEADER_NAV_GAP : "0.25rem")};
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -155,7 +159,10 @@ export const Controls = styled.div`
     width: auto;
     min-width: 0;
     /* Leave room for the two square nav buttons + gaps. */
-    max-width: calc(100% - 4.7rem);
+    max-width: ${({ $onHeader }) =>
+      $onHeader
+        ? `calc(100% - ${HEADER_NAV_BUTTON_SIZE} - ${HEADER_NAV_BUTTON_SIZE} - ${HEADER_NAV_GAP} - ${HEADER_NAV_GAP})`
+        : "calc(100% - 4.7rem)"};
   }
 `;
 
@@ -168,12 +175,12 @@ export const HeaderNavButton = styled.button`
   align-items: center;
   justify-content: center;
   margin: 0;
-  padding: 0.25rem;
+  padding: 0;
   flex: 0 0 auto;
-  width: 2.1rem;
-  height: 2.1rem;
-  min-width: 2.1rem;
-  min-height: 2.1rem;
+  width: ${HEADER_NAV_BUTTON_SIZE};
+  height: ${HEADER_NAV_BUTTON_SIZE};
+  min-width: ${HEADER_NAV_BUTTON_SIZE};
+  min-height: ${HEADER_NAV_BUTTON_SIZE};
   aspect-ratio: 1;
   box-sizing: border-box;
   border: 1px solid ${({ theme }) => theme.colors.sage};
@@ -188,6 +195,7 @@ export const HeaderNavButton = styled.button`
     display: block;
     width: 1.15rem;
     height: 1.15rem;
+    flex-shrink: 0;
   }
 
   &:hover:not(:disabled),
