@@ -10,9 +10,9 @@ export const RefreshIconButton = styled.button`
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 1.35rem;
-  height: 1.35rem;
-  margin: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0 0.1rem 0 0;
   padding: 0;
   border: 1px solid ${({ theme }) => theme.colors.sage};
   border-radius: 50%;

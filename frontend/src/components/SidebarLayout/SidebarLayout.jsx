@@ -5,7 +5,7 @@ import { Shell } from "../AppLayout/AppLayout.styles";
 import GoogleCalendarRefreshButton from "../GoogleCalendarRefreshButton";
 import Header from "../Header";
 import MobileBottomNav from "./MobileBottomNav";
-import { PageBody, Pane, Sidebar, SidebarButton, SidebarScheduleRow } from "./SidebarLayout.styles";
+import { PageBody, Pane, Sidebar, SidebarButton, SidebarScheduleLabel, SidebarScheduleRow } from "./SidebarLayout.styles";
 
 const SWIPE_MIN_DX = 64;
 const SWIPE_MAX_DY_RATIO = 0.75;
@@ -61,10 +61,10 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
           <SidebarButton type="button" $active={onDashboard} onClick={goDashboard}>
             Dashboard
           </SidebarButton>
-          <SidebarScheduleRow>
-            <SidebarButton type="button" $active={onSchedule} onClick={goSchedule}>
+          <SidebarScheduleRow $active={onSchedule}>
+            <SidebarScheduleLabel type="button" onClick={goSchedule}>
               Schedule
-            </SidebarButton>
+            </SidebarScheduleLabel>
             <GoogleCalendarRefreshButton />
           </SidebarScheduleRow>
         </Sidebar>

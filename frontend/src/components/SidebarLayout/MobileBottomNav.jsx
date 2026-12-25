@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import GoogleCalendarRefreshButton from "../GoogleCalendarRefreshButton";
-import { BottomNav, BottomTab, BottomTabIcon, BottomScheduleTab } from "./MobileBottomNav.styles";
+import { BottomNav, BottomTab, BottomTabIcon, BottomScheduleLabel, BottomScheduleTab } from "./MobileBottomNav.styles";
 
 /** Mobile-only thumb-zone tabs for Dashboard and Schedule. */
 const MobileBottomNav = ({ onDashboard, onSchedule, onDashboardTab, onScheduleTab }) => (
@@ -14,16 +14,15 @@ const MobileBottomNav = ({ onDashboard, onSchedule, onDashboardTab, onScheduleTa
       <BottomTabIcon aria-hidden="true">⌂</BottomTabIcon>
       Dashboard
     </BottomTab>
-    <BottomScheduleTab>
-      <BottomTab
+    <BottomScheduleTab $active={onSchedule}>
+      <BottomScheduleLabel
         type="button"
-        $active={onSchedule}
         aria-current={onSchedule ? "page" : undefined}
         onClick={onScheduleTab}
       >
         <BottomTabIcon aria-hidden="true">▦</BottomTabIcon>
         Schedule
-      </BottomTab>
+      </BottomScheduleLabel>
       <GoogleCalendarRefreshButton />
     </BottomScheduleTab>
   </BottomNav>
