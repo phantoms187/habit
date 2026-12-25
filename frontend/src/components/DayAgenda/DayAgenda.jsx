@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import { PRESET_CATEGORIES, DEFAULT_CUSTOM_COLOR } from "../../utils/categories";
+import { allDayScheduleTimes, isAllDayEvent } from "../../utils/allDay";
 import Button from "../Button";
 import Card from "../Card";
 import TextArea from "../TextArea";
@@ -19,15 +21,11 @@ import {
   CustomCategoryRow,
   EventDescription,
   FieldLabel,
-  TimeRow,
   TitleField,
   TitleRow
 } from "../ScheduleList/ScheduleList.styles";
 import DayAgendaEntry from "./DayAgendaEntry";
-import { Empty, Stack } from "./DayAgenda.styles";
-
-const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
-const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
+import { AllDayCheck, Empty, Stack, TimeRowWithAllDay } from "./DayAgenda.styles";
 
 const emptyEvent = {
   eventTitle: "",
@@ -37,7 +35,8 @@ const emptyEvent = {
   category: "",
   customCategory: "",
   customColor: DEFAULT_CUSTOM_COLOR,
-  customOpen: false
+  customOpen: false,
+  allDay: false
 };
 
 const formSnapshot = (form) =>
@@ -48,40 +47,65 @@ const formSnapshot = (form) =>
     eventDescription: form.eventDescription.trim(),
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
     customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
-    customOpen: Boolean(form.customOpen)
+    customOpen: Boolean(form.customOpen),
+    allDay: Boolean(form.allDay)
   });
 
 const sortByStart = (items) =>
   [...items].sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
 
-const DayAgenda = ({ title, items, onDelete, onAdd }) => {
+const formFromItem = (item) => {
+  const isPreset = PRESET_CATEGORIES.includes(item.category);
+  const isCustom = Boolean(item.category && !isPreset);
+  const allDay = isAllDayEvent(item);
+  return {
+    eventTitle: item.title || "",
+    eventStart: allDay ? "" : item.starts_at || "",
+    eventEnd: allDay ? "" : item.ends_at || "",
+    eventDescription: item.description || "",
+    category: isPreset ? item.category : "",
+    customCategory: isCustom ? item.category : "",
+    customColor: isCustom ? item.category_color || DEFAULT_CUSTOM_COLOR : DEFAULT_CUSTOM_COLOR,
+    customOpen: isCustom,
+    allDay
+  };
+};
+
+const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
   const sorted = sortByStart(items);
   const canAdd = typeof onAdd === "function";
+  const canEdit = typeof onUpdate === "function";
   const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [eventForm, setEventForm] = useState(emptyEvent);
   const [formBaseline, setFormBaseline] = useState(() => formSnapshot(emptyEvent));
   const [formError, setFormError] = useState("");
   const formRef = useRef(null);
   const empty = sorted.length === 0 && !formOpen;
   const formDirty = formSnapshot(eventForm) !== formBaseline;
+  const timesDisabled = eventForm.allDay;
 
   useEffect(() => {
-    if (!canAdd) {
-      setFormOpen(false);
-      setEventForm(emptyEvent);
-      setFormBaseline(formSnapshot(emptyEvent));
-      setFormError("");
-    }
-  }, [canAdd]);
+    if (canAdd || editingId != null || !formOpen) return;
+    setFormOpen(false);
+    setEventForm(emptyEvent);
+    setFormBaseline(formSnapshot(emptyEvent));
+    setFormError("");
+  }, [canAdd, editingId, formOpen]);
 
   const closeEventForm = () => {
     setFormOpen(false);
+    setEditingId(null);
     setFormError("");
     setEventForm(emptyEvent);
     setFormBaseline(formSnapshot(emptyEvent));
   };
 
   const openEventForm = () => {
+    setEditingId(null);
+    setEventForm(emptyEvent);
+    setFormBaseline(formSnapshot(emptyEvent));
+    setFormError("");
     setFormOpen(true);
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
@@ -89,8 +113,21 @@ const DayAgenda = ({ title, items, onDelete, onAdd }) => {
     });
   };
 
+  const startEdit = (item) => {
+    const nextForm = formFromItem(item);
+    setEditingId(item.id);
+    setFormOpen(true);
+    setEventForm(nextForm);
+    setFormBaseline(formSnapshot(nextForm));
+    setFormError("");
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      formRef.current?.querySelector("#day-agenda-event-title")?.focus();
+    });
+  };
+
   const toggleAdd = () => {
-    if (formOpen) closeEventForm();
+    if (formOpen && editingId == null) closeEventForm();
     else openEventForm();
   };
 
@@ -129,21 +166,29 @@ const DayAgenda = ({ title, items, onDelete, onAdd }) => {
       setFormError("Add an event title.");
       return;
     }
-    if (!eventForm.eventStart) {
+    if (!eventForm.allDay && !eventForm.eventStart) {
       setFormError("Pick or type a start time.");
       return;
     }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
-    onAdd({
+    const times = eventForm.allDay
+      ? allDayScheduleTimes()
+      : { starts_at: eventForm.eventStart, ends_at: eventForm.eventEnd || null };
+    const payload = {
       title: eventForm.eventTitle.trim(),
-      starts_at: eventForm.eventStart,
-      ends_at: eventForm.eventEnd || null,
+      starts_at: times.starts_at,
+      ends_at: times.ends_at,
       description: eventForm.eventDescription.trim(),
       category: selectedCategory || null,
       category_color: isCustom
         ? (eventForm.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase()
         : null
-    });
+    };
+    if (editingId != null) {
+      onUpdate?.(editingId, payload);
+    } else {
+      onAdd(payload);
+    }
     closeEventForm();
   };
 
@@ -152,7 +197,7 @@ const DayAgenda = ({ title, items, onDelete, onAdd }) => {
       title={title}
       empty={empty}
       flushHeader
-      overflowVisible={canAdd}
+      overflowVisible={canAdd || formOpen}
       headerAction={
         canAdd ? (
           <AddAction>
@@ -194,11 +239,17 @@ const DayAgenda = ({ title, items, onDelete, onAdd }) => {
       ) : (
         <Stack $spaced>
           {sorted.map((item) => (
-            <DayAgendaEntry key={item.id} item={item} onDelete={onDelete} />
+            <DayAgendaEntry
+              key={item.id}
+              item={item}
+              hideTimeAndLabel
+              onDelete={onDelete}
+              onEdit={canEdit ? startEdit : undefined}
+            />
           ))}
         </Stack>
       )}
-      {canAdd && formOpen ? (
+      {(canAdd || editingId != null) && formOpen ? (
         <AddEvent ref={formRef} onSubmit={handleSubmit}>
           {formError ? <BoundsPrompt role="alert">{formError}</BoundsPrompt> : null}
           <TitleField>
@@ -212,27 +263,39 @@ const DayAgenda = ({ title, items, onDelete, onAdd }) => {
                 placeholder="Walk, cook, rest"
               />
               <Button type="submit" dirty={formDirty}>
-                Add event
+                {editingId != null ? "Save" : "Add event"}
               </Button>
               <Button type="button" variant="ghost" onClick={closeEventForm}>
                 Cancel
               </Button>
             </TitleRow>
           </TitleField>
-          <TimeRow>
+          <TimeRowWithAllDay>
             <TimePicker
               id="day-agenda-event-start"
               label="Event start time"
-              value={eventForm.eventStart}
+              value={eventForm.allDay ? "" : eventForm.eventStart}
+              disabled={timesDisabled}
               onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
             />
             <TimePicker
               id="day-agenda-event-end"
               label="Event end time"
-              value={eventForm.eventEnd}
+              value={eventForm.allDay ? "" : eventForm.eventEnd}
+              disabled={timesDisabled}
               onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
             />
-          </TimeRow>
+            <AllDayCheck>
+              <input
+                type="checkbox"
+                checked={eventForm.allDay}
+                onChange={(event) =>
+                  setEventForm((current) => ({ ...current, allDay: event.target.checked }))
+                }
+              />
+              all day
+            </AllDayCheck>
+          </TimeRowWithAllDay>
           <CategoryField>
             <FieldLabel id="day-agenda-event-category-label">Category</FieldLabel>
             <CategoryOptions role="group" aria-labelledby="day-agenda-event-category-label">
@@ -310,14 +373,15 @@ DayAgenda.propTypes = {
     PropTypes.shape({
       id: PropTypes.number.isRequired,
       title: PropTypes.string.isRequired,
-      starts_at: PropTypes.string.isRequired,
+      starts_at: PropTypes.string,
       ends_at: PropTypes.string,
       category: PropTypes.string,
       category_color: PropTypes.string
     })
   ).isRequired,
   onDelete: PropTypes.func.isRequired,
-  onAdd: PropTypes.func
+  onAdd: PropTypes.func,
+  onUpdate: PropTypes.func
 };
 
 export default DayAgenda;

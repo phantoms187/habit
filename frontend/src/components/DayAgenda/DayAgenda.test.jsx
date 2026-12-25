@@ -4,8 +4,9 @@ import { renderWithTheme } from "../../test-utils";
 import DayAgenda from "./DayAgenda";
 
 describe("DayAgenda", () => {
-  it("matches ScheduleList entry chrome: title, time, category outline tag", async () => {
+  it("hides time and category on the card, then shows them with edit and delete", async () => {
     const user = userEvent.setup();
+    const onUpdate = jest.fn();
 
     renderWithTheme(
       <DayAgenda
@@ -21,16 +22,52 @@ describe("DayAgenda", () => {
           }
         ]}
         onDelete={jest.fn()}
+        onUpdate={onUpdate}
       />
     );
 
     expect(screen.getByRole("button", { name: "Walk" })).toBeInTheDocument();
-    expect(screen.getByText("8:00am – 8:30am")).toBeInTheDocument();
-    expect(screen.getByText("dogs")).toBeInTheDocument();
+    expect(screen.queryByText("8:00am – 8:30am")).not.toBeInTheDocument();
+    expect(screen.queryByText("dogs")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove Walk" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Walk" }));
-    expect(screen.getByRole("dialog", { name: "Walk description" })).toHaveTextContent("Park loop");
+    const detail = screen.getByRole("dialog", { name: "Walk details" });
+    expect(detail).toHaveTextContent("8:00am – 8:30am");
+    expect(detail).toHaveTextContent("dogs");
+    expect(detail).toHaveTextContent("Park loop");
+    expect(within(detail).getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
+    expect(within(detail).getByRole("button", { name: "Delete Walk" })).toBeInTheDocument();
+  });
+
+  it("shows all day on the card and in the detail for near-midnight spans", async () => {
+    const user = userEvent.setup();
+
+    renderWithTheme(
+      <DayAgenda
+        title="Sun, Nov 22"
+        items={[
+          {
+            id: 2,
+            title: "Holiday",
+            starts_at: "00:01",
+            ends_at: "23:58",
+            category: "growth"
+          }
+        ]}
+        onDelete={jest.fn()}
+        onUpdate={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText("all day")).toBeInTheDocument();
+    expect(screen.queryByText("12:01am – 11:58pm")).not.toBeInTheDocument();
+    expect(screen.queryByText("growth")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Holiday" }));
+    const detail = screen.getByRole("dialog", { name: "Holiday details" });
+    expect(detail).toHaveTextContent("all day");
+    expect(detail).toHaveTextContent("growth");
   });
 
   it("renders events only — no wake-up, bedtime, or half-hour end-caps", () => {
@@ -96,6 +133,90 @@ describe("DayAgenda", () => {
         category: "dogs",
         category_color: null
       });
+    });
+  });
+
+  it("disables time inputs when all day is checked and saves sentinel times", async () => {
+    const user = userEvent.setup();
+    const onAdd = jest.fn();
+
+    renderWithTheme(
+      <DayAgenda
+        title="Sun, Nov 22"
+        items={[]}
+        onAdd={onAdd}
+        onDelete={jest.fn()}
+      />
+    );
+
+    await user.click(screen.getByText("Add Event"));
+    await user.type(screen.getByLabelText("Event title"), "Holiday");
+    await user.click(screen.getByRole("button", { name: "Choose Event start time" }));
+    const startPicker = screen.getByRole("listbox", { name: "Event start time" });
+    await user.click(within(startPicker).getByRole("button", { name: "3" }));
+    await user.click(within(startPicker).getByRole("button", { name: "00" }));
+    const startPm = within(startPicker).getByLabelText("AM (unchecked is PM)");
+    if (startPm.checked) await user.click(startPm);
+    await user.click(screen.getByLabelText("Event title"));
+
+    expect(screen.getByLabelText("Event start time")).toHaveValue("3:00pm");
+    await user.click(screen.getByRole("checkbox", { name: "all day" }));
+
+    expect(screen.getByLabelText("Event start time")).toBeDisabled();
+    expect(screen.getByLabelText("Event end time")).toBeDisabled();
+    expect(screen.getByLabelText("Event start time")).toHaveValue("");
+    expect(screen.getByLabelText("Event end time")).toHaveValue("");
+
+    await user.click(screen.getByRole("checkbox", { name: "all day" }));
+    expect(screen.getByLabelText("Event start time")).not.toBeDisabled();
+    expect(screen.getByLabelText("Event end time")).not.toBeDisabled();
+    expect(screen.getByLabelText("Event start time")).toHaveValue("3:00pm");
+
+    await user.click(screen.getByRole("checkbox", { name: "all day" }));
+    await user.click(screen.getByRole("button", { name: "Add event" }));
+
+    await waitFor(() => {
+      expect(onAdd).toHaveBeenCalledWith({
+        title: "Holiday",
+        starts_at: "00:01",
+        ends_at: "23:58",
+        description: "",
+        category: null,
+        category_color: null
+      });
+    });
+  });
+
+  it("edits an activity from the detail view", async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn();
+
+    renderWithTheme(
+      <DayAgenda
+        title="Sun, Nov 22"
+        items={[{ id: 1, title: "Walk", starts_at: "09:00", ends_at: "09:30", category: "dogs" }]}
+        onDelete={jest.fn()}
+        onUpdate={onUpdate}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Walk" }));
+    await user.click(screen.getByRole("button", { name: "Edit Walk" }));
+    const titleInput = screen.getByLabelText("Event title");
+    await user.clear(titleInput);
+    await user.type(titleInput, "Park walk");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(onUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({
+          title: "Park walk",
+          starts_at: "09:00",
+          ends_at: "09:30",
+          category: "dogs"
+        })
+      );
     });
   });
 });

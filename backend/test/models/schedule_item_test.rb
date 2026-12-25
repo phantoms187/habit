@@ -26,4 +26,19 @@ class ScheduleItemTest < ActiveSupport::TestCase
     assert early.valid?
     assert late.valid?
   end
+
+  test "accepts all-day near-midnight spans" do
+    item = @day.schedule_items.new(title: "Holiday", starts_at: "00:01", ends_at: "23:58")
+
+    assert item.valid?
+    assert item.all_day?
+  end
+
+  test "fills all-day sentinels when start and end are blank" do
+    item = @day.schedule_items.new(title: "Holiday", starts_at: "", ends_at: "")
+
+    assert item.valid?
+    assert_equal "00:01", item.starts_at
+    assert_equal "23:58", item.ends_at
+  end
 end
