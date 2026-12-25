@@ -106,7 +106,14 @@ module GoogleCalendar
         end_time ||= start_time + DEFAULT_DURATION_MINUTES.minutes
 
         starts_at = format_hhmm(start_time)
-        ends_at = format_hhmm(end_time)
+        # Habit stores one day of HH:MM. Overnight / multi-day Google ends would
+        # otherwise land as the later day's clock time and fail end-after-start.
+        ends_at =
+          if end_time.to_date > start_time.to_date
+            "23:59"
+          else
+            format_hhmm(end_time)
+          end
         ends_at = nil if ends_at == starts_at
 
         build_attrs(

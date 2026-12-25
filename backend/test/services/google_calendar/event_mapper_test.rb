@@ -76,6 +76,65 @@ module GoogleCalendar
       assert_equal "\"ad1\"", attrs[:google_etag]
     end
 
+    test "to_habit_attributes clamps overnight timed events to 23:59 on the start day" do
+      event = {
+        "id" => "overnight_cab",
+        "status" => "tentative",
+        "summary" => "Book cab 313 615am",
+        "start" => { "dateTime" => "2016-03-15T23:30:00-07:00" },
+        "end" => { "dateTime" => "2016-03-16T00:30:00-07:00" }
+      }
+
+      attrs = EventMapper.to_habit_attributes(event)
+
+      assert_equal Date.new(2016, 3, 15), attrs[:date]
+      assert_equal "23:30", attrs[:starts_at]
+      assert_equal "23:59", attrs[:ends_at]
+
+      user = User.create!(clerk_user_id: "user_mapper_overnight_#{SecureRandom.hex(4)}")
+      day = user.days.create!(date: attrs[:date])
+      item = day.schedule_items.new(
+        title: attrs[:title],
+        starts_at: attrs[:starts_at],
+        ends_at: attrs[:ends_at],
+        google_event_id: attrs[:google_event_id]
+      )
+      assert item.valid?, item.errors.full_messages.to_sentence
+      assert item.save
+    end
+
+    test "to_habit_attributes clamps multi-day timed events to 23:59 on the start day" do
+      event = {
+        "id" => "multiday_hotel",
+        "status" => "confirmed",
+        "summary" => "Hotel Ruby",
+        "start" => { "dateTime" => "2026-02-15T16:00:00-08:00" },
+        "end" => { "dateTime" => "2026-02-17T11:00:00-08:00" }
+      }
+
+      attrs = EventMapper.to_habit_attributes(event)
+
+      assert_equal Date.new(2026, 2, 15), attrs[:date]
+      assert_equal "16:00", attrs[:starts_at]
+      assert_equal "23:59", attrs[:ends_at]
+    end
+
+    test "to_habit_attributes leaves same-day timed events unchanged" do
+      event = {
+        "id" => "same_day",
+        "status" => "confirmed",
+        "summary" => "Team standup",
+        "start" => { "dateTime" => "2026-11-28T09:30:00-08:00" },
+        "end" => { "dateTime" => "2026-11-28T10:00:00-08:00" }
+      }
+
+      attrs = EventMapper.to_habit_attributes(event)
+
+      assert_equal Date.new(2026, 11, 28), attrs[:date]
+      assert_equal "09:30", attrs[:starts_at]
+      assert_equal "10:00", attrs[:ends_at]
+    end
+
     test "to_habit_attributes defaults missing end to 30 minutes" do
       event = {
         "id" => "no_end",
