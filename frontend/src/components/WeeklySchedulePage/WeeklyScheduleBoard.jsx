@@ -132,8 +132,6 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
             key={day.date}
             title={dayCardTitle(day.date)}
             items={day.schedule_items || []}
-            wakeAt={day.wake_at || ""}
-            bedAt={day.bed_at || ""}
             onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />

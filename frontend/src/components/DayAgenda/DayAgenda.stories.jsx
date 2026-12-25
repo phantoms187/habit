@@ -32,8 +32,6 @@ export const Interactive = {
       <DayAgenda
         title="Sun, Nov 22"
         items={items}
-        wakeAt="07:00"
-        bedAt="22:00"
         onAdd={(item) => setItems((current) => [...current, { ...item, id: Date.now() }])}
         onUpdate={(id, patch) =>
           setItems((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)))

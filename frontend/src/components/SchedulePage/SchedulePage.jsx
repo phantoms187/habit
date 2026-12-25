@@ -27,9 +27,7 @@ import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
 import { HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
 
 const emptyScheduleDay = {
-  schedule_items: [],
-  wake_at: "07:11",
-  bed_at: "00:11"
+  schedule_items: []
 };
 
 /** Same title format as one day on Weekly (`EEE, MMM d`). */
@@ -165,8 +163,6 @@ const SchedulePage = () => {
             key={date}
             title={dayCardTitle(date)}
             items={day.schedule_items || []}
-            wakeAt={day.wake_at || ""}
-            bedAt={day.bed_at || ""}
             onAdd={(item) => run(() => createScheduleItem(date, item))}
             onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}

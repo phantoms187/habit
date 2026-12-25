@@ -93,7 +93,7 @@ module GoogleCalendar
 
     test "to_google_event maps schedule item and nearest colorId" do
       user = User.create!(clerk_user_id: "user_mapper_#{SecureRandom.hex(4)}")
-      day = user.days.create!(date: Date.new(2026, 11, 28), wake_at: "07:00", bed_at: "22:00")
+      day = user.days.create!(date: Date.new(2026, 11, 28))
       item = day.schedule_items.create!(
         title: "Paint",
         starts_at: "15:00",
@@ -114,7 +114,7 @@ module GoogleCalendar
 
     test "to_google_event nearest-matches non-classic hex" do
       user = User.create!(clerk_user_id: "user_mapper2_#{SecureRandom.hex(4)}")
-      day = user.days.create!(date: Date.new(2026, 11, 28), wake_at: "07:00", bed_at: "22:00")
+      day = user.days.create!(date: Date.new(2026, 11, 28))
       item = day.schedule_items.create!(
         title: "Gray custom",
         starts_at: "10:00",
@@ -129,7 +129,7 @@ module GoogleCalendar
 
     test "to_google_event omits colorId when no category_color" do
       user = User.create!(clerk_user_id: "user_mapper3_#{SecureRandom.hex(4)}")
-      day = user.days.create!(date: Date.new(2026, 11, 28), wake_at: "07:00", bed_at: "22:00")
+      day = user.days.create!(date: Date.new(2026, 11, 28))
       item = day.schedule_items.create!(
         title: "No color",
         starts_at: "09:00",

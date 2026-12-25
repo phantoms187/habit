@@ -50,16 +50,20 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     const message = Array.isArray(data?.error) ? data.error.join(", ") : data?.error;
-    throw new Error(message || "Request failed");
+    const error = new Error(message || "Request failed");
+    if (data?.reconnect) {
+      error.reconnect = true;
+    }
+    if (data?.authorize_url) {
+      error.authorize_url = data.authorize_url;
+    }
+    throw error;
   }
 
   return data;
 }
 
 export const fetchDay = (date) => request(`/days/${date}`);
-
-export const updateDay = (date, day) =>
-  request(`/days/${date}`, { method: "PATCH", body: JSON.stringify({ day }) });
 
 export const createTodo = (date, todo) =>
   request("/todos", { method: "POST", body: JSON.stringify({ date, todo }) });

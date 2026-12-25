@@ -4,7 +4,6 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       get "days/:date", to: "days#show"
-      patch "days/:date", to: "days#update"
 
       resources :todos, only: %i[create update destroy]
       resources :schedule_items, only: %i[create update destroy]

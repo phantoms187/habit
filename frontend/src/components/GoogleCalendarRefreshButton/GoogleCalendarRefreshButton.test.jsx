@@ -62,4 +62,23 @@ describe("GoogleCalendarRefreshButton", () => {
     expect(screen.queryByText("Refresh calendar")).not.toBeInTheDocument();
     window.removeEventListener(CALENDAR_SYNCED_EVENT, synced);
   });
+
+  it("shows a reconnect link when Calendar pull needs additional Google permission", async () => {
+    mockUseUser.mockReturnValue({
+      isLoaded: true,
+      user: { id: "user_test", externalAccounts: [{ provider: "google" }] }
+    });
+    const error = new Error("Google Calendar error: Request had insufficient authentication scopes. (403)");
+    error.reconnect = true;
+    error.authorize_url = "https://accounts.google.com/o/oauth2/v2/auth?state=reconnect";
+    api.pullGoogleCalendar.mockRejectedValue(error);
+
+    renderWithTheme(<GoogleCalendarRefreshButton />);
+
+    const button = await screen.findByRole("button", { name: "Refresh Google Calendar" });
+    await userEvent.click(button);
+
+    const link = await screen.findByRole("link", { name: "Reconnect Google Calendar" });
+    expect(link).toHaveAttribute("href", error.authorize_url);
+  });
 });

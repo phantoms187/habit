@@ -31,6 +31,7 @@ const GoogleCalendarRefreshButton = () => {
   const googleAssociated = hasAssociatedGoogleAccount(user);
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reconnectUrl, setReconnectUrl] = useState(null);
 
   const refreshStatus = useCallback(async () => {
     if (!isSignedIn || !googleAssociated) {
@@ -70,11 +71,14 @@ const GoogleCalendarRefreshButton = () => {
     setBusy(true);
     try {
       const result = await pullGoogleCalendar();
+      setReconnectUrl(null);
       if (!result?.skipped) {
         notifyCalendarSynced();
       }
-    } catch {
-      // Keep the current board; the next automatic pull can retry.
+    } catch (error) {
+      if (error?.authorize_url) {
+        setReconnectUrl(error.authorize_url);
+      }
     } finally {
       setBusy(false);
     }
@@ -85,15 +89,20 @@ const GoogleCalendarRefreshButton = () => {
   }
 
   return (
-    <RefreshIconButton
-      type="button"
-      onClick={onRefresh}
-      disabled={busy}
-      $busy={busy}
-      aria-label="Refresh Google Calendar"
-    >
-      <RefreshCircleIcon />
-    </RefreshIconButton>
+    <>
+      <RefreshIconButton
+        type="button"
+        onClick={onRefresh}
+        disabled={busy}
+        $busy={busy}
+        aria-label="Refresh Google Calendar"
+      >
+        <RefreshCircleIcon />
+      </RefreshIconButton>
+      {reconnectUrl ? (
+        <a href={reconnectUrl}>Reconnect Google Calendar</a>
+      ) : null}
+    </>
   );
 };
 

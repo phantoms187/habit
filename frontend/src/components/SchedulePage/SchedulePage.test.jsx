@@ -27,9 +27,7 @@ const dayCardTitle = (isoDate) =>
 const payload = {
   id: 1,
   date: "2026-11-13",
-  schedule_items: [{ id: 20, title: "Walk", starts_at: "08:00", ends_at: "08:30" }],
-  wake_at: "07:11",
-  bed_at: "00:11"
+  schedule_items: [{ id: 20, title: "Walk", starts_at: "08:00", ends_at: "08:30" }]
 };
 
 const renderSchedule = (path = "/schedule/daily") =>
@@ -59,8 +57,8 @@ describe("SchedulePage", () => {
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
     expect(await screen.findByText("Walk")).toBeInTheDocument();
     expect(screen.getByText(dayCardTitle(localIsoDate()))).toBeInTheDocument();
-    expect(screen.getByText("7:11am - Wake Up")).toBeInTheDocument();
-    expect(screen.getByText("12:11am - Bed Time")).toBeInTheDocument();
+    expect(screen.queryByText(/Wake Up/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Bed Time/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Add Event" }).length).toBeGreaterThan(0);
     await waitFor(() => {
       expect(api.fetchDay).toHaveBeenCalledWith(localIsoDate());

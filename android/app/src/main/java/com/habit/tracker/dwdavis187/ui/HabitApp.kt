@@ -70,7 +70,6 @@ import kotlin.math.pow
 
 private val PRESET_CATEGORIES = listOf("work", "dogs", "music", "health", "growth")
 private const val DEFAULT_CUSTOM_COLOR = "#D6D6D6"
-private const val DAY_MINUTES = 24 * 60
 private const val ALL_DAY_STARTS_AT = "00:01"
 private const val ALL_DAY_ENDS_AT = "23:58"
 private const val NEAR_ALL_DAY_START_MAX = 5
@@ -675,8 +674,6 @@ private fun DayScheduleCard(
     var formOpen by remember(iso) { mutableStateOf(false) }
     var formError by remember(iso) { mutableStateOf("") }
     var editingItem by remember(iso) { mutableStateOf<ScheduleItem?>(null) }
-    val wakeAt = payload?.wakeAt.orEmpty()
-    val bedAt = payload?.bedAt.orEmpty()
 
     fun closeForm() {
         formOpen = false
@@ -686,7 +683,7 @@ private fun DayScheduleCard(
 
     Column {
         Row(
-            // 20dp between date title and wake-up (matches web DayAgenda WakeMarker).
+            // 20dp between date title and schedule content (matches web DayAgenda).
             Modifier.fillMaxWidth().padding(bottom = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -715,15 +712,9 @@ private fun DayScheduleCard(
                 )
             }
         }
-        // Match web DayAgenda: 15dp only below wake / above bed; 0.75rem between events; 69% chrome opacity.
+        // Match web DayAgenda: 0.75rem between events; 69% chrome opacity.
         Column(Modifier.alpha(ScheduleChromeAlpha)) {
             val items = payload?.scheduleItems.orEmpty()
-            if (validTime(wakeAt)) {
-                Marker(
-                    "${formatClock(wakeAt)} - Wake Up",
-                    modifier = Modifier.padding(bottom = 15.dp),
-                )
-            }
             if (items.isEmpty()) {
                 Text(
                     "Nothing scheduled.",
@@ -750,19 +741,11 @@ private fun DayScheduleCard(
                     }
                 }
             }
-            if (validTime(bedAt)) {
-                Marker(
-                    "${formatClock(bedAt)} - Bed Time",
-                    modifier = Modifier.padding(top = 15.dp),
-                )
-            }
             val addHandler = onAdd
             val updateHandler = onUpdate
             val editing = editingItem
             if (formOpen && (addHandler != null || editing != null)) {
                 AddEventForm(
-                    wakeAt = wakeAt,
-                    bedAt = bedAt,
                     formError = formError,
                     initial = editing,
                     onFormError = { formError = it },
@@ -783,8 +766,6 @@ private fun DayScheduleCard(
 
 @Composable
 private fun AddEventForm(
-    wakeAt: String,
-    bedAt: String,
     formError: String,
     initial: ScheduleItem? = null,
     onFormError: (String) -> Unit,
@@ -806,7 +787,6 @@ private fun AddEventForm(
     }
     var customOpen by remember(initial?.id) { mutableStateOf(initial?.category != null && !initialPreset) }
     var allDay by remember(initial?.id) { mutableStateOf(initialAllDay) }
-    val wakeBedReady = boundsReady(wakeAt, bedAt)
     val selectedCategory = if (customOpen) customCategory.trim() else category
 
     Column(
@@ -819,14 +799,6 @@ private fun AddEventForm(
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (!wakeBedReady) {
-            Text(
-                "Set wake-up and bedtime before adding events.",
-                color = HabitColors.danger,
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 14.sp,
-            )
-        }
         if (formError.isNotBlank()) {
             Text(
                 formError,
@@ -851,20 +823,15 @@ private fun AddEventForm(
                 onValue = { eventTitle = it },
                 label = "Walk, cook, rest",
                 modifier = Modifier.weight(1f),
-                enabled = wakeBedReady,
             )
             Text(
                 if (initial != null) "Save" else "Add event",
-                color = if (wakeBedReady) HabitColors.forest else HabitColors.muted,
+                color = HabitColors.forest,
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold,
                 fontSize = 13.sp,
-                modifier = Modifier.clickable(enabled = wakeBedReady, role = Role.Button) {
+                modifier = Modifier.clickable(role = Role.Button) {
                     onFormError("")
-                    if (!wakeBedReady) {
-                        onFormError("Set wake-up and bedtime before adding events.")
-                        return@clickable
-                    }
                     if (eventTitle.trim().isEmpty()) {
                         onFormError("Add an event title.")
                         return@clickable
@@ -880,10 +847,6 @@ private fun AddEventForm(
                     val endValue = eventEnd.trim().ifBlank { null }
                     if (!allDay && endValue != null && !validTime(endValue)) {
                         onFormError("End time must be HH:MM.")
-                        return@clickable
-                    }
-                    if (!allDay && !eventWithinBounds(eventStart, endValue, wakeAt, bedAt)) {
-                        onFormError("Event must fall between wake-up and bedtime.")
                         return@clickable
                     }
                     val isCustom = customOpen && selectedCategory.isNotEmpty()
@@ -920,7 +883,7 @@ private fun AddEventForm(
                 onValue = { eventStart = it },
                 label = "Start HH:MM",
                 modifier = Modifier.weight(1f),
-                enabled = wakeBedReady && !allDay,
+                enabled = !allDay,
                 keyboard = KeyboardType.Ascii,
             )
             ScheduleField(
@@ -928,13 +891,12 @@ private fun AddEventForm(
                 onValue = { eventEnd = it },
                 label = "End HH:MM",
                 modifier = Modifier.weight(1f),
-                enabled = wakeBedReady && !allDay,
+                enabled = !allDay,
                 keyboard = KeyboardType.Ascii,
             )
             Checkbox(
                 checked = allDay,
                 onCheckedChange = { allDay = it },
-                enabled = wakeBedReady,
             )
             Text(
                 "all day",
@@ -1104,18 +1066,6 @@ private fun MonthSchedule(monthStart: String, today: String, range: Map<String, 
 }
 
 @Composable
-private fun Marker(label: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.size(8.dp).background(HabitColors.forest))
-        Text(label, color = HabitColors.bark, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-    }
-}
-
-@Composable
 private fun ScheduleBubble(
     item: ScheduleItem,
     modifier: Modifier = Modifier,
@@ -1267,31 +1217,6 @@ private fun parseMinutes(value: String): Int? {
     if (!validTime(value)) return null
     val parts = value.split(":")
     return parts[0].toInt() * 60 + parts[1].toInt()
-}
-
-/** Matches web ScheduleList.boundsReady — both wake and bed must be HH:MM. */
-private fun boundsReady(wakeAt: String, bedAt: String): Boolean =
-    validTime(wakeAt) && validTime(bedAt)
-
-/** Continuum minutes from wake (handles overnight), matching web timelineMinutes. */
-private fun timelineMinutes(hhmm: String, wakeAt: String): Int? {
-    val wake = parseMinutes(wakeAt) ?: return null
-    val t = parseMinutes(hhmm) ?: return null
-    return if (t < wake) t + DAY_MINUTES else t
-}
-
-/** Event start (and optional end) must sit strictly inside wake→bed — web eventWithinBounds. */
-private fun eventWithinBounds(startsAt: String, endsAt: String?, wakeAt: String, bedAt: String): Boolean {
-    if (!boundsReady(wakeAt, bedAt)) return false
-    val wake = parseMinutes(wakeAt) ?: return false
-    val bed = parseMinutes(bedAt) ?: return false
-    val endBound = if (bed <= wake) bed + DAY_MINUTES else bed
-    val start = timelineMinutes(startsAt, wakeAt) ?: return false
-    if (start <= wake || start >= endBound) return false
-    if (endsAt.isNullOrBlank()) return true
-    var end = timelineMinutes(endsAt, wakeAt) ?: return false
-    if (end < start) end += DAY_MINUTES
-    return end >= start && end <= endBound
 }
 
 private fun formatClock(value: String): String {

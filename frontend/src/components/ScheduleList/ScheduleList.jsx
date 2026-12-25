@@ -38,7 +38,6 @@ import {
   GridLane,
   GridRow,
   HourRail,
-  Marker,
   MiniActions,
   OverflowFlag,
   Panel,
@@ -140,21 +139,10 @@ const formatHHMM = (totalMinutes) => {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 };
 
-/**
- * Clock :00/:30 ticks from wake through bed (excluding bed).
- * If wake is already on a half-hour, include that tick so 7:00 events
- * land on the 7:00 line (not shifted later by starting at 7:30).
- */
-export const halfHourSlots = (wakeAt, bedAt) => {
-  const wake = parseMinutes(wakeAt);
-  const bed = parseMinutes(bedAt);
-  if (wake == null || bed == null) return [];
-  const end = bed <= wake ? bed + DAY_MINUTES : bed;
-  let t = wake;
-  const rem = t % 30;
-  if (rem !== 0) t += 30 - rem;
+/** Clock :00/:30 ticks across the calendar day. */
+export const halfHourSlots = () => {
   const slots = [];
-  for (; t < end; t += 30) {
+  for (let t = 0; t < DAY_MINUTES; t += 30) {
     slots.push(formatHHMM(t));
   }
   return slots;
@@ -174,18 +162,12 @@ const formatHourLabel = (hhmm) => {
   return `${hour24 % 12 || 12}${suffix}`;
 };
 
-/** Absolute minutes on the wake→bed continuum (may exceed 1440 when overnight). */
-const timelineMinutes = (hhmm, wakeAt) => {
-  const wake = parseMinutes(wakeAt);
-  const t = parseMinutes(hhmm);
-  if (wake == null || t == null) return null;
-  return t < wake ? t + DAY_MINUTES : t;
-};
+const timelineMinutes = (hhmm) => parseMinutes(hhmm);
 
 /** Minutes from grid origin → event start (0 = flush with that clock line). */
-export const eventOffsetMinutes = (startsAt, wakeAt, gridOriginHhmm) => {
-  const start = timelineMinutes(startsAt, wakeAt);
-  const origin = timelineMinutes(gridOriginHhmm, wakeAt);
+export const eventOffsetMinutes = (startsAt, gridOriginHhmm) => {
+  const start = timelineMinutes(startsAt);
+  const origin = timelineMinutes(gridOriginHhmm);
   if (start == null || origin == null) return null;
   return Math.max(0, start - origin);
 };
@@ -194,50 +176,19 @@ export const eventOffsetMinutes = (startsAt, wakeAt, gridOriginHhmm) => {
  * Hide a whole-hour grid label when an event starts there, ends there
  * (including “ends on that next hour”), or spans across it.
  */
-export const hourLabelBlockedByEvents = (hhmm, items, wakeAt) => {
+export const hourLabelBlockedByEvents = (hhmm, items) => {
   if (!isHourLabel(hhmm)) return true;
-  const hourAt = timelineMinutes(hhmm, wakeAt);
+  const hourAt = timelineMinutes(hhmm);
   if (hourAt == null) return true;
 
   return (items || []).some((item) => {
-    const start = timelineMinutes(item.starts_at, wakeAt);
+    const start = timelineMinutes(item.starts_at);
     if (start == null) return false;
-    let end = item.ends_at ? timelineMinutes(item.ends_at, wakeAt) : start;
+    let end = item.ends_at ? timelineMinutes(item.ends_at) : start;
     if (end == null) end = start;
     if (end < start) end += DAY_MINUTES;
     return hourAt >= start && hourAt <= end;
   });
-};
-
-const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-export const boundsReady = (wakeAt, bedAt) =>
-  VALID_TIME.test(wakeAt || "") && VALID_TIME.test(bedAt || "");
-
-/** Event start (and optional end) must sit strictly inside wake→bed. */
-export const eventWithinBounds = (startsAt, endsAt, wakeAt, bedAt) => {
-  if (!boundsReady(wakeAt, bedAt)) return false;
-  const wake = parseMinutes(wakeAt);
-  const bed = parseMinutes(bedAt);
-  const endBound = bed <= wake ? bed + DAY_MINUTES : bed;
-  const start = timelineMinutes(startsAt, wakeAt);
-  if (start == null || start <= wake || start >= endBound) return false;
-  if (!endsAt) return true;
-  let end = timelineMinutes(endsAt, wakeAt);
-  if (end == null) return false;
-  if (end < start) end += DAY_MINUTES;
-  return end >= start && end <= endBound;
-};
-
-const ClockTime = ({ label, suffix, value, onChange }) => (
-  <TimePicker label={label} value={value} onChange={onChange} variant="inline" suffix={suffix} />
-);
-
-ClockTime.propTypes = {
-  label: PropTypes.string.isRequired,
-  suffix: PropTypes.string.isRequired,
-  value: PropTypes.string.isRequired,
-  onChange: PropTypes.func.isRequired
 };
 
 const emptyEvent = {
@@ -262,16 +213,7 @@ const formSnapshot = (form) =>
     customOpen: Boolean(form.customOpen)
   });
 
-const ScheduleList = ({
-  items,
-  onAdd,
-  onUpdate,
-  onDelete,
-  wakeAt = "",
-  bedAt = "",
-  onWakeChange = () => {},
-  onBedChange = () => {}
-}) => {
+const ScheduleList = ({ items, onAdd, onUpdate, onDelete }) => {
   const [eventForm, setEventForm] = useState(emptyEvent);
   const [formBaseline, setFormBaseline] = useState(() => formSnapshot(emptyEvent));
   const [editingId, setEditingId] = useState(null);
@@ -346,8 +288,6 @@ const ScheduleList = ({
     });
   };
 
-  const wakeBedReady = boundsReady(wakeAt, bedAt);
-
   const closeEventForm = () => {
     setFormOpen(false);
     setEditingId(null);
@@ -359,20 +299,12 @@ const ScheduleList = ({
   const handleSubmit = (event) => {
     event.preventDefault();
     setFormError("");
-    if (!wakeBedReady) {
-      setFormError("Set wake-up and bedtime before adding events.");
-      return;
-    }
     if (!eventForm.eventTitle.trim()) {
       setFormError("Add an event title.");
       return;
     }
     if (!eventForm.eventStart) {
       setFormError("Pick or type a start time.");
-      return;
-    }
-    if (!eventWithinBounds(eventForm.eventStart, eventForm.eventEnd || null, wakeAt, bedAt)) {
-      setFormError("Event must fall between wake-up and bedtime.");
       return;
     }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
@@ -400,13 +332,11 @@ const ScheduleList = ({
 
   const entryTint = sharedEntryTint;
 
-  const allSlots = halfHourSlots(wakeAt, bedAt);
-  const endCapGaps = buildEndCapGaps(items, wakeAt, bedAt);
-  const covered = coveredRangesForSchedule(items, wakeAt, bedAt);
-  /* Only event spans + the two 30m end caps — no wake→bed / mid-day filler rows. */
-  const slots = items.length
-    ? visibleSlotsForCovered(allSlots, wakeAt, covered)
-    : [];
+  const allSlots = halfHourSlots();
+  const endCapGaps = buildEndCapGaps(items);
+  const covered = coveredRangesForSchedule(items);
+  /* Only event spans + the two 30m end caps — no mid-day filler rows. */
+  const slots = items.length ? visibleSlotsForCovered(allSlots, covered) : [];
   const displayOrigin = covered.length ? covered[0].start : null;
   const displayEnd = covered.length ? covered[covered.length - 1].end : null;
 
@@ -414,9 +344,9 @@ const ScheduleList = ({
     if (displayOrigin == null || displayEnd == null) return [];
     return items
       .map((item) => {
-        const startRaw = timelineMinutes(item.starts_at, wakeAt);
+        const startRaw = timelineMinutes(item.starts_at);
         if (startRaw == null) return null;
-        let endRaw = item.ends_at ? timelineMinutes(item.ends_at, wakeAt) : startRaw + 30;
+        let endRaw = item.ends_at ? timelineMinutes(item.ends_at) : startRaw + 30;
         if (endRaw == null) endRaw = startRaw + 30;
         if (endRaw < startRaw) endRaw += DAY_MINUTES;
         if (endRaw <= startRaw) endRaw = startRaw + 30;
@@ -584,9 +514,6 @@ const ScheduleList = ({
       }
     >
       <Timeline>
-        <Marker>
-          <ClockTime label="Wake time" suffix="Wake Up" value={wakeAt} onChange={onWakeChange} />
-        </Marker>
         {items.length === 0 ? (
           <Panel>
             <Empty>Nothing scheduled yet.</Empty>
@@ -603,7 +530,7 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
               <HourRail>
                 {slots.map((time) => (
                   <SlotTime key={`label-${time}`}>
-                    {isHourLabel(time) && !hourLabelBlockedByEvents(time, items, wakeAt)
+                    {isHourLabel(time) && !hourLabelBlockedByEvents(time, items)
                       ? formatHourLabel(time)
                       : null}
                   </SlotTime>
@@ -611,7 +538,7 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
               </HourRail>
               <GridLane>
                 {slots.map((time) => {
-                  const slotStart = timelineMinutes(time, wakeAt);
+                  const slotStart = timelineMinutes(time);
                   const placement =
                     slotStart == null ? null : endCapPlacementForSlot(slotStart, endCapGaps);
                   return (
@@ -628,17 +555,9 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
             </DayGrid>
           </>
         )}
-        <Marker>
-          <ClockTime label="Bed time" suffix="Bed Time" value={bedAt} onChange={onBedChange} />
-        </Marker>
       </Timeline>
       {formOpen ? (
         <AddEvent ref={formRef} onSubmit={handleSubmit}>
-          {!wakeBedReady ? (
-            <BoundsPrompt role="status">
-              Set wake-up and bedtime before adding events.
-            </BoundsPrompt>
-          ) : null}
           {formError ? (
             <BoundsPrompt role="alert">{formError}</BoundsPrompt>
           ) : null}
@@ -651,9 +570,8 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
                 value={eventForm.eventTitle}
                 onChange={handleChange}
                 placeholder="Walk, cook, rest"
-                disabled={!wakeBedReady}
               />
-              <Button type="submit" dirty={formDirty} disabled={!wakeBedReady}>
+              <Button type="submit" dirty={formDirty}>
                 {editingId != null ? "Save" : "Add event"}
               </Button>
               <Button type="button" variant="ghost" onClick={closeEventForm}>
@@ -762,11 +680,7 @@ ScheduleList.propTypes = {
   ).isRequired,
   onAdd: PropTypes.func.isRequired,
   onUpdate: PropTypes.func,
-  onDelete: PropTypes.func.isRequired,
-  wakeAt: PropTypes.string,
-  bedAt: PropTypes.string,
-  onWakeChange: PropTypes.func,
-  onBedChange: PropTypes.func
+  onDelete: PropTypes.func.isRequired
 };
 
 export default ScheduleList;

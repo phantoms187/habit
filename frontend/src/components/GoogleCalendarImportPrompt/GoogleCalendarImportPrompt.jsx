@@ -29,6 +29,7 @@ const GoogleCalendarImportPrompt = () => {
   const [promptOpen, setPromptOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [connected, setConnected] = useState(false);
+  const [reconnectUrl, setReconnectUrl] = useState(null);
 
   const refreshConnection = useCallback(async () => {
     if (!isSignedIn || !googleAssociated) {
@@ -86,10 +87,15 @@ const GoogleCalendarImportPrompt = () => {
     if (result === "connected" && googleAssociated) {
       pullGoogleCalendar()
         .then(() => {
+          setReconnectUrl(null);
           notifyCalendarSynced();
           return refreshConnection();
         })
-        .catch(() => undefined);
+        .catch((error) => {
+          if (error?.authorize_url) {
+            setReconnectUrl(error.authorize_url);
+          }
+        });
     }
 
     return undefined;
@@ -103,11 +109,16 @@ const GoogleCalendarImportPrompt = () => {
     const tick = () => {
       pullGoogleCalendar()
         .then((result) => {
+          setReconnectUrl(null);
           if (!result?.skipped) {
             notifyCalendarSynced();
           }
         })
-        .catch(() => undefined);
+        .catch((error) => {
+          if (error?.authorize_url) {
+            setReconnectUrl(error.authorize_url);
+          }
+        });
     };
 
     tick();
@@ -143,7 +154,9 @@ const GoogleCalendarImportPrompt = () => {
   };
 
   if (!promptOpen) {
-    return null;
+    return reconnectUrl ? (
+      <a href={reconnectUrl}>Reconnect Google Calendar</a>
+    ) : null;
   }
 
   return (
