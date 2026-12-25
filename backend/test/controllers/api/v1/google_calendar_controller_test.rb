@@ -196,6 +196,40 @@ module Api
         assert_equal true, captured[:full]
       end
 
+      test "sync treats insufficient Calendar scopes as reconnect" do
+        GoogleCalendarConnection.create!(
+          user: @user,
+          calendar_id: "primary",
+          refresh_token: "1//sync-refresh",
+          last_pulled_at: Time.current
+        )
+        singleton = GoogleCalendar::PullChanges.singleton_class
+        singleton.alias_method :__original_call, :call
+        singleton.define_method(:call) do |**_|
+          raise GoogleCalendar::PullChanges::ApiError, "Google Calendar error: Request had insufficient authentication scopes. (403)"
+        end
+
+        begin
+          stub_clerk_auth!(clerk_user_id: @user.clerk_user_id) do
+            post "/api/v1/google_calendar/sync", headers: auth_header
+            assert_response :unprocessable_entity
+            body = JSON.parse(response.body)
+            assert_match(/insufficient authentication scopes/, body["error"])
+            assert_equal true, body["reconnect"]
+            assert_match(%r{\Ahttps://accounts\.google\.com/o/oauth2/v2/auth\?}, body["authorize_url"])
+            uri = URI.parse(body["authorize_url"])
+            params = URI.decode_www_form(uri.query).to_h
+            assert_includes params["scope"], "https://www.googleapis.com/auth/calendar.events"
+            assert_includes params["scope"], "https://www.googleapis.com/auth/calendar.calendarlist.readonly"
+            assert_equal "true", params["include_granted_scopes"]
+            refute_match(/1\/\/sync-refresh/, body["authorize_url"].to_s)
+          end
+        ensure
+          singleton.alias_method :call, :__original_call
+          singleton.remove_method :__original_call
+        end
+      end
+
       test "sync surfaces Google OAuth refresh failures" do
         GoogleCalendarConnection.create!(
           user: @user,

@@ -16,7 +16,7 @@ module GoogleCalendar
     class NotImplemented < Error; end
     class ResponseError < Error; end
 
-    SCOPE = "https://www.googleapis.com/auth/calendar.events".freeze
+    SCOPE = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly".freeze
     AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth".freeze
     TOKEN_URL = "https://oauth2.googleapis.com/token".freeze
     REVOKE_URL = "https://oauth2.googleapis.com/revoke".freeze
