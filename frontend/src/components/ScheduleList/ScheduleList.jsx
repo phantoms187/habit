@@ -11,6 +11,7 @@ import { useConfirmDelete } from "../ConfirmDialog";
 import TextArea from "../TextArea";
 import { Input } from "../TextInput/TextInput.styles";
 import TimePicker, { formatClock } from "../TimePicker/TimePicker";
+import { withNextDayLabel } from "../../utils/scheduleTime";
 import {
   AddEvent,
   CategoryField,
@@ -391,10 +392,11 @@ const ScheduleList = ({ items, onAdd, onUpdate, onDelete }) => {
     /* Drop repeated am/pm on the start side when both share a suffix. */
     const startSuffix = start.slice(-2);
     const endSuffix = end.slice(-2);
-    if (startSuffix === endSuffix && (startSuffix === "am" || startSuffix === "pm")) {
-      return `${start.slice(0, -2)}–${end}`;
-    }
-    return `${start}–${end}`;
+    const label =
+      startSuffix === endSuffix && (startSuffix === "am" || startSuffix === "pm")
+        ? `${start.slice(0, -2)}–${end}`
+        : `${start}–${end}`;
+    return withNextDayLabel(label, item.starts_at, item.ends_at);
   };
 
   const renderEntry = (range) => {
@@ -403,9 +405,13 @@ const ScheduleList = ({ items, onAdd, onUpdate, onDelete }) => {
     const compact = geo.compact;
     const timeLabel = compact
       ? compactTimeLabel(item)
-      : item.ends_at
-        ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
-        : formatClock(item.starts_at);
+      : withNextDayLabel(
+          item.ends_at
+            ? `${formatClock(item.starts_at)} – ${formatClock(item.ends_at)}`
+            : formatClock(item.starts_at),
+          item.starts_at,
+          item.ends_at
+        );
     const open = openId === item.id;
     const tint = entryTint(item);
     return (

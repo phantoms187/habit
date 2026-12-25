@@ -40,6 +40,33 @@ describe("DayAgenda", () => {
     expect(within(detail).getByRole("button", { name: "Delete Walk" })).toBeInTheDocument();
   });
 
+  it("shows overnight times with a next-day indication in the detail", async () => {
+    const user = userEvent.setup();
+
+    renderWithTheme(
+      <DayAgenda
+        title="Tue, Mar 15"
+        items={[
+          {
+            id: 3,
+            title: "Book cab 313 615am",
+            starts_at: "23:30",
+            ends_at: "00:30"
+          }
+        ]}
+        onDelete={jest.fn()}
+        onUpdate={jest.fn()}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "Book cab 313 615am" })).toBeInTheDocument();
+    expect(screen.queryByText("11:30pm – 12:30am (next day)")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Book cab 313 615am" }));
+    const detail = screen.getByRole("dialog", { name: "Book cab 313 615am details" });
+    expect(detail).toHaveTextContent("11:30pm – 12:30am (next day)");
+  });
+
   it("shows all day on the card and in the detail for near-midnight spans", async () => {
     const user = userEvent.setup();
 

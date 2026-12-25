@@ -17,7 +17,6 @@ class ScheduleItem < ApplicationRecord
   validates :starts_at, presence: true, format: { with: TIME_FORMAT, message: "must be HH:MM" }
   validates :ends_at, format: { with: TIME_FORMAT, message: "must be HH:MM" }, allow_blank: true
   validates :sync_origin, inclusion: { in: %w[habit google] }, allow_blank: true
-  validate :ends_at_after_starts_at
 
   before_validation :assign_all_day_times
 
@@ -49,15 +48,6 @@ class ScheduleItem < ApplicationRecord
 
     self.starts_at = ALL_DAY_STARTS_AT
     self.ends_at = ALL_DAY_ENDS_AT
-  end
-
-  def ends_at_after_starts_at
-    return if all_day?
-    return if ends_at.blank? || starts_at.blank?
-    return unless starts_at.match?(TIME_FORMAT) && ends_at.match?(TIME_FORMAT)
-    return if ends_at >= starts_at
-
-    errors.add(:ends_at, "must be after the start time")
   end
 
   def parse_hhmm(value)

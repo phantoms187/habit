@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import { entryTint } from "../../utils/categories";
+import { withNextDayLabel } from "../../utils/scheduleTime";
 import Button from "../Button";
 import { useConfirmDelete } from "../ConfirmDialog";
 import { Category, Row, Time, Title } from "./ScheduleItem.styles";
@@ -14,7 +15,11 @@ const formatClock = (value) => {
 };
 
 const formatRange = (startsAt, endsAt) =>
-  endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt);
+  withNextDayLabel(
+    endsAt ? `${formatClock(startsAt)} – ${formatClock(endsAt)}` : formatClock(startsAt),
+    startsAt,
+    endsAt
+  );
 
 const ScheduleItem = ({ item, onDelete }) => {
   const { requestDelete, dialog } = useConfirmDelete();
