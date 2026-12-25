@@ -178,7 +178,10 @@ module Api
 
       def reconnect_required?(error)
         message = error.message.to_s.downcase
-        message.include?("invalid_grant") || message.include?("bad request")
+        message.include?("invalid_grant") ||
+          message.include?("bad request") ||
+          message.include?("insufficient authentication scopes") ||
+          message.include?("(403)")
       end
 
       def request_return_origin

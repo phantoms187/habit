@@ -94,6 +94,23 @@ describe("GoogleCalendarImportPrompt", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("shows a reconnect link when a connected Calendar pull needs more Google permission", async () => {
+    mockUseUser.mockReturnValue({
+      isLoaded: true,
+      user: { id: "user_test", externalAccounts: [{ provider: "google" }] }
+    });
+    api.fetchGoogleCalendarStatus.mockResolvedValue({ connected: true });
+    const error = new Error("Google Calendar error: Request had insufficient authentication scopes. (403)");
+    error.reconnect = true;
+    error.authorize_url = "https://accounts.google.com/o/oauth2/v2/auth?state=reconnect";
+    api.pullGoogleCalendar.mockRejectedValue(error);
+
+    renderPrompt();
+
+    const link = await screen.findByRole("link", { name: "Reconnect Google Calendar" });
+    expect(link).toHaveAttribute("href", error.authorize_url);
+  });
+
   it("does not prompt again after the first decision", async () => {
     mockUseUser.mockReturnValue({
       isLoaded: true,
