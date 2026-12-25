@@ -21,8 +21,8 @@ import {
   LoadingSpinner,
   Status
 } from "../Dashboard/Dashboard.styles";
+import { useIsMobileViewport } from "../../hooks/useIsMobileViewport";
 import MonthlyCompactEntry from "./MonthlyCompactEntry";
-import useCompactMonthlyLayout from "./useCompactMonthlyLayout";
 import {
   CalendarShell,
   DayCell,
@@ -74,7 +74,7 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
   const navigate = useNavigate();
   const { userId } = useAuth();
   const today = localIsoDate();
-  const compactLayout = useCompactMonthlyLayout();
+  const compactLayout = useIsMobileViewport();
   const gridDates = useMemo(() => daysOfMonthGrid(monthStart), [monthStart]);
   const monthDates = useMemo(() => daysOfMonth(monthStart), [monthStart]);
 
