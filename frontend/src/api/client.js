@@ -93,7 +93,17 @@ export const deleteScheduleItem = async (id) => {
   return data;
 };
 
-/** Enqueue a Google Calendar pull for the current user; clears schedule range cache on success. */
+export const fetchGoogleCalendarImport = () => request("/google_calendar/import");
+
+export const decideGoogleCalendarImport = (accept) =>
+  request("/google_calendar/import", {
+    method: "POST",
+    body: JSON.stringify({ accept: Boolean(accept) })
+  });
+
+export const fetchGoogleCalendarStatus = () => request("/google_calendar/status");
+
+/** Pull Google Calendar for the current user; clears schedule range cache on success. */
 export const pullGoogleCalendar = async () => {
   const data = await request("/google_calendar/sync", { method: "POST" });
   bumpScheduleRangeCache();

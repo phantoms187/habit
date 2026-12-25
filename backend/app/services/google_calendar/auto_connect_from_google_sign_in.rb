@@ -1,17 +1,14 @@
 module GoogleCalendar
-  # After Clerk Google signup/sign-in, auto-link that user's Calendar (sketch).
-  #
-  # Product rules (see google-calendar-sync.md):
-  # - Google social users → upsert GoogleCalendarConnection (per-user OAuth).
-  # - Email/password users → no-op; never start a Connect / manual OAuth UI.
-  # - No Connect button anywhere in the SPA.
+  # Path B: after Google Clerk sign-in, Habit may prompt once to import Calendar
+  # via Habit's own OAuth client. Clerk is used only to confirm a Google account
+  # is associated with the Habit user. Email-only users never start Calendar OAuth.
   class AutoConnectFromGoogleSignIn
     class Error < StandardError; end
-    class NotImplemented < Error; end
+    class NotGoogleUser < Error; end
 
     class << self
       def call(user:, clerk_payload: nil)
-        new(user: user, clerk_payload: clerk_payload).call
+        new(user: user, clerk_payload: clerk_payload).status
       end
     end
 
@@ -20,26 +17,62 @@ module GoogleCalendar
       @clerk_payload = clerk_payload
     end
 
-    def call
-      return :skipped_not_google_user unless google_sign_in?
+    def status
+      return skipped_not_google unless google_account?
 
-      # Production outline:
-      # 1. Confirm Clerk external account provider == google
-      # 2. Fetch Google OAuth tokens (Clerk Backend API additional scopes)
-      #    or complete silent authorize→callback bootstrap (not a Connect button)
-      # 3. Upsert GoogleCalendarConnection for @user (refresh_token, calendar_id)
-      raise NotImplemented, "Google sign-in Calendar auto-connect not implemented yet"
+      connected = calendar_connected?
+      prompt = !connected && @user.calendar_import_prompted_at.blank?
+
+      {
+        prompt: prompt,
+        google_account: true,
+        connected: connected,
+        calendar_sync_wanted: @user.calendar_sync_wanted?,
+        reason: prompt ? "first_google_setup" : (connected ? "already_connected" : "already_prompted")
+      }
+    end
+
+    def record_decision!(accept:, return_origin: nil)
+      raise NotGoogleUser, "Calendar import is only available when a Google account is associated with Habit" unless google_account?
+
+      wanted = ActiveModel::Type::Boolean.new.cast(accept)
+      first_decision = @user.calendar_import_prompted_at.blank?
+
+      if first_decision
+        @user.update!(
+          calendar_import_prompted_at: Time.current,
+          calendar_sync_wanted: wanted
+        )
+      end
+
+      result = status.merge(authorize_url: nil)
+      return result unless first_decision && wanted && !calendar_connected?
+
+      raise Error, OauthClient.missing_config_message unless OauthClient.configured?
+
+      result.merge(
+        authorize_url: OauthClient.authorization_url_for(user: @user, return_origin: return_origin)
+      )
+    end
+
+    def google_account?
+      ClerkBackendClient.google_account_associated?(@user.clerk_user_id)
     end
 
     private
 
-    def google_sign_in?
-      # Stub heuristic — production: Clerk user external_accounts / OAuth provider.
-      return true if @clerk_payload.is_a?(Hash) &&
-        @clerk_payload.values_at("provider", "oauth_provider", "primary_oauth_provider")
-                      .compact.map { |v| v.to_s.downcase }.any? { |v| v.include?("google") }
+    def calendar_connected?
+      @user.google_calendar_connection&.connected? || false
+    end
 
-      false
+    def skipped_not_google
+      {
+        prompt: false,
+        google_account: false,
+        connected: false,
+        calendar_sync_wanted: false,
+        reason: "skipped_not_google_user"
+      }
     end
   end
 end

@@ -9,6 +9,7 @@ import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
 import { createScheduleItem, deleteScheduleItem, fetchDay } from "../../api/client";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import {
   formatLocalIsoDate,
   isLocalIsoDate,
@@ -82,6 +83,11 @@ const SchedulePage = () => {
     setDay(emptyScheduleDay);
     loadDay(date);
     return undefined;
+  }, [activeView, date, loadDay]);
+
+  useEffect(() => {
+    if (activeView !== "daily") return undefined;
+    return subscribeCalendarSynced(() => loadDay(date));
   }, [activeView, date, loadDay]);
 
   const run = async (action) => {

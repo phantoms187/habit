@@ -11,6 +11,7 @@ import {
 import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import {
   daysOfWeekSunday,
   formatLocalIsoDate
@@ -88,6 +89,11 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
     }
     loadWeek(weekStart);
   }, [weekStart, loadWeek, userId]);
+
+  useEffect(
+    () => subscribeCalendarSynced(() => loadWeek(weekStart, { force: true })),
+    [weekStart, loadWeek]
+  );
 
   useEffect(() => {
     if (!loading) {

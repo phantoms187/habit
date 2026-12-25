@@ -17,6 +17,13 @@ jest.mock("@clerk/react", () => {
     }),
     useClerk: () => ({
       signOut: async () => undefined
+    }),
+    useUser: () => ({
+      isLoaded: true,
+      user: {
+        id: "user_test",
+        externalAccounts: []
+      }
     })
   };
 });
