@@ -879,7 +879,7 @@ private fun AddEventForm(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ScheduleField(
-                value = eventStart,
+                value = if (allDay) "" else eventStart,
                 onValue = { eventStart = it },
                 label = "Start HH:MM",
                 modifier = Modifier.weight(1f),
@@ -887,7 +887,7 @@ private fun AddEventForm(
                 keyboard = KeyboardType.Ascii,
             )
             ScheduleField(
-                value = eventEnd,
+                value = if (allDay) "" else eventEnd,
                 onValue = { eventEnd = it },
                 label = "End HH:MM",
                 modifier = Modifier.weight(1f),

@@ -240,7 +240,7 @@ const TimePicker = ({
       ) : (
         <>
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
-          <Control>
+          <Control $disabled={disabled}>
             <TimeInput id={id} {...inputProps} />
             <PickerToggle
               type="button"

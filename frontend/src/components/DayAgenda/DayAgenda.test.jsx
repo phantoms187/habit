@@ -151,14 +151,26 @@ describe("DayAgenda", () => {
 
     await user.click(screen.getByText("Add Event"));
     await user.type(screen.getByLabelText("Event title"), "Holiday");
+    await user.click(screen.getByRole("button", { name: "Choose Event start time" }));
+    const startPicker = screen.getByRole("listbox", { name: "Event start time" });
+    await user.click(within(startPicker).getByRole("button", { name: "3" }));
+    await user.click(within(startPicker).getByRole("button", { name: "00" }));
+    const startPm = within(startPicker).getByLabelText("AM (unchecked is PM)");
+    if (startPm.checked) await user.click(startPm);
+    await user.click(screen.getByLabelText("Event title"));
+
+    expect(screen.getByLabelText("Event start time")).toHaveValue("3:00pm");
     await user.click(screen.getByRole("checkbox", { name: "all day" }));
 
     expect(screen.getByLabelText("Event start time")).toBeDisabled();
     expect(screen.getByLabelText("Event end time")).toBeDisabled();
+    expect(screen.getByLabelText("Event start time")).toHaveValue("");
+    expect(screen.getByLabelText("Event end time")).toHaveValue("");
 
     await user.click(screen.getByRole("checkbox", { name: "all day" }));
     expect(screen.getByLabelText("Event start time")).not.toBeDisabled();
     expect(screen.getByLabelText("Event end time")).not.toBeDisabled();
+    expect(screen.getByLabelText("Event start time")).toHaveValue("3:00pm");
 
     await user.click(screen.getByRole("checkbox", { name: "all day" }));
     await user.click(screen.getByRole("button", { name: "Add event" }));

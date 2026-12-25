@@ -16,9 +16,10 @@ export const Empty = styled.p`
 
 export const AllDayCheck = styled.label`
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.4rem;
-  margin: 0;
+  margin: 0 0 0.55rem;
   color: ${({ theme }) => theme.colors.bark};
   font-size: 0.85rem;
   font-weight: 700;
@@ -32,14 +33,28 @@ export const AllDayCheck = styled.label`
 
 export const TimeRowWithAllDay = styled.div`
   width: 100%;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   align-items: end;
-  gap: 0.65rem;
+  gap: 0.5rem;
 
-  & > *:first-child {
-    flex: 1 1 16rem;
-    min-width: 0;
+  @media (max-width: 520px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    & > *:nth-child(1) {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    & > *:nth-child(2) {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    & > *:nth-child(3) {
+      grid-column: 2;
+      grid-row: 1;
+    }
   }
 `;
 

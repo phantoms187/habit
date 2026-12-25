@@ -21,7 +21,6 @@ import {
   CustomCategoryRow,
   EventDescription,
   FieldLabel,
-  TimeRow,
   TitleField,
   TitleRow
 } from "../ScheduleList/ScheduleList.styles";
@@ -272,22 +271,20 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
             </TitleRow>
           </TitleField>
           <TimeRowWithAllDay>
-            <TimeRow>
-              <TimePicker
-                id="day-agenda-event-start"
-                label="Event start time"
-                value={eventForm.eventStart}
-                disabled={timesDisabled}
-                onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
-              />
-              <TimePicker
-                id="day-agenda-event-end"
-                label="Event end time"
-                value={eventForm.eventEnd}
-                disabled={timesDisabled}
-                onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
-              />
-            </TimeRow>
+            <TimePicker
+              id="day-agenda-event-start"
+              label="Event start time"
+              value={eventForm.allDay ? "" : eventForm.eventStart}
+              disabled={timesDisabled}
+              onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
+            />
+            <TimePicker
+              id="day-agenda-event-end"
+              label="Event end time"
+              value={eventForm.allDay ? "" : eventForm.eventEnd}
+              disabled={timesDisabled}
+              onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
+            />
             <AllDayCheck>
               <input
                 type="checkbox"

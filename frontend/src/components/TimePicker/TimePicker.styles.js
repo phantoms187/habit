@@ -19,11 +19,13 @@ export const Control = styled.span`
   align-items: center;
   width: 100%;
   border: 1px solid ${({ theme }) => theme.colors.sand};
-  background: ${({ theme }) => theme.colors.white};
+  background: ${({ $disabled, theme }) => ($disabled ? theme.colors.parchment : theme.colors.white)};
   border-radius: ${({ theme }) => theme.radii.md};
+  opacity: ${({ $disabled }) => ($disabled ? 0.72 : 1)};
+  cursor: ${({ $disabled }) => ($disabled ? "not-allowed" : "auto")};
 
   &:focus-within {
-    outline: 2px solid ${({ theme }) => theme.colors.sage};
+    outline: ${({ $disabled, theme }) => ($disabled ? "none" : `2px solid ${theme.colors.sage}`)};
     outline-offset: 1px;
   }
 `;
@@ -39,6 +41,12 @@ export const TimeInput = styled.input`
 
   &:focus {
     outline: none;
+  }
+
+  &:disabled {
+    color: ${({ theme }) => theme.colors.muted};
+    -webkit-text-fill-color: ${({ theme }) => theme.colors.muted};
+    cursor: not-allowed;
   }
 `;
 
@@ -110,6 +118,11 @@ export const PickerToggle = styled.button`
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
+
+  &:disabled {
+    color: ${({ theme }) => theme.colors.muted};
+    cursor: not-allowed;
+  }
 `;
 
 export const Picker = styled.div`
