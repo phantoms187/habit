@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import { PRESET_CATEGORIES, DEFAULT_CUSTOM_COLOR } from "../../utils/categories";
+import { allDayScheduleTimes, isAllDayEvent } from "../../utils/allDay";
 import Button from "../Button";
 import Card from "../Card";
 import TextArea from "../TextArea";
@@ -25,11 +27,9 @@ import {
 } from "../ScheduleList/ScheduleList.styles";
 import { boundsReady, eventWithinBounds } from "../ScheduleList/ScheduleList";
 import DayAgendaEntry from "./DayAgendaEntry";
-import { BedMarker, Empty, Stack, WakeMarker } from "./DayAgenda.styles";
+import { AllDayCheck, BedMarker, Empty, Stack, TimeRowWithAllDay, WakeMarker } from "./DayAgenda.styles";
 
 const VALID_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-const PRESET_CATEGORIES = ["work", "dogs", "music", "health", "growth"];
-const DEFAULT_CUSTOM_COLOR = "#D6D6D6";
 
 const emptyEvent = {
   eventTitle: "",
@@ -39,7 +39,8 @@ const emptyEvent = {
   category: "",
   customCategory: "",
   customColor: DEFAULT_CUSTOM_COLOR,
-  customOpen: false
+  customOpen: false,
+  allDay: false
 };
 
 const formSnapshot = (form) =>
@@ -50,16 +51,36 @@ const formSnapshot = (form) =>
     eventDescription: form.eventDescription.trim(),
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
     customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
-    customOpen: Boolean(form.customOpen)
+    customOpen: Boolean(form.customOpen),
+    allDay: Boolean(form.allDay)
   });
 
 const sortByStart = (items) =>
   [...items].sort((a, b) => String(a.starts_at).localeCompare(String(b.starts_at)));
 
-const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) => {
+const formFromItem = (item) => {
+  const isPreset = PRESET_CATEGORIES.includes(item.category);
+  const isCustom = Boolean(item.category && !isPreset);
+  const allDay = isAllDayEvent(item);
+  return {
+    eventTitle: item.title || "",
+    eventStart: allDay ? "" : item.starts_at || "",
+    eventEnd: allDay ? "" : item.ends_at || "",
+    eventDescription: item.description || "",
+    category: isPreset ? item.category : "",
+    customCategory: isCustom ? item.category : "",
+    customColor: isCustom ? item.category_color || DEFAULT_CUSTOM_COLOR : DEFAULT_CUSTOM_COLOR,
+    customOpen: isCustom,
+    allDay
+  };
+};
+
+const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, wakeAt = "", bedAt = "" }) => {
   const sorted = sortByStart(items);
   const canAdd = typeof onAdd === "function";
+  const canEdit = typeof onUpdate === "function";
   const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [eventForm, setEventForm] = useState(emptyEvent);
   const [formBaseline, setFormBaseline] = useState(() => formSnapshot(emptyEvent));
   const [formError, setFormError] = useState("");
@@ -69,24 +90,29 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
   const showBed = VALID_TIME.test(bedAt || "");
   const wakeBedReady = boundsReady(wakeAt, bedAt);
   const formDirty = formSnapshot(eventForm) !== formBaseline;
+  const timesDisabled = !wakeBedReady || eventForm.allDay;
 
   useEffect(() => {
-    if (!canAdd) {
-      setFormOpen(false);
-      setEventForm(emptyEvent);
-      setFormBaseline(formSnapshot(emptyEvent));
-      setFormError("");
-    }
-  }, [canAdd]);
+    if (canAdd || editingId != null || !formOpen) return;
+    setFormOpen(false);
+    setEventForm(emptyEvent);
+    setFormBaseline(formSnapshot(emptyEvent));
+    setFormError("");
+  }, [canAdd, editingId, formOpen]);
 
   const closeEventForm = () => {
     setFormOpen(false);
+    setEditingId(null);
     setFormError("");
     setEventForm(emptyEvent);
     setFormBaseline(formSnapshot(emptyEvent));
   };
 
   const openEventForm = () => {
+    setEditingId(null);
+    setEventForm(emptyEvent);
+    setFormBaseline(formSnapshot(emptyEvent));
+    setFormError("");
     setFormOpen(true);
     requestAnimationFrame(() => {
       formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
@@ -94,8 +120,21 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
     });
   };
 
+  const startEdit = (item) => {
+    const nextForm = formFromItem(item);
+    setEditingId(item.id);
+    setFormOpen(true);
+    setEventForm(nextForm);
+    setFormBaseline(formSnapshot(nextForm));
+    setFormError("");
+    requestAnimationFrame(() => {
+      formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      formRef.current?.querySelector("#day-agenda-event-title")?.focus();
+    });
+  };
+
   const toggleAdd = () => {
-    if (formOpen) closeEventForm();
+    if (formOpen && editingId == null) closeEventForm();
     else openEventForm();
   };
 
@@ -138,25 +177,36 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
       setFormError("Add an event title.");
       return;
     }
-    if (!eventForm.eventStart) {
+    if (!eventForm.allDay && !eventForm.eventStart) {
       setFormError("Pick or type a start time.");
       return;
     }
-    if (!eventWithinBounds(eventForm.eventStart, eventForm.eventEnd || null, wakeAt, bedAt)) {
+    if (
+      !eventForm.allDay &&
+      !eventWithinBounds(eventForm.eventStart, eventForm.eventEnd || null, wakeAt, bedAt)
+    ) {
       setFormError("Event must fall between wake-up and bedtime.");
       return;
     }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
-    onAdd({
+    const times = eventForm.allDay
+      ? allDayScheduleTimes()
+      : { starts_at: eventForm.eventStart, ends_at: eventForm.eventEnd || null };
+    const payload = {
       title: eventForm.eventTitle.trim(),
-      starts_at: eventForm.eventStart,
-      ends_at: eventForm.eventEnd || null,
+      starts_at: times.starts_at,
+      ends_at: times.ends_at,
       description: eventForm.eventDescription.trim(),
       category: selectedCategory || null,
       category_color: isCustom
         ? (eventForm.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase()
         : null
-    });
+    };
+    if (editingId != null) {
+      onUpdate?.(editingId, payload);
+    } else {
+      onAdd(payload);
+    }
     closeEventForm();
   };
 
@@ -165,7 +215,7 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
       title={title}
       empty={empty}
       flushHeader
-      overflowVisible={canAdd}
+      overflowVisible={canAdd || formOpen}
       headerAction={
         canAdd ? (
           <AddAction>
@@ -208,12 +258,18 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
       ) : (
         <Stack $spaced={!showWake}>
           {sorted.map((item) => (
-            <DayAgendaEntry key={item.id} item={item} onDelete={onDelete} />
+            <DayAgendaEntry
+              key={item.id}
+              item={item}
+              hideTimeAndLabel
+              onDelete={onDelete}
+              onEdit={canEdit ? startEdit : undefined}
+            />
           ))}
         </Stack>
       )}
       {showBed ? <BedMarker>{`${formatClock(bedAt)} - Bed Time`}</BedMarker> : null}
-      {canAdd && formOpen ? (
+      {(canAdd || editingId != null) && formOpen ? (
         <AddEvent ref={formRef} onSubmit={handleSubmit}>
           {!wakeBedReady ? (
             <BoundsPrompt role="status">
@@ -233,27 +289,42 @@ const DayAgenda = ({ title, items, onDelete, onAdd, wakeAt = "", bedAt = "" }) =
                 disabled={!wakeBedReady}
               />
               <Button type="submit" dirty={formDirty} disabled={!wakeBedReady}>
-                Add event
+                {editingId != null ? "Save" : "Add event"}
               </Button>
               <Button type="button" variant="ghost" onClick={closeEventForm}>
                 Cancel
               </Button>
             </TitleRow>
           </TitleField>
-          <TimeRow>
-            <TimePicker
-              id="day-agenda-event-start"
-              label="Event start time"
-              value={eventForm.eventStart}
-              onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
-            />
-            <TimePicker
-              id="day-agenda-event-end"
-              label="Event end time"
-              value={eventForm.eventEnd}
-              onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
-            />
-          </TimeRow>
+          <TimeRowWithAllDay>
+            <TimeRow>
+              <TimePicker
+                id="day-agenda-event-start"
+                label="Event start time"
+                value={eventForm.eventStart}
+                disabled={timesDisabled}
+                onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
+              />
+              <TimePicker
+                id="day-agenda-event-end"
+                label="Event end time"
+                value={eventForm.eventEnd}
+                disabled={timesDisabled}
+                onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
+              />
+            </TimeRow>
+            <AllDayCheck>
+              <input
+                type="checkbox"
+                checked={eventForm.allDay}
+                disabled={!wakeBedReady}
+                onChange={(event) =>
+                  setEventForm((current) => ({ ...current, allDay: event.target.checked }))
+                }
+              />
+              all day
+            </AllDayCheck>
+          </TimeRowWithAllDay>
           <CategoryField>
             <FieldLabel id="day-agenda-event-category-label">Category</FieldLabel>
             <CategoryOptions role="group" aria-labelledby="day-agenda-event-category-label">
@@ -331,7 +402,7 @@ DayAgenda.propTypes = {
     PropTypes.shape({
       id: PropTypes.number.isRequired,
       title: PropTypes.string.isRequired,
-      starts_at: PropTypes.string.isRequired,
+      starts_at: PropTypes.string,
       ends_at: PropTypes.string,
       category: PropTypes.string,
       category_color: PropTypes.string
@@ -339,6 +410,7 @@ DayAgenda.propTypes = {
   ).isRequired,
   onDelete: PropTypes.func.isRequired,
   onAdd: PropTypes.func,
+  onUpdate: PropTypes.func,
   wakeAt: PropTypes.string,
   bedAt: PropTypes.string
 };

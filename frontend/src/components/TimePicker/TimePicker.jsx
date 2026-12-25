@@ -80,7 +80,15 @@ const toValue = ({ hour, minute = "00", suffix }) => {
   return `${String(hour24).padStart(2, "0")}:${padMinute(minute)}`;
 };
 
-const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix = "" }) => {
+const TimePicker = ({
+  id,
+  label,
+  value = "",
+  onChange,
+  variant = "field",
+  suffix = "",
+  disabled = false
+}) => {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [editing, setEditing] = useState(false);
@@ -89,6 +97,14 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
   const display = value ? formatClock(value) : "";
   const inline = variant === "inline";
   const shown = editing ? draft : display;
+
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setEditing(false);
+      setDraft("");
+    }
+  }, [disabled]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -101,15 +117,20 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
   }, [open]);
 
   const commitDraft = (raw) => {
+    if (disabled) return;
     const parsed = parseClockInput(raw);
     if (parsed) onChange(parsed);
     setEditing(false);
     setDraft("");
   };
 
-  const toggle = () => setOpen((current) => !current);
+  const toggle = () => {
+    if (disabled) return;
+    setOpen((current) => !current);
+  };
 
   const choose = (next) => {
+    if (disabled) return;
     const merged = { ...parts, ...next };
     onChange(toValue(merged));
     setEditing(false);
@@ -164,7 +185,9 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
     inputMode: "text",
     autoComplete: "off",
     spellCheck: false,
+    disabled,
     onFocus: (event) => {
+      if (disabled) return;
       setEditing(true);
       setDraft(display || "");
       event.target.select?.();
@@ -212,14 +235,20 @@ const TimePicker = ({ id, label, value = "", onChange, variant = "field", suffix
             <TimeGhost aria-hidden="true">{shown || "8:45am"}</TimeGhost>
             <InlineInput {...inputProps} aria-expanded={open} />
           </TimeFit>
-          {suffix ? <SuffixButton>{` - ${suffix}`}</SuffixButton> : null}
+          {suffix ? <SuffixButton disabled={disabled}>{` - ${suffix}`}</SuffixButton> : null}
         </InlineRow>
       ) : (
         <>
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
           <Control>
             <TimeInput id={id} {...inputProps} />
-            <PickerToggle type="button" aria-expanded={open} aria-label={`Choose ${label}`} onClick={toggle}>
+            <PickerToggle
+              type="button"
+              aria-expanded={open}
+              aria-label={`Choose ${label}`}
+              disabled={disabled}
+              onClick={toggle}
+            >
               ▾
             </PickerToggle>
           </Control>
@@ -236,7 +265,8 @@ TimePicker.propTypes = {
   value: PropTypes.string,
   onChange: PropTypes.func.isRequired,
   variant: PropTypes.oneOf(["field", "inline"]),
-  suffix: PropTypes.string
+  suffix: PropTypes.string,
+  disabled: PropTypes.bool
 };
 
 export default TimePicker;
