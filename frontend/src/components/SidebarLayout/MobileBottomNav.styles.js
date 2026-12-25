@@ -61,3 +61,11 @@ export const BottomTabIcon = styled.span`
   font-size: 1.15rem;
   line-height: 1;
 `;
+
+export const BottomScheduleTab = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+`;

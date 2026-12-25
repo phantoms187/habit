@@ -83,7 +83,7 @@ Clerk stays identity-only (`openid` / email / profile). Habit does **not** read 
 2. Email-only accounts skip this path: no prompt, no Calendar OAuth.
 3. The first time a Google-associated account is set up, and Calendar is not already connected, the SPA prompts: import and sync Google Calendar.
 4. If the user accepts, Habit starts its own authorize redirect (`access_type=offline`, `prompt=consent`) against the existing Render callback. The callback stores tokens on `google_calendar_connections`.
-5. Later sign-ins do not prompt again. After Calendar is connected, pull runs on load and every 5 minutes. A **Refresh calendar** header button can also pull immediately. A stale last pull or a legacy plain sync token triggers a full backfill. If Google rejects the stored refresh token, sync returns `reconnect: true` and an authorize URL from the existing Habit Calendar OAuth flow.
+5. Later sign-ins do not prompt again. After Calendar is connected, pull runs on load and every 5 minutes. A small refresh-circle icon next to **Schedule** in the navigation bar can also pull immediately. A stale last pull or a legacy plain sync token triggers a full backfill. If Google rejects the stored refresh token, sync returns `reconnect: true` and an authorize URL from the existing Habit Calendar OAuth flow.
 
 ### Habit authorize params
 
@@ -286,7 +286,7 @@ Callback auth note: Google’s redirect cannot send the Clerk Bearer header. Val
 2. Path B: keep Clerk Google scopes as identity-only; implement `AutoConnectFromGoogleSignIn` with Habit OauthClient / callback.
 3. Prompt Google-associated users once after first setup; **do not** add a Connect button.
 4. Wire `PushHabitEvent` + enqueue from `ScheduleItemsController` (skip if no connection).
-5. Ship polling pull + Refresh calendar button / status (“Calendar linked via Google sign-in”).
+5. Ship polling pull + Schedule-nav refresh icon / status (“Calendar linked via Google sign-in”).
 6. Add watch notifications if polling latency is insufficient.
 
 ---

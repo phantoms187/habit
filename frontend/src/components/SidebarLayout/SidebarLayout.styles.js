@@ -47,12 +47,20 @@ export const SidebarSubnav = styled.div`
   border-left: 1px solid ${({ theme }) => theme.colors.sage};
 `;
 
+export const SidebarScheduleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+`;
+
 export const SidebarButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   width: 100%;
   min-width: 0;
+  flex: 1 1 auto;
   box-sizing: border-box;
   margin: 0;
   padding: ${({ $nested }) => ($nested ? "0.28rem 0.7rem" : "0.35rem 0.8rem")};

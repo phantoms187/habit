@@ -3,7 +3,27 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchGoogleCalendarStatus, pullGoogleCalendar } from "../../api/client";
 import { notifyCalendarSynced, subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import { hasAssociatedGoogleAccount } from "../../utils/googleAccount";
-import Button from "../Button";
+import { RefreshIconButton } from "./GoogleCalendarRefreshButton.styles";
+
+const RefreshCircleIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d="M21 12a9 9 0 1 1-2.64-6.36"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    />
+    <path
+      d="M21 3v6h-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 const GoogleCalendarRefreshButton = () => {
   const { isSignedIn } = useAuth();
@@ -44,7 +64,9 @@ const GoogleCalendarRefreshButton = () => {
     refreshStatus().catch(() => undefined);
   }), [refreshStatus]);
 
-  const onRefresh = async () => {
+  const onRefresh = async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
     setBusy(true);
     try {
       const result = await pullGoogleCalendar();
@@ -63,15 +85,15 @@ const GoogleCalendarRefreshButton = () => {
   }
 
   return (
-    <Button
-      variant="header"
-      compact
+    <RefreshIconButton
+      type="button"
       onClick={onRefresh}
       disabled={busy}
+      $busy={busy}
       aria-label="Refresh Google Calendar"
     >
-      {busy ? "Refreshing…" : "Refresh calendar"}
-    </Button>
+      <RefreshCircleIcon />
+    </RefreshIconButton>
   );
 };
 

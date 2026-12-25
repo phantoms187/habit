@@ -59,6 +59,7 @@ describe("GoogleCalendarRefreshButton", () => {
       expect(api.pullGoogleCalendar).toHaveBeenCalledTimes(1);
     });
     expect(synced).toHaveBeenCalled();
+    expect(screen.queryByText("Refresh calendar")).not.toBeInTheDocument();
     window.removeEventListener(CALENDAR_SYNCED_EVENT, synced);
   });
 });
