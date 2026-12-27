@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_070000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_080000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -89,6 +89,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_070000) do
     t.index ["user_id"], name: "index_recordings_on_user_id"
   end
 
+  create_table "reusable_events", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "title", null: false
+    t.string "category"
+    t.string "category_color"
+    t.boolean "daily_task", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_reusable_events_on_user_id"
+  end
+
   create_table "schedule_items", force: :cascade do |t|
     t.bigint "day_id", null: false
     t.string "title", null: false
@@ -147,6 +158,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_070000) do
   add_foreign_key "google_calendar_connections", "users"
   add_foreign_key "notes", "days"
   add_foreign_key "recordings", "users"
+  add_foreign_key "reusable_events", "users"
   add_foreign_key "schedule_items", "days"
   add_foreign_key "times_this_month_entries", "users"
   add_foreign_key "todos", "days"
