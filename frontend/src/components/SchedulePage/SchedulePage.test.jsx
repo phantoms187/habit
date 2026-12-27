@@ -133,6 +133,35 @@ describe("SchedulePage", () => {
     await user.click(screen.getByRole("button", { name: "Dashboard" }));
     expect(screen.getByText("Dashboard hub")).toBeInTheDocument();
   });
+  it("adds a reusable event to the selected day", async () => {
+    const user = userEvent.setup();
+    api.fetchReusableEvents.mockResolvedValue([
+      { id: 5, title: "Stretch", category: "health", category_color: null, daily_task: true }
+    ]);
+    api.createScheduleItem.mockResolvedValue({ id: 40 });
+    renderSchedule("/schedule/daily?date=2026-11-28");
+    await screen.findByText("Walk");
+
+    await user.click(await screen.findByRole("button", { name: "Stretch" }));
+    await user.type(screen.getByLabelText("Start time"), "7:15am{Enter}");
+    api.fetchDay.mockClear();
+    await user.click(screen.getByRole("button", { name: "Add to schedule" }));
+
+    expect(api.createScheduleItem).toHaveBeenCalledWith("2026-11-28", {
+      title: "Stretch",
+      starts_at: "07:15",
+      ends_at: null,
+      category: "health",
+      category_color: null,
+      daily_task: true
+    });
+    await waitFor(() => expect(api.fetchDay).toHaveBeenCalledWith("2026-11-28"));
+
+    await user.click(screen.getByRole("tab", { name: "Weekly" }));
+    expect(screen.queryByText("Reusable Events")).not.toBeInTheDocument();
+    api.fetchReusableEvents.mockReset();
+  });
+
   it("shows daily tasks only on the daily view and events on every view", async () => {
     const user = userEvent.setup();
     const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");

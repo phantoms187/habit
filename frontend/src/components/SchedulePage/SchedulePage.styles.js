@@ -1,4 +1,7 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
+import { MOBILE_VIEWPORT_MAX_PX } from "../../hooks/useIsMobileViewport";
+import { TimeRowWithAllDay } from "../DayAgenda/DayAgenda.styles";
+import { TitleRow } from "../ScheduleList/ScheduleList.styles";
 
 export { Status } from "../Dashboard/Dashboard.styles";
 
@@ -16,6 +19,54 @@ export const SchedulePane = styled.div`
     > [data-month-bleed="true"] {
       max-width: none;
     }
+  }
+`;
+
+const DAILY_COLUMNS_MIN_PX = MOBILE_VIEWPORT_MAX_PX + 1;
+
+/** Give form fields their own row when a daily card is narrow. */
+const narrowDailyFormCss = css`
+  ${TitleRow} {
+    flex-wrap: wrap;
+
+    input {
+      flex-basis: 100%;
+    }
+  }
+
+  ${TimeRowWithAllDay} {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+    > *:nth-child(1),
+    > *:nth-child(2) {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    > *:nth-child(3) {
+      grid-column: 1 / -1;
+      grid-row: auto;
+      justify-self: start;
+      margin-bottom: 0;
+    }
+  }
+`;
+
+/** Daily view: schedule and reusable events side by side; stacked on mobile. */
+export const DailyScheduleGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+
+  @media (min-width: ${DAILY_COLUMNS_MIN_PX}px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 520px), (min-width: ${DAILY_COLUMNS_MIN_PX}px) and (max-width: 1200px) {
+    ${narrowDailyFormCss}
   }
 `;
 
