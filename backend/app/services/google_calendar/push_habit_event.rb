@@ -8,6 +8,9 @@ module GoogleCalendar
   # Called from GoogleCalendarPushJob after ScheduleItemsController mutations.
   # Skips when the user has no auto-connected Calendar (email users) or
   # suppress_google_push is set (pull echo guard). No Connect button path.
+  # Daily tasks are never created or updated on Google. A Google event linked
+  # before the item became a daily task is left in place, and destroying that
+  # item still deletes it so a later pull cannot re-import it.
   #
   # colorId: EventMapper maps category_color hex → nearest classic event colorId.
   class PushHabitEvent
@@ -37,6 +40,7 @@ module GoogleCalendar
       return :skipped_oauth_not_configured unless OauthClient.configured?
       return :skipped_suppressed if @schedule_item.try(:suppress_google_push)
       return :skipped_missing_item if @schedule_item.nil? && @action != :destroy
+      return :skipped_daily_task if %i[create update].include?(@action) && @schedule_item.daily_task?
 
       access_token = OauthClient.ensure_access_token!(connection: connection)
       calendar_id = connection.calendar_id.presence || "primary"

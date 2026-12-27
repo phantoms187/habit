@@ -58,4 +58,60 @@ class Api::V1::ScheduleItemsControllerTest < ActionDispatch::IntegrationTest
       assert_equal false, JSON.parse(response.body)["daily_task"]
     end
   end
+
+  test "enqueues Google pushes only for regular events" do
+    stub_clerk_auth! do
+      GoogleCalendarConnection.create!(user: @clerk_user, refresh_token: "1//refresh", calendar_id: "primary")
+
+      assert_enqueued_jobs 1, only: GoogleCalendarPushJob do
+        post "/api/v1/schedule_items",
+             params: { date: @date, schedule_item: { title: "Meeting", starts_at: "09:00" } },
+             headers: auth_header,
+             as: :json
+      end
+      assert_response :created
+      event_id = JSON.parse(response.body)["id"]
+      assert_enqueued_with(job: GoogleCalendarPushJob, args: [ @clerk_user.id, event_id, "create" ])
+
+      assert_enqueued_with(job: GoogleCalendarPushJob, args: [ @clerk_user.id, event_id, "update" ]) do
+        patch "/api/v1/schedule_items/#{event_id}",
+              params: { schedule_item: { title: "Team meeting" } },
+              headers: auth_header,
+              as: :json
+      end
+      assert_response :success
+
+      assert_no_enqueued_jobs only: GoogleCalendarPushJob do
+        post "/api/v1/schedule_items",
+             params: {
+               date: @date,
+               schedule_item: { title: "Water plants", starts_at: "08:00", daily_task: true }
+             },
+             headers: auth_header,
+             as: :json
+        assert_response :created
+        task_id = JSON.parse(response.body)["id"]
+
+        patch "/api/v1/schedule_items/#{task_id}",
+              params: { schedule_item: { title: "Water ferns" } },
+              headers: auth_header,
+              as: :json
+        assert_response :success
+
+        patch "/api/v1/schedule_items/#{event_id}",
+              params: { schedule_item: { daily_task: true } },
+              headers: auth_header,
+              as: :json
+        assert_response :success
+      end
+
+      assert_enqueued_with(job: GoogleCalendarPushJob, args: [ @clerk_user.id, event_id, "update" ]) do
+        patch "/api/v1/schedule_items/#{event_id}",
+              params: { schedule_item: { daily_task: false } },
+              headers: auth_header,
+              as: :json
+      end
+      assert_response :success
+    end
+  end
 end
