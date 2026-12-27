@@ -12,7 +12,7 @@ Habit is a daily habit tracker/planner with dashboard and schedule views, an ear
 | API | `backend/`: Rails 8.1, PostgreSQL, Puma, rack-cors, JWT validation with Clerk JWKS/RS256. |
 | Native | `android/`: native Kotlin (not a webview), Gradle 9.5.1, SDK 36/min 24, JVM target 17, high-contrast e-paper UI. Android Studio JBR 25 or WSL OpenJDK 17. |
 | Hosting | Vercel SPA at https://habit.dwdavis187.dev; Rails API at https://habit-00to.onrender.com/api/v1; Render PostgreSQL. `render.yaml` describes a free web/database blueprint, boot-time migrations and optional paid five-minute cron. `frontend/vercel.json` has a daily cron forwarder. Actual remote service settings are not verified. |
-| Auth | Clerk sign-in/sign-up, protected dashboard and schedule routes, Clerk Bearer session token to API, server-side per-user isolation. Google-associated users may separately authorize Google Calendar through Habit OAuth; email-only accounts never receive that prompt. |
+| Auth | Clerk sign-in/sign-up, protected dashboard and schedule routes, Clerk Bearer session token to API, server-side per-user isolation. Google-associated users may separately authorize Google Calendar through Habit OAuth; email-only accounts never receive that prompt. Shared demo login is `GET /api/habit-demo` on the Habit Vercel project (`frontend/api/habit-demo.js`): rate-limited mint of a 60s Clerk sign-in token for `HABIT_DEMO_USER_ID`, then 302 to `/sign-in?__clerk_ticket=…`. Sample rows: `rake demo:seed` / `demo:reset`. |
 
 ## Where to read and change code
 
