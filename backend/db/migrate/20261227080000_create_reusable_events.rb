@@ -5,7 +5,7 @@ class CreateReusableEvents < ActiveRecord::Migration[8.1]
       t.string :title, null: false
       t.string :category
       t.string :category_color
-      t.boolean :daily_task, default: false, null: false
+      t.boolean :daily_task, default: true, null: false
       t.timestamps
     end
   end

@@ -9,9 +9,9 @@ class ReusableEventTest < ActiveSupport::TestCase
     assert_not @user.reusable_events.build(title: "").valid?
   end
 
-  test "defaults to a regular event and normalizes category" do
+  test "defaults to a daily task and normalizes category" do
     event = @user.reusable_events.create!(title: "Walk", category: " errands ", category_color: "#aabbcc")
-    assert_equal false, event.daily_task
+    assert_equal true, event.daily_task
     assert_equal "errands", event.category
     assert_equal "#AABBCC", event.category_color
   end

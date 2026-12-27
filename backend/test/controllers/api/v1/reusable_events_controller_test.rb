@@ -56,6 +56,26 @@ class Api::V1::ReusableEventsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "defaults to a daily task and keeps a saved false on update" do
+    stub_clerk_auth! do
+      post "/api/v1/reusable_events",
+           params: { reusable_event: { title: "Walk" } },
+           headers: auth_header,
+           as: :json
+      assert_response :created
+      created = JSON.parse(response.body)
+      assert_equal true, created["daily_task"]
+
+      ReusableEvent.find(created["id"]).update!(daily_task: false)
+      patch "/api/v1/reusable_events/#{created["id"]}",
+            params: { reusable_event: { title: "Stroll" } },
+            headers: auth_header,
+            as: :json
+      assert_response :success
+      assert_equal false, JSON.parse(response.body)["daily_task"]
+    end
+  end
+
   test "ignores a supplied user_id" do
     other = User.create!(clerk_user_id: "user_other_reusable_owner")
     stub_clerk_auth! do

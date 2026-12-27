@@ -41,7 +41,7 @@ describe("ReusableEvents", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Add an event title.");
 
     await user.type(screen.getByLabelText("Reusable event title"), "Stretch");
-    await user.click(screen.getByRole("checkbox", { name: "daily task" }));
+    expect(screen.getByRole("checkbox", { name: "daily task" })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "health" }));
     await user.click(screen.getByRole("button", { name: "Add reusable" }));
 
@@ -61,6 +61,7 @@ describe("ReusableEvents", () => {
     const title = screen.getByLabelText("Reusable event title");
     expect(title).toHaveValue("Post office");
     expect(screen.getByLabelText("Custom category")).toHaveValue("errands");
+    expect(screen.getByRole("checkbox", { name: "daily task" })).not.toBeChecked();
     await user.type(title, " run");
     await user.click(screen.getByRole("button", { name: "Save" }));
     expect(onUpdate).toHaveBeenCalledWith(2, {
@@ -69,6 +70,28 @@ describe("ReusableEvents", () => {
       category_color: "#112233",
       daily_task: false
     });
+  });
+
+  it("saves a new reusable event with daily task unchecked", async () => {
+    const user = userEvent.setup();
+    const { onCreate } = renderList({ events: [] });
+    await user.click(screen.getByText("Add Reusable"));
+    await user.type(screen.getByLabelText("Reusable event title"), "Meeting");
+    await user.click(screen.getByRole("checkbox", { name: "daily task" }));
+    await user.click(screen.getByRole("button", { name: "Add reusable" }));
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ title: "Meeting", daily_task: false }));
+  });
+
+  it("defaults to a daily task when an event has no saved value", async () => {
+    const user = userEvent.setup();
+    const { onSchedule } = renderList({ events: [{ id: 3, title: "Read" }] });
+    await user.click(screen.getByRole("button", { name: "Edit reusable event Read" }));
+    expect(screen.getByRole("checkbox", { name: "daily task" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Read" }));
+    await user.click(screen.getByRole("checkbox", { name: "all day" }));
+    await user.click(screen.getByRole("button", { name: "Add to schedule" }));
+    expect(onSchedule).toHaveBeenCalledWith(expect.objectContaining({ title: "Read", daily_task: true }));
   });
 
   it("keeps the form open when saving fails", async () => {

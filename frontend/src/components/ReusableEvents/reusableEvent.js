@@ -7,7 +7,7 @@ export const emptyForm = {
   customCategory: "",
   customColor: DEFAULT_CUSTOM_COLOR,
   customOpen: false,
-  dailyTask: false
+  dailyTask: true
 };
 
 export const formFromEvent = (event) => {
@@ -19,7 +19,7 @@ export const formFromEvent = (event) => {
     customCategory: isCustom ? event.category : "",
     customColor: isCustom ? event.category_color || DEFAULT_CUSTOM_COLOR : DEFAULT_CUSTOM_COLOR,
     customOpen: isCustom,
-    dailyTask: Boolean(event.daily_task)
+    dailyTask: event.daily_task ?? true
   };
 };
 
@@ -43,6 +43,6 @@ export const scheduleItemFromEvent = (event, { start, end, allDay }) => {
     ends_at: times.ends_at,
     category: event.category || null,
     category_color: event.category_color || null,
-    daily_task: Boolean(event.daily_task)
+    daily_task: event.daily_task ?? true
   };
 };

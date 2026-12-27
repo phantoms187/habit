@@ -94,7 +94,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_080000) do
     t.string "title", null: false
     t.string "category"
     t.string "category_color"
-    t.boolean "daily_task", default: false, null: false
+    t.boolean "daily_task", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["user_id"], name: "index_reusable_events_on_user_id"
