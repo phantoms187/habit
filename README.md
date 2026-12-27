@@ -56,6 +56,12 @@ Sign-in uses [Clerk](https://clerk.com). Copy placeholders from `frontend/.env.e
 
 Without `VITE_CLERK_PUBLISHABLE_KEY`, the SPA shows a clear config error instead of crashing. Without `CLERK_ISSUER`, the API returns **503** with a config message.
 
+### Shared demo login
+
+`GET https://habit.dwdavis187.dev/api/habit-demo` is a Vercel function (`frontend/api/habit-demo.js`). It rate-limits, mints a 60-second Clerk sign-in token for one server-side user id, and 302s to `https://habit.dwdavis187.dev/sign-in?__clerk_ticket=…` with `Cache-Control: no-store`. The Habit SignIn widget consumes that ticket and opens `/dashboard`. Use a signed-out browser; an existing Habit session can skip the ticket.
+
+This is a **shared demo account**. Every visitor sees and can edit the same sample data. Hobby Clerk sessions last **7 days**. The Clerk secret key can mint a token for any user, so it stays server-only on the Habit Vercel project. The mint route ignores any client-supplied user id, applies per-IP and global caps, and expires unused tickets after 60 seconds. Sample rows for the Clerk demo user: `HABIT_DEMO_USER_ID=user_… bundle exec rake demo:seed` (or `demo:reset` to replace only that user’s rows). `user_seed_local_demo` is local seed data, not a Clerk user.
+
 ## Reference docs (repo root)
 
 Design and setup notes live as plain markdown at the repository root. Index: [`REFERENCE-DOCS.md`](REFERENCE-DOCS.md).
