@@ -171,6 +171,7 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
               key={date}
               role="gridcell"
               aria-label={inMonth ? `Open schedule for ${date}` : date}
+              aria-current={isToday && inMonth ? "date" : undefined}
               $outside={!inMonth}
               $clickable={inMonth}
               {...dayOpenHandlers(inMonth, date, openDaySchedule)}

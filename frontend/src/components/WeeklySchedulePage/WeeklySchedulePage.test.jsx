@@ -241,3 +241,52 @@ describe("Weekly schedule view", () => {
     });
   });
 });
+
+describe("Weekly schedule today border", () => {
+  beforeEach(() => {
+    const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
+    resetScheduleRangeCache();
+    api.fetchDay.mockImplementation(async (date) => ({ date, schedule_items: [], notes: [] }));
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 31, 23, 30),
+      doNotFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "nextTick", "queueMicrotask"]
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("outlines only the local today's card with a 2px forest border", async () => {
+    const user = userEvent.setup();
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/weekly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(api.fetchDay).toHaveBeenCalledWith("2026-12-31"));
+    const board = screen.getByLabelText("Weekly schedule");
+    const marked = () => Array.from(board.querySelectorAll('[aria-current="date"]'));
+    const today = screen.getByLabelText("Open schedule for 2026-12-31");
+    expect(marked()).toEqual([today]);
+    expect(today).toHaveStyle({ border: "2px solid #1B4332" });
+    expect(screen.getByLabelText("Open schedule for 2026-12-30")).toHaveStyle({
+      border: "1px solid #E8DCC8"
+    });
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByLabelText("Open schedule for 2027-01-03");
+    expect(marked()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await screen.findByLabelText("Open schedule for 2026-12-20");
+    expect(marked()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(marked()).toEqual([await screen.findByLabelText("Open schedule for 2026-12-31")]);
+  });
+});

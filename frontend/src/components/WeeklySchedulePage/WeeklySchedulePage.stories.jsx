@@ -50,6 +50,7 @@ export const Interactive = {
         {dates.map((date) => (
           <DayAgenda
             key={date}
+            isToday={date === dates[2]}
             title={formatLocalIsoDate(date, { weekday: "short", month: "short", day: "numeric" })}
             items={items.filter((item) => item.date === date)}
             onUpdate={(id, patch) =>
