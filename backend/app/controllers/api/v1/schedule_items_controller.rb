@@ -37,6 +37,7 @@ module Api
       end
 
       def enqueue_google_push!(item, action)
+        return if item.daily_task?
         return unless current_user.google_calendar_connection&.connected?
 
         GoogleCalendarPushJob.perform_later(current_user.id, item.id, action.to_s)

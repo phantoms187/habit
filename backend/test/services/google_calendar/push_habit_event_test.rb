@@ -88,6 +88,101 @@ module GoogleCalendar
       assert_equal "11", captured[:body]["colorId"]
     end
 
+    test "create skips daily tasks without calling Google" do
+      item = @day.schedule_items.create!(title: "Water plants", starts_at: "08:00", daily_task: true)
+
+      captured = {}
+      result = nil
+      with_fake_push({ "id" => "evt_new", "etag" => "\"n1\"" }, captured) do
+        result = PushHabitEvent.call(user: @user, schedule_item: item, action: :create)
+      end
+
+      assert_equal :skipped_daily_task, result
+      assert_empty captured
+      assert_nil item.reload.google_event_id
+    end
+
+    test "update skips daily tasks and leaves a previously linked Google event alone" do
+      unlinked = @day.schedule_items.create!(title: "Stretch", starts_at: "07:00", daily_task: true)
+      linked = @day.schedule_items.create!(
+        title: "Read",
+        starts_at: "21:00",
+        daily_task: true,
+        google_event_id: "evt_linked",
+        google_etag: "\"old\"",
+        sync_origin: "habit"
+      )
+
+      [ unlinked, linked ].each do |item|
+        captured = {}
+        result = nil
+        with_fake_push({ "id" => "evt_new", "etag" => "\"new\"" }, captured) do
+          result = PushHabitEvent.call(user: @user, schedule_item: item, action: :update)
+        end
+
+        assert_equal :skipped_daily_task, result
+        assert_empty captured
+      end
+
+      assert_nil unlinked.reload.google_event_id
+      assert_equal "evt_linked", linked.reload.google_event_id
+      assert_equal "\"old\"", linked.google_etag
+    end
+
+    test "push job skips an item that became a daily task after it was enqueued" do
+      item = @day.schedule_items.create!(title: "Walk", starts_at: "09:00")
+      item.update!(daily_task: true)
+
+      captured = {}
+      result = nil
+      with_fake_push({ "id" => "evt_new", "etag" => "\"n1\"" }, captured) do
+        result = GoogleCalendarPushJob.perform_now(@user.id, item.id, "create")
+      end
+
+      assert_equal :skipped_daily_task, result
+      assert_empty captured
+      assert_nil item.reload.google_event_id
+    end
+
+    test "clearing the daily task flag creates the Google event on update" do
+      item = @day.schedule_items.create!(title: "Dentist", starts_at: "10:00", daily_task: true)
+      item.update!(daily_task: false)
+
+      captured = {}
+      result = nil
+      with_fake_push({ "id" => "evt_resumed", "etag" => "\"r1\"" }, captured) do
+        result = GoogleCalendarPushJob.perform_now(@user.id, item.id, "update")
+      end
+
+      assert_equal :created, result[:status]
+      assert_equal Net::HTTP::Post, captured[:method]
+      assert_equal "Dentist", captured[:body]["summary"]
+      assert_equal "evt_resumed", item.reload.google_event_id
+    end
+
+    test "destroy of a daily task only deletes a previously linked Google event" do
+      unlinked = @day.schedule_items.create!(title: "Stretch", starts_at: "07:00", daily_task: true)
+      linked = @day.schedule_items.create!(
+        title: "Read",
+        starts_at: "21:00",
+        daily_task: true,
+        google_event_id: "evt_linked"
+      )
+
+      captured = {}
+      with_fake_push({}, captured) do
+        assert_equal :skipped_no_google_event,
+                     PushHabitEvent.call(user: @user, schedule_item: unlinked, action: :destroy)
+        assert_empty captured
+
+        result = PushHabitEvent.call(user: @user, schedule_item: linked, action: :destroy)
+        assert_equal :deleted, result[:status]
+      end
+
+      assert_equal Net::HTTP::Delete, captured[:method]
+      assert_includes captured[:path], "evt_linked"
+    end
+
     private
 
     def with_fake_push(response_body, captured = {})
