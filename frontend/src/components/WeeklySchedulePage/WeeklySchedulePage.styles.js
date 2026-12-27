@@ -121,8 +121,13 @@ export const WeekBoard = styled(Board)`
       &:has(${Popover}, ${DetailPanel}) {
         overflow: visible;
 
+        /* Move the shared opacity onto each entry so only the opened one turns solid. */
         > ${Stack} {
           opacity: 1;
+
+          > ${ScheduleEntryCard}:not(:has(${Popover}, ${DetailPanel})) {
+            opacity: 0.69;
+          }
         }
       }
 

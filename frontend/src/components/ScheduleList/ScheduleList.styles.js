@@ -157,6 +157,10 @@ export const TimeRow = styled.div`
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.65rem;
   align-items: end;
+
+  &:has([role="listbox"]) {
+    align-items: start;
+  }
 `;
 
 export const EventDescription = styled.div`

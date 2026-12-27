@@ -108,12 +108,13 @@ const TimePicker = ({
 
   useEffect(() => {
     if (!open) return undefined;
+    // Close on click rather than mousedown so an in-flow picker does not shift its target mid-press.
     const closeOnClickAway = (event) => {
       if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
     };
-    document.addEventListener("mousedown", closeOnClickAway);
+    document.addEventListener("click", closeOnClickAway, true);
     rootRef.current?.querySelector("[aria-selected='true']")?.scrollIntoView?.({ block: "nearest" });
-    return () => document.removeEventListener("mousedown", closeOnClickAway);
+    return () => document.removeEventListener("click", closeOnClickAway, true);
   }, [open]);
 
   const commitDraft = (raw) => {
@@ -138,7 +139,7 @@ const TimePicker = ({
   };
 
   const picker = open ? (
-    <Picker role="listbox" aria-label={label}>
+    <Picker role="listbox" aria-label={label} $inline={inline}>
       <PickerColumn>
         {HOURS.map((hour) => (
           <PickerOption

@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 
 export const Root = styled.span`
   position: relative;
@@ -126,10 +126,20 @@ export const PickerToggle = styled.button`
 `;
 
 export const Picker = styled.div`
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 40;
+  ${({ $inline }) =>
+    $inline
+      ? css`
+          position: absolute;
+          top: calc(100% + 0.35rem);
+          left: 0;
+          z-index: 40;
+        `
+      : css`
+          /* In flow, so fields below the time row move down instead of being covered. */
+          align-self: flex-start;
+          flex-wrap: wrap;
+          max-width: 100%;
+        `}
   display: flex;
   gap: 0.35rem;
   padding: 0.45rem;
