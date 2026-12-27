@@ -9,9 +9,10 @@ const Card = ({
   empty = false,
   flushHeader = false,
   overflowVisible = false,
+  surfaceProps,
   children
 }) => (
-  <Surface $empty={empty} $overflowVisible={overflowVisible}>
+  <Surface {...surfaceProps} $empty={empty} $overflowVisible={overflowVisible}>
     {title || headerAction ? (
       <HeaderRow $hasSubtitle={Boolean(subtitle)} $empty={empty} $flushHeader={flushHeader}>
         {title ? <Title $bump={titleBump}>{title}</Title> : <span />}
@@ -31,6 +32,8 @@ Card.propTypes = {
   empty: PropTypes.bool,
   flushHeader: PropTypes.bool,
   overflowVisible: PropTypes.bool,
+  /** DOM attributes forwarded to the card surface. */
+  surfaceProps: PropTypes.object,
   children: PropTypes.node
 };
 

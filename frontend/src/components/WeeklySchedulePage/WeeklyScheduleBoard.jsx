@@ -1,6 +1,7 @@
 import { useAuth } from "@clerk/react";
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import DayAgenda from "../DayAgenda";
 import NoteList from "../NoteList";
 import {
@@ -45,6 +46,7 @@ const daysFromRange = (dates, payloads) =>
   }));
 
 const WeeklyScheduleBoard = ({ weekStart }) => {
+  const navigate = useNavigate();
   const { userId } = useAuth();
   const [days, setDays] = useState(() =>
     daysOfWeekSunday(weekStart).map((date) => ({ date, ...emptyDay }))
@@ -52,6 +54,10 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
   const [loading, setLoading] = useState(true);
   const [showSpinner, setShowSpinner] = useState(false);
   const [error, setError] = useState("");
+
+  const openDaySchedule = (date) => {
+    navigate(`/schedule/daily?date=${date}`);
+  };
 
   const loadWeek = useCallback(
     async (anchor, { force = false } = {}) => {
@@ -133,6 +139,8 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
             key={day.date}
             title={dayCardTitle(day.date)}
             items={calendarEvents(day.schedule_items)}
+            onOpenDay={() => openDaySchedule(day.date)}
+            openDayLabel={`Open schedule for ${day.date}`}
             onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />

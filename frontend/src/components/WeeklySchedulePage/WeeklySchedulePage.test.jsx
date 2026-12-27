@@ -1,4 +1,5 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
 import {
@@ -110,5 +111,110 @@ describe("Weekly schedule view", () => {
             "repeat(7,minmax(0,1fr))"
       )
     ).toBe(true);
+  });
+
+  describe("opening a day", () => {
+    const thisWeek = startOfWeekSunday(localIsoDate());
+    const originalMatchMedia = window.matchMedia;
+
+    afterEach(() => {
+      window.matchMedia = originalMatchMedia;
+    });
+
+    const renderWeek = async () => {
+      renderWithTheme(
+        <MemoryRouter initialEntries={["/schedule/weekly"]}>
+          <Routes>
+            <Route path="/schedule/:view" element={<SchedulePage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+      await screen.findByText("Week walk");
+      return screen.getByRole("region", { name: `Open schedule for ${thisWeek}` });
+    };
+
+    const expectView = (name) =>
+      expect(screen.getByRole("tab", { name })).toHaveAttribute("aria-selected", "true");
+
+    it("opens the daily schedule from a day card's empty space", async () => {
+      const user = userEvent.setup();
+      await renderWeek();
+      const tuesday = daysOfWeekSunday(thisWeek)[2];
+      const card = screen.getByRole("region", { name: `Open schedule for ${tuesday}` });
+      api.fetchDay.mockClear();
+
+      await user.click(within(card).getByText("Nothing scheduled."));
+
+      expectView("Daily");
+      await waitFor(() => expect(api.fetchDay).toHaveBeenCalledWith(tuesday));
+      expect(
+        screen.getByText(
+          formatLocalIsoDate(tuesday, { weekday: "short", month: "short", day: "numeric" })
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByLabelText(`Open schedule for ${tuesday}`)).not.toBeInTheDocument();
+    });
+
+    it.each(["{Enter}", " "])("opens the daily schedule with %j on a focused day card", async (key) => {
+      const user = userEvent.setup();
+      const card = await renderWeek();
+      card.focus();
+      await user.keyboard(key);
+      expectView("Daily");
+    });
+
+    it("keeps desktop event details, edit and delete on the weekly view", async () => {
+      const user = userEvent.setup();
+      const card = await renderWeek();
+
+      await user.click(within(card).getByText("dogs"));
+      expectView("Weekly");
+
+      await user.click(within(card).getByRole("button", { name: "Week walk" }));
+      await user.click(screen.getByRole("dialog", { name: "Week walk description" }));
+      expectView("Weekly");
+
+      await user.click(within(card).getByRole("button", { name: "Edit Week walk" }));
+      const title = screen.getByLabelText("Event title");
+      await user.type(title, " again");
+      await user.click(screen.getByText("Category"));
+      await user.click(card);
+      expectView("Weekly");
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
+      expectView("Weekly");
+
+      await user.click(within(card).getByRole("button", { name: "Remove Week walk" }));
+      const dialog = screen.getByRole("alertdialog");
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      expectView("Weekly");
+
+      await user.click(within(card).getByRole("button", { name: "Remove Week walk" }));
+      await user.click(screen.getByRole("alertdialog").parentElement);
+      expectView("Weekly");
+    });
+
+    it("keeps mobile event details and actions on the weekly view", async () => {
+      window.matchMedia = jest.fn().mockImplementation((query) => ({
+        matches: query.includes("max-width"),
+        media: query,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn()
+      }));
+      const user = userEvent.setup();
+      const card = await renderWeek();
+
+      await user.click(within(card).getByRole("button", { name: "Week walk" }));
+      const details = screen.getByRole("dialog", { name: "Week walk details" });
+      await user.click(within(details).getByText("No description yet."));
+      expectView("Weekly");
+
+      await user.click(within(details).getByRole("button", { name: "Delete Week walk" }));
+      await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Cancel" }));
+      expectView("Weekly");
+
+      await user.click(within(details).getByRole("button", { name: "Edit Week walk" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expectView("Weekly");
+    });
   });
 });
