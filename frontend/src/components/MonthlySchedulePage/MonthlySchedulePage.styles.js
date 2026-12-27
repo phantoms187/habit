@@ -101,6 +101,20 @@ export const DayCell = styled.section`
       outline-offset: -2px;
     }
   }
+
+  &[aria-current="date"] {
+    border: 2px solid ${({ theme }) => theme.colors.forest};
+    padding: calc(0.45rem - 1px) calc(0.4rem - 1px) calc(0.5rem - 1px);
+
+    @media (max-width: ${MOBILE_NAV_MAX}) {
+      padding: calc(0.2rem - 2px) 0;
+
+      /* Keep the inset focus ring clear of the today border. */
+      &:focus-visible {
+        outline-offset: -5px;
+      }
+    }
+  }
 `;
 
 export const DayNumber = styled.p`
