@@ -85,6 +85,14 @@ describe("EventTimeFields", () => {
     expect(screen.queryByRole("group", { name: "Duration presets" })).not.toBeInTheDocument();
   });
 
+  it("closes the presets when a time field is clicked", async () => {
+    const user = userEvent.setup();
+    renderWithTheme(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Choose Duration" }));
+    await user.click(startField());
+    expect(screen.queryByRole("group", { name: "Duration presets" })).not.toBeInTheDocument();
+  });
+
   it("flags an invalid duration after leaving the field", async () => {
     const user = userEvent.setup();
     renderWithTheme(<Harness />);

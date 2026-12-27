@@ -33,7 +33,8 @@ const EventTimeFields = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [typing, setTyping] = useState(false);
-  const rootRef = useRef(null);
+  const durationRef = useRef(null);
+  const presetsRef = useRef(null);
   const inputRef = useRef(null);
   const toggleRef = useRef(null);
   const durationId = `${idPrefix}-duration`;
@@ -54,10 +55,13 @@ const EventTimeFields = ({
     if (!open) return undefined;
     // Close after the click lands, since collapsing the presets shifts the layout.
     const closeOnClickAway = (event) => {
-      if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
+      const inside = [durationRef.current, presetsRef.current].some((node) =>
+        node?.contains(event.target)
+      );
+      if (!inside) setOpen(false);
     };
-    document.addEventListener("click", closeOnClickAway);
-    return () => document.removeEventListener("click", closeOnClickAway);
+    document.addEventListener("click", closeOnClickAway, true);
+    return () => document.removeEventListener("click", closeOnClickAway, true);
   }, [open]);
 
   const changeStart = (nextStart) => {
@@ -91,7 +95,7 @@ const EventTimeFields = ({
   };
 
   return (
-    <Fields ref={rootRef} onKeyDown={closeOnEscape}>
+    <Fields onKeyDown={closeOnEscape}>
       <FieldRow>
         <TimePicker
           id={`${idPrefix}-start`}
@@ -107,7 +111,7 @@ const EventTimeFields = ({
           disabled={allDay || driven}
           onChange={(nextEnd) => onChange({ start, end: nextEnd, duration })}
         />
-        <Root>
+        <Root ref={durationRef}>
           <FieldLabel htmlFor={durationId}>{durationLabel}</FieldLabel>
           <Control $disabled={allDay}>
             <DurationInput
@@ -183,7 +187,7 @@ const EventTimeFields = ({
       </FieldRow>
       {showHint ? <Hint id={hintId}>{DURATION_ERROR}</Hint> : null}
       {open && !allDay ? (
-        <Presets id={presetsId} role="group" aria-label={`${durationLabel} presets`}>
+        <Presets ref={presetsRef} id={presetsId} role="group" aria-label={`${durationLabel} presets`}>
           {DURATION_PRESETS.map((preset) => (
             <Preset
               key={preset}

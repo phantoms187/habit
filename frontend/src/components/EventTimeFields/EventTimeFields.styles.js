@@ -29,6 +29,15 @@ export const FieldRow = styled.div`
     flex-basis: 11rem;
     flex-grow: 1.3;
   }
+
+  /* Keep the other fields at the top while an in-flow time picker is open. */
+  &:has([role="listbox"]) {
+    align-items: flex-start;
+
+    > label {
+      margin-top: 2.75rem;
+    }
+  }
 `;
 
 export const DurationInput = styled(TimeInput)`
