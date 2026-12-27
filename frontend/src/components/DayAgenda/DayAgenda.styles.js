@@ -71,7 +71,7 @@ export const TimeRowWithAllDay = styled.div`
     align-items: start;
 
     > ${AllDayCheck} {
-      margin-top: 2.75rem;
+      margin-top: var(--all-day-open-offset, 2.75rem);
     }
   }
 
