@@ -149,16 +149,6 @@ export const TitleRow = styled.div`
   }
 `;
 
-export const TimeRow = styled.div`
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.65rem;
-  align-items: end;
-`;
-
 export const EventDescription = styled.div`
   width: 100%;
 

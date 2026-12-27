@@ -1,6 +1,5 @@
 import styled, { css } from "styled-components";
 import { MOBILE_VIEWPORT_MAX_PX } from "../../hooks/useIsMobileViewport";
-import { TimeRowWithAllDay } from "../DayAgenda/DayAgenda.styles";
 import { TitleRow } from "../ScheduleList/ScheduleList.styles";
 
 export { Status } from "../Dashboard/Dashboard.styles";
@@ -31,23 +30,6 @@ const narrowDailyFormCss = css`
 
     input {
       flex-basis: 100%;
-    }
-  }
-
-  ${TimeRowWithAllDay} {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-
-    > *:nth-child(1),
-    > *:nth-child(2) {
-      grid-column: auto;
-      grid-row: auto;
-    }
-
-    > *:nth-child(3) {
-      grid-column: 1 / -1;
-      grid-row: auto;
-      justify-self: start;
-      margin-bottom: 0;
     }
   }
 `;

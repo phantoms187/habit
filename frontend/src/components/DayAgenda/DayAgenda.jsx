@@ -3,11 +3,12 @@ import PropTypes from "prop-types";
 import { useIsMobileViewport } from "../../hooks/useIsMobileViewport";
 import { PRESET_CATEGORIES, DEFAULT_CUSTOM_COLOR } from "../../utils/categories";
 import { allDayScheduleTimes, isAllDayEvent } from "../../utils/allDay";
+import { DURATION_ERROR, effectiveEndTime, isInvalidDuration } from "../../utils/eventDuration";
 import Button from "../Button";
 import Card from "../Card";
 import TextArea from "../TextArea";
 import { Input } from "../TextInput/TextInput.styles";
-import TimePicker from "../TimePicker/TimePicker";
+import EventTimeFields from "../EventTimeFields";
 import {
   AddAction,
   AddEvent,
@@ -26,12 +27,13 @@ import {
   TitleRow
 } from "../ScheduleList/ScheduleList.styles";
 import DayAgendaEntry from "./DayAgendaEntry";
-import { AllDayCheck, DailyTaskCheck, Empty, Stack, TimeRowWithAllDay } from "./DayAgenda.styles";
+import { DailyTaskCheck, Empty, Stack } from "./DayAgenda.styles";
 
 const emptyEvent = {
   eventTitle: "",
   eventStart: "",
   eventEnd: "",
+  eventDuration: "",
   eventDescription: "",
   category: "",
   customCategory: "",
@@ -45,7 +47,7 @@ const formSnapshot = (form) =>
   JSON.stringify({
     eventTitle: form.eventTitle.trim(),
     eventStart: form.eventStart || "",
-    eventEnd: form.eventEnd || "",
+    eventEnd: effectiveEndTime(form.eventStart, form.eventEnd, form.eventDuration) || "",
     eventDescription: form.eventDescription.trim(),
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
     customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
@@ -65,6 +67,7 @@ const formFromItem = (item) => {
     eventTitle: item.title || "",
     eventStart: allDay ? "" : item.starts_at || "",
     eventEnd: allDay ? "" : item.ends_at || "",
+    eventDuration: "",
     eventDescription: item.description || "",
     category: isPreset ? item.category : "",
     customCategory: isCustom ? item.category : "",
@@ -88,7 +91,6 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, onOpenDay, openDay
   const formRef = useRef(null);
   const empty = sorted.length === 0 && !formOpen;
   const formDirty = formSnapshot(eventForm) !== formBaseline;
-  const timesDisabled = eventForm.allDay;
 
   useEffect(() => {
     if (canAdd || editingId != null || !formOpen) return;
@@ -175,10 +177,19 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, onOpenDay, openDay
       setFormError("Pick or type a start time.");
       return;
     }
+    if (!eventForm.allDay && isInvalidDuration(eventForm.eventDuration)) {
+      setFormError(DURATION_ERROR);
+      return;
+    }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
     const times = eventForm.allDay
       ? allDayScheduleTimes()
-      : { starts_at: eventForm.eventStart, ends_at: eventForm.eventEnd || null };
+      : {
+          starts_at: eventForm.eventStart,
+          ends_at:
+            effectiveEndTime(eventForm.eventStart, eventForm.eventEnd, eventForm.eventDuration) ||
+            null
+        };
     const payload = {
       title: eventForm.eventTitle.trim(),
       starts_at: times.starts_at,
@@ -300,32 +311,22 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, onOpenDay, openDay
               </Button>
             </TitleRow>
           </TitleField>
-          <TimeRowWithAllDay>
-            <TimePicker
-              id="day-agenda-event-start"
-              label="Event start time"
-              value={eventForm.allDay ? "" : eventForm.eventStart}
-              disabled={timesDisabled}
-              onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
-            />
-            <TimePicker
-              id="day-agenda-event-end"
-              label="Event end time"
-              value={eventForm.allDay ? "" : eventForm.eventEnd}
-              disabled={timesDisabled}
-              onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
-            />
-            <AllDayCheck>
-              <input
-                type="checkbox"
-                checked={eventForm.allDay}
-                onChange={(event) =>
-                  setEventForm((current) => ({ ...current, allDay: event.target.checked }))
-                }
-              />
-              all day
-            </AllDayCheck>
-          </TimeRowWithAllDay>
+          <EventTimeFields
+            idPrefix="day-agenda-event"
+            start={eventForm.eventStart}
+            end={eventForm.eventEnd}
+            duration={eventForm.eventDuration}
+            onChange={({ start, end, duration }) =>
+              setEventForm((current) => ({
+                ...current,
+                eventStart: start,
+                eventEnd: end,
+                eventDuration: duration
+              }))
+            }
+            allDay={eventForm.allDay}
+            onAllDayChange={(allDay) => setEventForm((current) => ({ ...current, allDay }))}
+          />
           <DailyTaskCheck title="Daily tasks appear only in the daily schedule">
             <input
               type="checkbox"

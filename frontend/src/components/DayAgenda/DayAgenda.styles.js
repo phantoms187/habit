@@ -60,33 +60,6 @@ export const DailyTaskCheck = styled(AllDayCheck)`
   margin: 0;
 `;
 
-export const TimeRowWithAllDay = styled.div`
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 0.5rem;
-
-  @media (max-width: 520px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-
-    & > *:nth-child(1) {
-      grid-column: 1;
-      grid-row: 1;
-    }
-
-    & > *:nth-child(2) {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-
-    & > *:nth-child(3) {
-      grid-column: 2;
-      grid-row: 1;
-    }
-  }
-`;
-
 export const DetailActions = styled.div`
   display: flex;
   flex-wrap: wrap;

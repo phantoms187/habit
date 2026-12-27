@@ -279,6 +279,49 @@ describe("DayAgenda", () => {
     });
   });
 
+  it("saves the end time computed from a duration", async () => {
+    const user = userEvent.setup();
+    const onAdd = jest.fn();
+    renderWithTheme(<DayAgenda title="Sun, Nov 22" items={[]} onAdd={onAdd} onDelete={jest.fn()} />);
+
+    await user.click(screen.getByText("Add Event"));
+    await user.type(screen.getByLabelText("Event title"), "Walk");
+    await user.type(screen.getByLabelText("Event start time"), "9:00am{Enter}");
+    await user.type(screen.getByLabelText("Duration"), "soon");
+    await user.click(screen.getByRole("button", { name: "Add event" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a duration under 24 hours");
+    expect(onAdd).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText("Duration"));
+    await user.type(screen.getByLabelText("Duration"), "1 hr");
+    expect(screen.getByLabelText("Event end time")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Add event" }));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ starts_at: "09:00", ends_at: "10:00" }));
+  });
+
+  it("keeps an existing event's times editable and applies a new duration", async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn();
+    renderWithTheme(
+      <DayAgenda
+        title="Sun, Nov 22"
+        items={[{ id: 1, title: "Walk", starts_at: "09:00", ends_at: "09:37" }]}
+        onDelete={jest.fn()}
+        onUpdate={onUpdate}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit Walk" }));
+    expect(screen.getByLabelText("Duration")).toHaveValue("");
+    expect(screen.getByLabelText("Event end time")).toHaveValue("9:37am");
+    expect(screen.getByLabelText("Event end time")).toBeEnabled();
+
+    await user.click(screen.getByRole("button", { name: "Choose Duration" }));
+    await user.click(screen.getByRole("button", { name: "45 min" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onUpdate).toHaveBeenCalledWith(1, expect.objectContaining({ ends_at: "09:45" }));
+  });
+
   it("keeps the create form times and all day checkbox on mobile", async () => {
     mockViewport(390);
     const user = userEvent.setup();
@@ -290,6 +333,7 @@ describe("DayAgenda", () => {
     await user.click(screen.getByText("Add Event"));
     expect(screen.getByLabelText("Event start time")).toBeInTheDocument();
     expect(screen.getByLabelText("Event end time")).toBeInTheDocument();
+    expect(screen.getByLabelText("Duration")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "all day" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "daily task" })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "dogs" })).toBeInTheDocument();

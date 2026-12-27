@@ -2,16 +2,15 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useIsMobileViewport } from "../../hooks/useIsMobileViewport";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
+import { DURATION_ERROR, isInvalidDuration } from "../../utils/eventDuration";
 import { DEFAULT_CUSTOM_COLOR, PRESET_CATEGORIES, entryTint } from "../../utils/categories";
 import Button from "../Button";
 import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
 import {
-  AllDayCheck,
   DailyTaskCheck,
   Empty,
-  InlineEntryChrome,
-  TimeRowWithAllDay
+  InlineEntryChrome
 } from "../DayAgenda/DayAgenda.styles";
 import {
   AddAction,
@@ -33,7 +32,7 @@ import {
   TitleToggle
 } from "../ScheduleList/ScheduleList.styles";
 import { Input } from "../TextInput/TextInput.styles";
-import TimePicker from "../TimePicker/TimePicker";
+import EventTimeFields from "../EventTimeFields";
 import { emptyForm, formFromEvent, payloadFromForm, scheduleItemFromEvent } from "./reusableEvent";
 import {
   EventEntry,
@@ -44,7 +43,7 @@ import {
   TimeFormHeading
 } from "./ReusableEvents.styles";
 
-const emptyTime = { start: "", end: "", allDay: false };
+const emptyTime = { start: "", end: "", duration: "", allDay: false };
 
 const focusSoon = (ref, selector) => {
   requestAnimationFrame(() => {
@@ -165,6 +164,10 @@ const ReusableEvents = ({
       setTimeError("Pick or type a start time.");
       return;
     }
+    if (!time.allDay && isInvalidDuration(time.duration)) {
+      setTimeError(DURATION_ERROR);
+      return;
+    }
     save(() => onSchedule(scheduleItemFromEvent(event, time)), setTimeError, closeTime);
   };
 
@@ -279,33 +282,17 @@ const ReusableEvents = ({
                       Add {event.title} to {dayLabel}
                     </TimeFormHeading>
                     {timeError ? <BoundsPrompt role="alert">{timeError}</BoundsPrompt> : null}
-                    <TimeRowWithAllDay>
-                      <TimePicker
-                        id="reusable-event-start"
-                        label="Start time"
-                        value={time.allDay ? "" : time.start}
-                        disabled={time.allDay}
-                        onChange={(start) => setTime((current) => ({ ...current, start }))}
-                      />
-                      <TimePicker
-                        id="reusable-event-end"
-                        label="End time"
-                        value={time.allDay ? "" : time.end}
-                        disabled={time.allDay}
-                        onChange={(end) => setTime((current) => ({ ...current, end }))}
-                      />
-                      <AllDayCheck>
-                        <input
-                          type="checkbox"
-                          checked={time.allDay}
-                          onChange={(changeEvent) => {
-                            const { checked } = changeEvent.target;
-                            setTime((current) => ({ ...current, allDay: checked }));
-                          }}
-                        />
-                        all day
-                      </AllDayCheck>
-                    </TimeRowWithAllDay>
+                    <EventTimeFields
+                      idPrefix="reusable-event"
+                      startLabel="Start time"
+                      endLabel="End time"
+                      start={time.start}
+                      end={time.end}
+                      duration={time.duration}
+                      onChange={(next) => setTime((current) => ({ ...current, ...next }))}
+                      allDay={time.allDay}
+                      onAllDayChange={(allDay) => setTime((current) => ({ ...current, allDay }))}
+                    />
                     <FormActions>
                       <Button type="submit" disabled={saving}>
                         Add to schedule
