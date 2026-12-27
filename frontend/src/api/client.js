@@ -97,6 +97,16 @@ export const deleteScheduleItem = async (id) => {
   return data;
 };
 
+export const fetchReusableEvents = () => request("/reusable_events");
+
+export const createReusableEvent = (reusable_event) =>
+  request("/reusable_events", { method: "POST", body: JSON.stringify({ reusable_event }) });
+
+export const updateReusableEvent = (id, reusable_event) =>
+  request(`/reusable_events/${id}`, { method: "PATCH", body: JSON.stringify({ reusable_event }) });
+
+export const deleteReusableEvent = (id) => request(`/reusable_events/${id}`, { method: "DELETE" });
+
 export const fetchGoogleCalendarImport = () => request("/google_calendar/import");
 
 export const decideGoogleCalendarImport = (accept) =>

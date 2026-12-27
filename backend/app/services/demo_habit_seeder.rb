@@ -84,6 +84,7 @@ class DemoHabitSeeder
       user.days_until_entries.destroy_all
       user.dogs.destroy_all
       user.times_this_month_entries.destroy_all
+      user.reusable_events.destroy_all
       user.google_calendar_connection&.destroy
     end
     seed!

@@ -4,6 +4,7 @@ import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "../Button";
 import DayAgenda from "../DayAgenda";
 import { HeaderActions, HeaderTodayStack, HeaderYear } from "../Header/Header.styles";
+import { ReusableEventsPanel } from "../ReusableEvents";
 import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
 import WeeklyScheduleBoard from "../WeeklySchedulePage/WeeklyScheduleBoard";
@@ -24,7 +25,7 @@ import {
 } from "../../utils/localDate";
 import { periodYear, renderPeriodNav } from "./periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "./ScheduleViewSwitcher";
-import { HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
+import { DailyScheduleGrid, HeaderTimeframe, SchedulePane, Status } from "./SchedulePage.styles";
 
 const emptyScheduleDay = {
   schedule_items: []
@@ -159,14 +160,23 @@ const SchedulePage = () => {
       {activeView === "daily" && error ? <Status $error>{error}</Status> : null}
       <SchedulePane>
         {activeView === "daily" ? (
-          <DayAgenda
-            key={date}
-            title={dayCardTitle(date)}
-            items={day.schedule_items || []}
-            onAdd={(item) => run(() => createScheduleItem(date, item))}
-            onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
-            onDelete={(item) => run(() => deleteScheduleItem(item.id))}
-          />
+          <DailyScheduleGrid>
+            <DayAgenda
+              key={date}
+              title={dayCardTitle(date)}
+              items={day.schedule_items || []}
+              onAdd={(item) => run(() => createScheduleItem(date, item))}
+              onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
+              onDelete={(item) => run(() => deleteScheduleItem(item.id))}
+            />
+            <ReusableEventsPanel
+              dayLabel={dayCardTitle(date)}
+              onSchedule={async (item) => {
+                await createScheduleItem(date, item);
+                await loadDay(date);
+              }}
+            />
+          </DailyScheduleGrid>
         ) : null}
         {activeView === "weekly" ? <WeeklyScheduleBoard weekStart={weekStart} /> : null}
         {activeView === "monthly" ? <MonthlyScheduleBoard monthStart={monthStart} /> : null}
