@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 
 export const Root = styled.span`
   position: relative;
@@ -125,20 +125,6 @@ export const PickerToggle = styled.button`
   }
 `;
 
-export const Picker = styled.div`
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  left: 0;
-  z-index: 40;
-  display: flex;
-  gap: 0.35rem;
-  padding: 0.45rem;
-  border: 1px solid ${({ theme }) => theme.colors.bark};
-  border-radius: ${({ theme }) => theme.radii.md};
-  background: ${({ theme }) => theme.colors.cream};
-  box-shadow: ${({ theme }) => theme.shadows.soft};
-`;
-
 export const PickerColumn = styled.div`
   display: flex;
   flex-direction: column;
@@ -193,4 +179,44 @@ export const AmCheck = styled.label`
     accent-color: ${({ theme }) => theme.colors.forest};
     cursor: pointer;
   }
+`;
+
+export const Picker = styled.div`
+  ${({ $inline }) =>
+    $inline
+      ? css`
+          position: absolute;
+          top: calc(100% + 0.35rem);
+          left: 0;
+          z-index: 40;
+        `
+      : css`
+          /* In flow, so fields below the time row move down instead of being covered. */
+          align-self: flex-start;
+          flex-wrap: wrap;
+          max-width: 100%;
+
+          > * {
+            flex: 0 1 auto;
+            min-width: 0;
+          }
+
+          ${PickerOption} {
+            padding-left: 0.5rem;
+            padding-right: 0.5rem;
+          }
+
+          ${AmCheck} {
+            min-width: 2.5rem;
+            padding-left: 0.3rem;
+            padding-right: 0.3rem;
+          }
+        `}
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.45rem;
+  border: 1px solid ${({ theme }) => theme.colors.bark};
+  border-radius: ${({ theme }) => theme.radii.md};
+  background: ${({ theme }) => theme.colors.cream};
+  box-shadow: ${({ theme }) => theme.shadows.soft};
 `;

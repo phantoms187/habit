@@ -35,6 +35,7 @@ const narrowDailyFormCss = css`
   }
 
   ${TimeRowWithAllDay} {
+    --all-day-open-offset: 0;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 
     > *:nth-child(1),

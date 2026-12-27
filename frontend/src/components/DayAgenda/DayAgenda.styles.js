@@ -67,6 +67,14 @@ export const TimeRowWithAllDay = styled.div`
   align-items: end;
   gap: 0.5rem;
 
+  &:has([role="listbox"]) {
+    align-items: start;
+
+    > ${AllDayCheck} {
+      margin-top: var(--all-day-open-offset, 2.75rem);
+    }
+  }
+
   @media (max-width: 520px) {
     grid-template-columns: minmax(0, 1fr) auto;
 
