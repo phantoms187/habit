@@ -42,4 +42,19 @@ class ScheduleItemTest < ActiveSupport::TestCase
     assert_equal "00:01", item.starts_at
     assert_equal "23:58", item.ends_at
   end
+
+  test "defaults to a regular event and exposes the daily task flag" do
+    item = @day.schedule_items.create!(title: "Walk", starts_at: "09:00")
+    assert_equal false, item.payload[:daily_task]
+
+    item.update!(daily_task: true)
+    assert_equal true, item.reload.payload[:daily_task]
+  end
+
+  test "rejects a nil daily task flag" do
+    item = @day.schedule_items.new(title: "Walk", starts_at: "09:00", daily_task: nil)
+
+    assert_not item.valid?
+    assert item.errors[:daily_task].any?
+  end
 end

@@ -73,6 +73,7 @@ class HabitApi(
         endsAt: String? = null,
         category: String? = null,
         categoryColor: String? = null,
+        dailyTask: Boolean = false,
     ): ScheduleItem {
         val body = buildJsonObject {
             put("date", date)
@@ -84,6 +85,7 @@ class HabitApi(
                     if (endsAt != null) put("ends_at", endsAt)
                     if (category != null) put("category", category)
                     if (categoryColor != null) put("category_color", categoryColor)
+                    put("daily_task", dailyTask)
                 },
             )
         }

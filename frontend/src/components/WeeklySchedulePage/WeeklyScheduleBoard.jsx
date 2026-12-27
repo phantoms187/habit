@@ -13,6 +13,7 @@ import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
+import { calendarEvents } from "../../utils/dailyTask";
 import {
   daysOfWeekSunday,
   formatLocalIsoDate
@@ -131,7 +132,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
           <DayAgenda
             key={day.date}
             title={dayCardTitle(day.date)}
-            items={day.schedule_items || []}
+            items={calendarEvents(day.schedule_items)}
             onUpdate={(id, item) => run(() => updateScheduleItem(id, item))}
             onDelete={(item) => run(() => deleteScheduleItem(item.id))}
           />

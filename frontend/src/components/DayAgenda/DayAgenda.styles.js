@@ -55,6 +55,11 @@ export const AllDayCheck = styled.label`
   }
 `;
 
+export const DailyTaskCheck = styled(AllDayCheck)`
+  align-self: flex-start;
+  margin: 0;
+`;
+
 export const TimeRowWithAllDay = styled.div`
   width: 100%;
   display: grid;

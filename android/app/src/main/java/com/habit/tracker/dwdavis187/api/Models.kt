@@ -23,7 +23,11 @@ data class ScheduleItem(
     @SerialName("category_color") val categoryColor: String? = null,
     @SerialName("google_event_id") val googleEventId: String? = null,
     @SerialName("sync_origin") val syncOrigin: String? = null,
+    @SerialName("daily_task") val dailyTask: Boolean = false,
 )
+
+/** Items shown on weekly and monthly calendars; daily tasks stay on the daily view. */
+fun List<ScheduleItem>.calendarEvents(): List<ScheduleItem> = filterNot { it.dailyTask }
 
 @Serializable
 data class Note(
