@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_070000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -102,6 +102,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_040000) do
     t.string "google_etag"
     t.datetime "google_synced_at"
     t.string "sync_origin"
+    t.boolean "daily_task", default: false, null: false
     t.index ["day_id"], name: "index_schedule_items_on_day_id"
     t.index ["google_event_id"], name: "index_schedule_items_on_google_event_id_unique", unique: true, where: "(google_event_id IS NOT NULL)"
   end

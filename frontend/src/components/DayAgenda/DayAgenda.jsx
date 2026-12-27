@@ -26,7 +26,7 @@ import {
   TitleRow
 } from "../ScheduleList/ScheduleList.styles";
 import DayAgendaEntry from "./DayAgendaEntry";
-import { AllDayCheck, Empty, Stack, TimeRowWithAllDay } from "./DayAgenda.styles";
+import { AllDayCheck, DailyTaskCheck, Empty, Stack, TimeRowWithAllDay } from "./DayAgenda.styles";
 
 const emptyEvent = {
   eventTitle: "",
@@ -37,7 +37,8 @@ const emptyEvent = {
   customCategory: "",
   customColor: DEFAULT_CUSTOM_COLOR,
   customOpen: false,
-  allDay: false
+  allDay: false,
+  dailyTask: false
 };
 
 const formSnapshot = (form) =>
@@ -49,7 +50,8 @@ const formSnapshot = (form) =>
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
     customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
     customOpen: Boolean(form.customOpen),
-    allDay: Boolean(form.allDay)
+    allDay: Boolean(form.allDay),
+    dailyTask: Boolean(form.dailyTask)
   });
 
 const sortByStart = (items) =>
@@ -68,7 +70,8 @@ const formFromItem = (item) => {
     customCategory: isCustom ? item.category : "",
     customColor: isCustom ? item.category_color || DEFAULT_CUSTOM_COLOR : DEFAULT_CUSTOM_COLOR,
     customOpen: isCustom,
-    allDay
+    allDay,
+    dailyTask: Boolean(item.daily_task)
   };
 };
 
@@ -184,7 +187,8 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
       category: selectedCategory || null,
       category_color: isCustom
         ? (eventForm.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase()
-        : null
+        : null,
+      daily_task: Boolean(eventForm.dailyTask)
     };
     if (editingId != null) {
       onUpdate?.(editingId, payload);
@@ -299,6 +303,17 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
               all day
             </AllDayCheck>
           </TimeRowWithAllDay>
+          <DailyTaskCheck title="Daily tasks appear only in the daily schedule">
+            <input
+              type="checkbox"
+              name="dailyTask"
+              checked={eventForm.dailyTask}
+              onChange={(event) =>
+                setEventForm((current) => ({ ...current, dailyTask: event.target.checked }))
+              }
+            />
+            daily task
+          </DailyTaskCheck>
           <CategoryField>
             <FieldLabel id="day-agenda-event-category-label">Category</FieldLabel>
             <CategoryOptions role="group" aria-labelledby="day-agenda-event-category-label">
@@ -379,7 +394,8 @@ DayAgenda.propTypes = {
       starts_at: PropTypes.string,
       ends_at: PropTypes.string,
       category: PropTypes.string,
-      category_color: PropTypes.string
+      category_color: PropTypes.string,
+      daily_task: PropTypes.bool
     })
   ).isRequired,
   onDelete: PropTypes.func.isRequired,

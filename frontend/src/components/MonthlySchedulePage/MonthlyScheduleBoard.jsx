@@ -8,6 +8,7 @@ import { fetchScheduleRange } from "../../api/fetchScheduleRange";
 import { getCachedScheduleRange } from "../../api/scheduleRangeCache";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
+import { calendarEvents } from "../../utils/dailyTask";
 import {
   daysOfMonth,
   daysOfMonthGrid,
@@ -159,7 +160,7 @@ const MonthlyScheduleBoard = ({ monthStart }) => {
         {gridDates.map((date) => {
           const inMonth = isSameMonth(date, monthStart);
           const day = inMonth ? daysByDate[date] || { date, ...emptyDay } : null;
-          const items = sortByStart(day?.schedule_items || []);
+          const items = sortByStart(calendarEvents(day?.schedule_items));
           const dayNum = parseLocalIsoDate(date).getDate();
           const isToday = date === today;
           const visibleItems = compactLayout ? items.slice(0, MOBILE_VISIBLE_ENTRIES) : items;

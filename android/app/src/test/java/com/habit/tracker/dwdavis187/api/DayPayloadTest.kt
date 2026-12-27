@@ -45,6 +45,18 @@ class DayPayloadTest {
     }
 
     @Test
+    fun excludesDailyTasksFromCalendarEvents() {
+        val event = json.decodeFromString(ScheduleItem.serializer(), """{"id": 1, "title": "Meeting", "starts_at": "09:00"}""")
+        val task = json.decodeFromString(
+            ScheduleItem.serializer(),
+            """{"id": 2, "title": "Water plants", "starts_at": "10:00", "daily_task": true}""",
+        )
+        assertEquals(false, event.dailyTask)
+        assertEquals(true, task.dailyTask)
+        assertEquals(listOf(event), listOf(event, task).calendarEvents())
+    }
+
+    @Test
     fun mapsApiErrors() {
         assertEquals("Title can't be blank", ApiErrors.message(422, """{"error":["Title can't be blank"]}"""))
         assertEquals("Sign in required", ApiErrors.message(401, """{"error":"Sign in required"}"""))

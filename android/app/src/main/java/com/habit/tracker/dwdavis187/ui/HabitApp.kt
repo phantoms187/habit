@@ -53,6 +53,7 @@ import com.habit.tracker.dwdavis187.BuildConfig
 import com.habit.tracker.dwdavis187.api.DayPayload
 import com.habit.tracker.dwdavis187.api.HabitApi
 import com.habit.tracker.dwdavis187.api.ScheduleItem
+import com.habit.tracker.dwdavis187.api.calendarEvents
 import com.habit.tracker.dwdavis187.auth.ClerkTokens
 import com.habit.tracker.dwdavis187.onyx.EpdRefresh
 import com.habit.tracker.dwdavis187.time.LocalDates
@@ -82,6 +83,7 @@ private data class NewScheduleEvent(
     val endsAt: String?,
     val category: String?,
     val categoryColor: String?,
+    val dailyTask: Boolean = false,
 )
 
 private enum class Section { Dashboard, Schedule }
@@ -569,6 +571,7 @@ private fun DailySchedule(
                         endsAt = event.endsAt,
                         category = event.category,
                         categoryColor = event.categoryColor,
+                        dailyTask = event.dailyTask,
                     )
                     onReloadDay()
                 } catch (saveError: Exception) {
@@ -587,6 +590,7 @@ private fun DailySchedule(
                             if (event.endsAt != null) put("ends_at", event.endsAt)
                             if (event.category != null) put("category", event.category)
                             if (event.categoryColor != null) put("category_color", event.categoryColor)
+                            put("daily_task", event.dailyTask)
                         },
                     )
                     onReloadDay()
@@ -624,7 +628,7 @@ private fun WeekSchedule(
             // No onAdd — weekly/agenda stay without create, matching web DayAgenda without onAdd.
             DayScheduleCard(
                 iso = iso,
-                payload = range[iso],
+                payload = range[iso]?.let { it.copy(scheduleItems = it.scheduleItems.calendarEvents()) },
                 titleFormatter = formatter,
                 onUpdate = { id, event ->
                     scope.launch {
@@ -637,6 +641,7 @@ private fun WeekSchedule(
                                     if (event.endsAt != null) put("ends_at", event.endsAt)
                                     if (event.category != null) put("category", event.category)
                                     if (event.categoryColor != null) put("category_color", event.categoryColor)
+                                    put("daily_task", event.dailyTask)
                                 },
                             )
                             onReload()
@@ -787,6 +792,7 @@ private fun AddEventForm(
     }
     var customOpen by remember(initial?.id) { mutableStateOf(initial?.category != null && !initialPreset) }
     var allDay by remember(initial?.id) { mutableStateOf(initialAllDay) }
+    var dailyTask by remember(initial?.id) { mutableStateOf(initial?.dailyTask ?: false) }
     val selectedCategory = if (customOpen) customCategory.trim() else category
 
     Column(
@@ -861,6 +867,7 @@ private fun AddEventForm(
                             } else {
                                 null
                             },
+                            dailyTask = dailyTask,
                         ),
                     )
                 },
@@ -900,6 +907,22 @@ private fun AddEventForm(
             )
             Text(
                 "all day",
+                color = HabitColors.bark,
+                fontFamily = FontFamily.SansSerif,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(
+                checked = dailyTask,
+                onCheckedChange = { dailyTask = it },
+            )
+            Text(
+                "daily task",
                 color = HabitColors.bark,
                 fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold,
@@ -1043,7 +1066,7 @@ private fun MonthSchedule(monthStart: String, today: String, range: Map<String, 
                             fontWeight = if (iso == today) FontWeight.ExtraBold else FontWeight.Bold,
                             fontSize = 12.sp,
                         )
-                        range[iso]?.scheduleItems.orEmpty().take(2).forEach { item ->
+                        range[iso]?.scheduleItems.orEmpty().calendarEvents().take(2).forEach { item ->
                             Text(
                                 item.title,
                                 color = inkFor(categoryFill(item)),

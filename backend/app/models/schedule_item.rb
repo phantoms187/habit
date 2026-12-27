@@ -16,6 +16,7 @@ class ScheduleItem < ApplicationRecord
   validates :title, presence: true
   validates :starts_at, presence: true, format: { with: TIME_FORMAT, message: "must be HH:MM" }
   validates :ends_at, format: { with: TIME_FORMAT, message: "must be HH:MM" }, allow_blank: true
+  validates :daily_task, inclusion: { in: [ true, false ] }
   validates :sync_origin, inclusion: { in: %w[habit google] }, allow_blank: true
 
   before_validation :assign_all_day_times
@@ -37,7 +38,8 @@ class ScheduleItem < ApplicationRecord
       starts_at: starts_at,
       ends_at: ends_at,
       google_event_id: google_event_id,
-      sync_origin: sync_origin
+      sync_origin: sync_origin,
+      daily_task: daily_task
     }.merge(category_payload)
   end
 

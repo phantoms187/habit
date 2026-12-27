@@ -133,4 +133,38 @@ describe("SchedulePage", () => {
     await user.click(screen.getByRole("button", { name: "Dashboard" }));
     expect(screen.getByText("Dashboard hub")).toBeInTheDocument();
   });
+  it("shows daily tasks only on the daily view and events on every view", async () => {
+    const user = userEvent.setup();
+    const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
+    resetScheduleRangeCache();
+    const today = localIsoDate();
+    api.fetchDay.mockImplementation(async (date) => ({
+      date,
+      notes: [],
+      schedule_items:
+        date === today
+          ? [
+              { id: 30, title: "Team meeting", starts_at: "09:00", daily_task: false },
+              { id: 31, title: "Water plants", starts_at: "10:00", daily_task: true }
+            ]
+          : []
+    }));
+
+    renderSchedule();
+    expect(await screen.findByText("Team meeting")).toBeInTheDocument();
+    expect(screen.getByText("Water plants")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Weekly" }));
+    expect(await screen.findByText("Team meeting")).toBeInTheDocument();
+    expect(screen.queryByText("Water plants")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Monthly" }));
+    expect(await screen.findByRole("grid", { name: "Monthly schedule" })).toBeInTheDocument();
+    expect(screen.getByText("Team meeting")).toBeInTheDocument();
+    expect(screen.queryByText("Water plants")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Daily" }));
+    expect(await screen.findByText("Water plants")).toBeInTheDocument();
+    expect(screen.getByText("Team meeting")).toBeInTheDocument();
+  });
 });

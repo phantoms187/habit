@@ -273,7 +273,8 @@ describe("DayAgenda", () => {
         ends_at: "09:30",
         description: "",
         category: "dogs",
-        category_color: null
+        category_color: null,
+        daily_task: false
       });
     });
   });
@@ -290,6 +291,7 @@ describe("DayAgenda", () => {
     expect(screen.getByLabelText("Event start time")).toBeInTheDocument();
     expect(screen.getByLabelText("Event end time")).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "all day" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "daily task" })).not.toBeChecked();
     expect(screen.getByRole("button", { name: "dogs" })).toBeInTheDocument();
   });
 
@@ -339,7 +341,8 @@ describe("DayAgenda", () => {
         ends_at: "23:58",
         description: "",
         category: null,
-        category_color: null
+        category_color: null,
+        daily_task: false
       });
     });
   });
@@ -408,5 +411,54 @@ describe("DayAgenda", () => {
         })
       );
     });
+  });
+  it("creates a daily task when the daily task checkbox is checked", async () => {
+    const user = userEvent.setup();
+    const onAdd = jest.fn();
+
+    renderWithTheme(
+      <DayAgenda title="Sun, Nov 22" items={[]} onAdd={onAdd} onDelete={jest.fn()} />
+    );
+
+    await user.click(screen.getByText("Add Event"));
+    await user.type(screen.getByLabelText("Event title"), "Water plants");
+    await user.click(screen.getByRole("checkbox", { name: "all day" }));
+    const dailyTask = screen.getByRole("checkbox", { name: "daily task" });
+    expect(dailyTask).not.toBeChecked();
+    await user.click(dailyTask);
+    await user.click(screen.getByRole("button", { name: "Add event" }));
+
+    await waitFor(() => {
+      expect(onAdd).toHaveBeenCalledWith(
+        expect.objectContaining({ title: "Water plants", daily_task: true })
+      );
+    });
+
+    await user.click(screen.getByText("Add Event"));
+    expect(screen.getByRole("checkbox", { name: "daily task" })).not.toBeChecked();
+  });
+
+  it("keeps and updates the daily task flag when editing", async () => {
+    const user = userEvent.setup();
+    const onUpdate = jest.fn();
+
+    renderWithTheme(
+      <DayAgenda
+        title="Sun, Nov 22"
+        items={[{ id: 4, title: "Water plants", starts_at: "09:00", daily_task: true }]}
+        onDelete={jest.fn()}
+        onUpdate={onUpdate}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit Water plants" }));
+    expect(screen.getByRole("checkbox", { name: "daily task" })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onUpdate).toHaveBeenLastCalledWith(4, expect.objectContaining({ daily_task: true }));
+
+    await user.click(screen.getByRole("button", { name: "Edit Water plants" }));
+    await user.click(screen.getByRole("checkbox", { name: "daily task" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onUpdate).toHaveBeenLastCalledWith(4, expect.objectContaining({ daily_task: false }));
   });
 });

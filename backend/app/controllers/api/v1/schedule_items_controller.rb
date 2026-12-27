@@ -33,7 +33,7 @@ module Api
       private
 
       def schedule_item_params
-        params.require(:schedule_item).permit(:title, :starts_at, :ends_at, :category, :category_color)
+        params.require(:schedule_item).permit(:title, :starts_at, :ends_at, :category, :category_color, :daily_task)
       end
 
       def enqueue_google_push!(item, action)
