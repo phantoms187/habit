@@ -84,7 +84,12 @@ const DayAgendaEntry = ({
 
   return (
     <>
-      <ScheduleEntryCard $open={open} $category={item.category || ""} $color={tint}>
+      <ScheduleEntryCard
+        data-agenda-entry=""
+        $open={open}
+        $category={item.category || ""}
+        $color={tint}
+      >
         <Chrome>
           <TitleToggle
             type="button"
