@@ -14,6 +14,15 @@ import {
 
 /** Vertical day stack on small screens; seven day columns from 720px up. */
 export const WeekBoard = styled(Board)`
+  > ${Surface}[aria-current="date"] {
+    border: 2px solid ${({ theme }) => theme.colors.forest};
+    padding: calc(${({ theme }) => theme.space.lg} - 1px);
+
+    @media (min-width: 720px) {
+      padding: calc(clamp(0.5rem, 0.8vw, 0.9rem) - 1px) calc(clamp(0.3rem, 0.6vw, 0.75rem) - 1px);
+    }
+  }
+
   > ${Surface}[data-open-day="true"] {
     cursor: pointer;
     transition: border-color 0.15s ease;

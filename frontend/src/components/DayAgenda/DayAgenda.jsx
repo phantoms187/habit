@@ -75,7 +75,7 @@ const formFromItem = (item) => {
   };
 };
 
-const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, onOpenDay, openDayLabel }) => {
+const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, onOpenDay, openDayLabel, isToday = false }) => {
   const sorted = sortByStart(items);
   const canAdd = typeof onAdd === "function";
   const canEdit = typeof onUpdate === "function";
@@ -222,7 +222,7 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, onOpenDay, openDay
 
   return (
     <Card
-      surfaceProps={openDayHandlers}
+      surfaceProps={isToday ? { ...openDayHandlers, "aria-current": "date" } : openDayHandlers}
       title={title}
       empty={empty}
       flushHeader
@@ -426,7 +426,9 @@ DayAgenda.propTypes = {
   onUpdate: PropTypes.func,
   /** Opens this day when the card's empty space is clicked or activated by keyboard. */
   onOpenDay: PropTypes.func,
-  openDayLabel: PropTypes.string
+  openDayLabel: PropTypes.string,
+  /** Marks the card as the user's local today. */
+  isToday: PropTypes.bool
 };
 
 export default DayAgenda;

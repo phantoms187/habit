@@ -302,3 +302,53 @@ describe("Monthly schedule view on a small screen", () => {
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
   });
 });
+
+describe("Monthly schedule today border", () => {
+  beforeEach(() => {
+    const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
+    resetScheduleRangeCache();
+    api.fetchDay.mockImplementation(async (date) => ({ date, schedule_items: [], notes: [] }));
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 31, 23, 30),
+      doNotFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "nextTick", "queueMicrotask"]
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it.each([false, true])("outlines only the local today's cell (compact: %s)", async (compact) => {
+    mockViewport(compact);
+    const user = userEvent.setup();
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/monthly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const marked = () =>
+      Array.from(screen.getByRole("grid", { name: "Monthly schedule" }).querySelectorAll('[aria-current="date"]'));
+    const today = await screen.findByRole("gridcell", { name: "Open schedule for 2026-12-31" });
+    expect(marked()).toEqual([today]);
+    expect(today).toHaveStyle({ border: "2px solid #1B4332" });
+    expect(screen.getByRole("gridcell", { name: "Open schedule for 2026-12-30" })).toHaveStyle({
+      border: "1px solid #E8DCC8"
+    });
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("gridcell", { name: "Open schedule for 2027-01-01" });
+    expect(marked()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await screen.findByRole("gridcell", { name: "Open schedule for 2026-11-01" });
+    expect(marked()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    const again = await screen.findByRole("gridcell", { name: "Open schedule for 2026-12-31" });
+    expect(marked()).toEqual([again]);
+  });
+});

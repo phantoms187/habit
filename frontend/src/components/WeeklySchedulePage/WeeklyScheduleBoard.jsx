@@ -17,7 +17,8 @@ import { subscribeCalendarSynced } from "../../utils/calendarSyncEvents";
 import { calendarEvents } from "../../utils/dailyTask";
 import {
   daysOfWeekSunday,
-  formatLocalIsoDate
+  formatLocalIsoDate,
+  localIsoDate
 } from "../../utils/localDate";
 import {
   LoadingOverlay,
@@ -123,6 +124,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
   };
 
   const weekNotes = days.flatMap((day) => day.notes || []);
+  const today = localIsoDate();
 
   // Day cards stack below 720px (like Android WeekSchedule) and form columns from 720px up.
   return (
@@ -138,6 +140,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
           <DayAgenda
             key={day.date}
             title={dayCardTitle(day.date)}
+            isToday={day.date === today}
             items={calendarEvents(day.schedule_items)}
             onOpenDay={() => openDaySchedule(day.date)}
             openDayLabel={`Open schedule for ${day.date}`}
