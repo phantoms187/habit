@@ -75,7 +75,7 @@ const formFromItem = (item) => {
   };
 };
 
-const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
+const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate, onOpenDay, openDayLabel }) => {
   const sorted = sortByStart(items);
   const canAdd = typeof onAdd === "function";
   const canEdit = typeof onUpdate === "function";
@@ -198,8 +198,31 @@ const DayAgenda = ({ title, items, onDelete, onAdd, onUpdate }) => {
     closeEventForm();
   };
 
+  // Leave events, their details and the edit form alone; only the card's own space opens the day.
+  const openDayHandlers = onOpenDay
+    ? {
+        tabIndex: 0,
+        "aria-label": openDayLabel,
+        "data-open-day": formOpen ? "false" : "true",
+        onClick: (event) => {
+          const { target, currentTarget } = event;
+          if (formOpen || !currentTarget.contains(target)) return;
+          if (target.closest("[data-agenda-entry], form")) return;
+          onOpenDay();
+        },
+        onKeyDown: (event) => {
+          if (formOpen || event.target !== event.currentTarget) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onOpenDay();
+          }
+        }
+      }
+    : undefined;
+
   return (
     <Card
+      surfaceProps={openDayHandlers}
       title={title}
       empty={empty}
       flushHeader
@@ -400,7 +423,10 @@ DayAgenda.propTypes = {
   ).isRequired,
   onDelete: PropTypes.func.isRequired,
   onAdd: PropTypes.func,
-  onUpdate: PropTypes.func
+  onUpdate: PropTypes.func,
+  /** Opens this day when the card's empty space is clicked or activated by keyboard. */
+  onOpenDay: PropTypes.func,
+  openDayLabel: PropTypes.string
 };
 
 export default DayAgenda;

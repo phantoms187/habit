@@ -14,6 +14,24 @@ import {
 
 /** Vertical day stack on small screens; seven day columns from 720px up. */
 export const WeekBoard = styled(Board)`
+  > ${Surface}[data-open-day="true"] {
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+      border-color: ${({ theme }) => theme.colors.forest};
+    }
+
+    &:focus-visible {
+      outline: 2px solid ${({ theme }) => theme.colors.forest};
+      outline-offset: 2px;
+    }
+
+    ${ScheduleEntryCard} {
+      cursor: auto;
+    }
+  }
+
   @media (min-width: 720px) {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 24px clamp(4px, 0.6vw, 12px);
