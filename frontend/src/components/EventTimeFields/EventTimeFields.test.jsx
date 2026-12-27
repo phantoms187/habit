@@ -1,6 +1,6 @@
 import { useState } from "react";
 import userEvent from "@testing-library/user-event";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithTheme } from "../../test-utils";
 import EventTimeFields from "./EventTimeFields";
 
@@ -73,6 +73,16 @@ describe("EventTimeFields", () => {
 
     await user.type(startField(), "11:00pm{Enter}");
     expect(endField()).toHaveValue("12:30am");
+  });
+
+  it("closes the presets only after an outside click completes", async () => {
+    const user = userEvent.setup();
+    renderWithTheme(<Harness />);
+    await user.click(screen.getByRole("button", { name: "Choose Duration" }));
+    fireEvent.mouseDown(document.body);
+    expect(screen.getByRole("group", { name: "Duration presets" })).toBeInTheDocument();
+    await user.click(document.body);
+    expect(screen.queryByRole("group", { name: "Duration presets" })).not.toBeInTheDocument();
   });
 
   it("flags an invalid duration after leaving the field", async () => {

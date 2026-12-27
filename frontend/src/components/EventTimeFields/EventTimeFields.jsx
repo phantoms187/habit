@@ -52,11 +52,12 @@ const EventTimeFields = ({
 
   useEffect(() => {
     if (!open) return undefined;
+    // Close after the click lands, since collapsing the presets shifts the layout.
     const closeOnClickAway = (event) => {
       if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
     };
-    document.addEventListener("mousedown", closeOnClickAway);
-    return () => document.removeEventListener("mousedown", closeOnClickAway);
+    document.addEventListener("click", closeOnClickAway);
+    return () => document.removeEventListener("click", closeOnClickAway);
   }, [open]);
 
   const changeStart = (nextStart) => {
