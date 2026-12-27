@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
 import DashboardPage from "./DashboardPage";
 import * as api from "../../api/client";
+import { localIsoDate, parseLocalIsoDate, shiftLocalIsoDate } from "../../utils/localDate";
 
 jest.mock("../../api/client");
 jest.mock("@clerk/react", () => ({
@@ -134,5 +135,52 @@ describe("DashboardPage", () => {
     await waitFor(() => {
       expect(api.fetchDay.mock.calls.length).toBeGreaterThan(1);
     });
+  });
+
+  it("refreshes days-until counts when cycling forward, backward, wrapping months, and returning to today", async () => {
+    const user = userEvent.setup();
+    const today = localIsoDate();
+    const todayDate = parseLocalIsoDate(today);
+    const nextMonthStart = localIsoDate(
+      new Date(todayDate.getFullYear(), todayDate.getMonth() + 1, 1)
+    );
+    const daysToNextMonth = Math.round(
+      (parseLocalIsoDate(nextMonthStart).getTime() - todayDate.getTime()) / (24 * 60 * 60 * 1000)
+    );
+    const target = shiftLocalIsoDate(today, 12);
+
+    api.fetchDaysUntilEntries.mockResolvedValue([
+      { id: 1, title: "Horizon", date: target }
+    ]);
+    api.fetchDogs.mockResolvedValue([]);
+    api.fetchTimesThisMonthEntries.mockResolvedValue([]);
+
+    renderDashboard();
+
+    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
+    expect(screen.getByText("Sunshine")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(await screen.findByText("Horizon — 11 days until")).toBeInTheDocument();
+    expect(screen.getByText("Sunshine")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("Horizon — 13 days until")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
+
+    for (let step = 0; step < daysToNextMonth; step += 1) {
+      await user.click(screen.getByRole("button", { name: "Next" }));
+    }
+    expect(
+      await screen.findByText(`Horizon — ${12 - daysToNextMonth} days until`)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
   });
 });
