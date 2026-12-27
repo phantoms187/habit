@@ -108,7 +108,7 @@ export const WeekBoard = styled(Board)`
         }
       }
 
-      &:has(${Popover}, ${DetailPanel}):not(:has([role="alertdialog"], > ${AddEvent})) {
+      &:has(${Popover}, ${DetailPanel}):not(:has(> ${AddEvent})) {
         z-index: 20;
       }
 
