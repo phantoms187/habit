@@ -12,6 +12,12 @@
  *
  * The Clerk secret can mint a token for any user. This route always uses the
  * server-side demo user id and never reads a user id from the query or body.
+ *
+ * This function has no database credentials and cannot refresh sample rows.
+ * After the ticket signs the demo user in, Rails seeds that user's sample
+ * todos, schedule items, note, and priority onto Habit's local today when the
+ * first authenticated API request arrives. Set HABIT_DEMO_USER_ID on the Rails
+ * host as well as on this Vercel project.
  */
 
 const CLERK_SIGN_IN_TOKENS_URL = "https://api.clerk.com/v1/sign_in_tokens";
