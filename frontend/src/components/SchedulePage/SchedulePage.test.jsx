@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
@@ -159,6 +159,41 @@ describe("SchedulePage", () => {
 
     await user.click(screen.getByRole("tab", { name: "Weekly" }));
     expect(screen.queryByText("Reusable Events")).not.toBeInTheDocument();
+    api.fetchReusableEvents.mockReset();
+  });
+
+  it("opens a day from weekly and keeps the daily cards from navigating", async () => {
+    const user = userEvent.setup();
+    const { resetScheduleRangeCache } = require("../../api/scheduleRangeCache");
+    resetScheduleRangeCache();
+    api.fetchReusableEvents.mockResolvedValue([{ id: 6, title: "Stretch", category: "health" }]);
+    api.createScheduleItem.mockClear();
+    api.createScheduleItem.mockResolvedValue({ id: 41 });
+    api.fetchDay.mockImplementation(async (date) => ({
+      date,
+      notes: [],
+      schedule_items: date === "2026-11-22" ? payload.schedule_items : []
+    }));
+    const { container } = renderSchedule("/schedule/weekly?date=2026-11-28");
+
+    await screen.findByText("Walk");
+    const weekCard = screen.getByLabelText("Open schedule for 2026-11-28");
+    await user.click(within(weekCard).getByText("Nothing scheduled."));
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
+    await screen.findByText("Nothing scheduled.");
+    expect(container.querySelector("[data-open-day]")).toBeNull();
+
+    await user.click(screen.getByText(dayCardTitle("2026-11-28")));
+    await user.click(screen.getByText("Reusable Events"));
+    expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
+
+    await user.click(await screen.findByRole("button", { name: "Stretch" }));
+    await user.type(screen.getByLabelText("Start time"), "8:00am{Enter}");
+    await user.click(screen.getByRole("button", { name: "Add to schedule" }));
+    expect(api.createScheduleItem).toHaveBeenCalledWith(
+      "2026-11-28",
+      expect.objectContaining({ title: "Stretch", starts_at: "08:00" })
+    );
     api.fetchReusableEvents.mockReset();
   });
 
