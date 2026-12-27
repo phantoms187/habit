@@ -338,6 +338,38 @@ module GoogleCalendar
       refute ScheduleItem.exists?(google_event_id: "evt_del")
     end
 
+    test "cancelled duplicate copy keeps the original schedule item" do
+      day = @user.days.create!(date: Date.new(2026, 11, 28))
+      item = day.schedule_items.create!(
+        title: "Dog Park",
+        starts_at: "13:00",
+        ends_at: "15:30",
+        google_event_id: "evt_keep",
+        google_etag: "\"k1\"",
+        sync_origin: "google",
+        google_synced_at: Time.current
+      )
+
+      cancelled = {
+        "id" => "evt_duplicate",
+        "status" => "cancelled",
+        "extendedProperties" => { "private" => { "habit_schedule_item_id" => item.id.to_s } }
+      }
+
+      result = nil
+      with_fake_google_apis(
+        calendar_list: [ { "id" => "primary" } ],
+        events_by_calendar: {
+          "primary" => [ { "items" => [ cancelled ], "nextSyncToken" => "sync_dup" } ]
+        }
+      ) do
+        result = PullChanges.call(user: @user)
+      end
+
+      assert_equal 0, result[:deleted]
+      assert ScheduleItem.exists?(item.id)
+    end
+
     test "GoogleCalendarPollJob persists via PullChanges" do
       event = timed_event(
         id: "evt_job",
