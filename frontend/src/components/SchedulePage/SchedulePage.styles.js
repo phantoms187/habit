@@ -34,7 +34,7 @@ const narrowDailyFormCss = css`
   }
 `;
 
-/** Daily view: schedule and reusable events side by side; stacked on mobile. */
+/** Daily view: schedule takes two thirds beside reusable events; stacked on mobile. */
 export const DailyScheduleGrid = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -44,7 +44,14 @@ export const DailyScheduleGrid = styled.div`
   max-width: 100%;
 
   @media (min-width: ${DAILY_COLUMNS_MIN_PX}px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  /* The narrower reusable events panel puts its form buttons under the title. */
+  @media (min-width: ${DAILY_COLUMNS_MIN_PX}px) and (max-width: 1800px) {
+    > :nth-child(2) {
+      ${narrowDailyFormCss}
+    }
   }
 
   @media (max-width: 520px), (min-width: ${DAILY_COLUMNS_MIN_PX}px) and (max-width: 1200px) {

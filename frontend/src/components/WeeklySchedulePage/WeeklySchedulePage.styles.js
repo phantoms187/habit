@@ -1,7 +1,7 @@
 import styled from "styled-components";
 import { HeaderRow, Surface, Title } from "../Card/Card.styles";
 import { Board, NotesSlot } from "../Dashboard/Dashboard.styles";
-import { DetailPanel, Empty, InlineEntryChrome, Stack } from "../DayAgenda/DayAgenda.styles";
+import { DetailPanel, Empty, EntrySummary, InlineEntryChrome, Stack } from "../DayAgenda/DayAgenda.styles";
 import {
   AddEvent,
   CategoryTag,
@@ -83,7 +83,15 @@ export const WeekBoard = styled(Board)`
         align-items: flex-start;
         gap: 0.2rem;
 
-        > ${TitleToggle} {
+        > ${EntrySummary} {
+          flex: 0 0 auto;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.2rem;
+          width: 100%;
+        }
+
+        ${TitleToggle} {
           flex: 0 0 auto;
           width: 100%;
           min-width: 0;
@@ -91,27 +99,83 @@ export const WeekBoard = styled(Board)`
           hyphens: auto;
         }
 
-        > ${EntryTime} {
+        ${EntryTime} {
           font-size: clamp(10px, 0.8vw, 11px);
           overflow-wrap: break-word;
         }
 
-        > ${CategoryTag} {
+        ${CategoryTag} {
           padding: 0.05rem 0.3rem;
           font-size: clamp(10px, 0.8vw, 11px);
           line-height: 1.3;
           overflow-wrap: break-word;
         }
 
+        /* Title takes three quarters; edit and delete sit in the top right quarter. */
+        &:has(> ${MiniActions}) {
+          display: grid;
+          grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+          align-items: start;
+          gap: 0.2rem 0;
+
+          > ${EntrySummary} {
+            display: contents;
+          }
+
+          ${TitleToggle} {
+            grid-column: 1;
+            grid-row: 1;
+          }
+
+          ${EntryTime},
+          ${CategoryTag} {
+            grid-column: 1 / -1;
+            justify-self: start;
+          }
+        }
+
         > ${MiniActions} {
+          grid-column: 2;
+          grid-row: 1;
+          justify-self: end;
+          align-self: start;
+          justify-content: flex-end;
+          gap: 0;
+          width: 100%;
+          max-width: 2.7rem;
+          margin-left: 0;
           padding: 0;
 
           button,
           button:hover:not(:disabled),
           button:focus-visible {
+            flex: 0 1 1.35rem;
             width: 1.35rem;
             height: 1.35rem;
-            min-width: 1.35rem;
+            min-width: 0;
+            padding: 0;
+          }
+
+          /* Narrow columns stack the pair so both stay inside their quarter. */
+          @media (max-width: 1279px) {
+            flex-direction: column;
+            align-items: flex-end;
+
+            button,
+            button:hover:not(:disabled),
+            button:focus-visible {
+              flex: 0 0 auto;
+              width: 100%;
+              max-width: 1.35rem;
+              height: 1.2rem;
+              font-size: 1.1rem;
+            }
+
+            button[aria-label^="Edit"],
+            button[aria-label^="Edit"]:hover:not(:disabled),
+            button[aria-label^="Edit"]:focus-visible {
+              font-size: 0.9rem;
+            }
           }
         }
       }

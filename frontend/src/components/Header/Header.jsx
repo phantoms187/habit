@@ -1,5 +1,16 @@
 import PropTypes from "prop-types";
-import { ActionSlot, Bar, Brand, LeadingSlot, Mark, NavSlot, Titles, Tortoise } from "./Header.styles";
+import {
+  ActionSlot,
+  Bar,
+  Brand,
+  BrandGroup,
+  HeaderYear,
+  LeadingSlot,
+  Mark,
+  NavSlot,
+  Titles,
+  Tortoise
+} from "./Header.styles";
 
 /** Dark filled tortoise silhouette (decorative shadow). */
 const TortoiseSilhouette = () => (
@@ -23,20 +34,24 @@ const TortoiseSilhouette = () => (
 const Header = ({
   title = "Habit",
   subtitle = "Let's get going!",
+  year = null,
   leading = null,
   nav = null,
   action = null
 }) => (
   <Bar $hasLeading={Boolean(leading)}>
     {leading ? <LeadingSlot>{leading}</LeadingSlot> : null}
-    <Brand to="/dashboard" aria-label="Habit home">
-      <Mark aria-hidden="true">H</Mark>
-      <Titles>
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-      </Titles>
-    </Brand>
-    <Tortoise aria-hidden="true">
+    <BrandGroup>
+      <Brand to="/dashboard" aria-label="Habit home">
+        <Mark aria-hidden="true">H</Mark>
+        <Titles>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </Titles>
+      </Brand>
+      {year != null ? <HeaderYear aria-hidden="true">{year}</HeaderYear> : null}
+    </BrandGroup>
+    <Tortoise aria-hidden="true" $besideYear={year != null}>
       <TortoiseSilhouette />
     </Tortoise>
     <NavSlot>{nav}</NavSlot>
@@ -47,6 +62,8 @@ const Header = ({
 Header.propTypes = {
   title: PropTypes.string,
   subtitle: PropTypes.string,
+  /** Period year shown to the right of the logo. */
+  year: PropTypes.number,
   leading: PropTypes.node,
   nav: PropTypes.node,
   action: PropTypes.node

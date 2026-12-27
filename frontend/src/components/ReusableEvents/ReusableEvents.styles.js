@@ -8,6 +8,7 @@ import { AddEvent, FieldLabel, ScheduleEntryCard } from "../ScheduleList/Schedul
  * carries the shared opacity so the time form between entries stays solid.
  */
 export const EventStack = styled(Stack)`
+  grid-template-columns: minmax(0, 1fr);
   opacity: 1;
 `;
 

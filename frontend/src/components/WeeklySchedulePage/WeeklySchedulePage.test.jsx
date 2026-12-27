@@ -84,6 +84,23 @@ describe("Weekly schedule view", () => {
     });
   });
 
+  it("reserves the top right quarter of weekly event cards for edit and delete", async () => {
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/weekly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const edit = await screen.findByRole("button", { name: "Edit Week walk" });
+    expect(edit.parentElement.parentElement).toContainElement(screen.getByText("Week walk"));
+    const css = Array.from(document.querySelectorAll("style[data-styled]"))
+      .map((style) => style.textContent)
+      .join("");
+    expect(css).toContain("grid-template-columns:minmax(0,3fr) minmax(0,1fr)");
+  });
+
   it("edits a weekly event with a duration", async () => {
     const user = userEvent.setup();
     api.updateScheduleItem.mockResolvedValue({});

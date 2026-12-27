@@ -23,20 +23,33 @@ export const FieldRow = styled.div`
     flex: 1 1 8.25rem;
     width: auto;
     min-width: 0;
+    max-width: 100%;
   }
 
-  > ${Root}:nth-child(3) {
-    flex-basis: 11rem;
-    flex-grow: 1.3;
+  ${TimeInput} {
+    width: 0;
   }
 
   /* Keep the other fields at the top while an in-flow time picker is open. */
   &:has([role="listbox"]) {
     align-items: flex-start;
+  }
+`;
 
-    > label {
-      margin-top: 2.75rem;
-    }
+export const DurationRow = styled.div`
+  flex: 1.3 1 ${({ $allDay }) => ($allDay ? "16rem" : "11rem")};
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+
+  > ${Root} {
+    flex: 1 1 11rem;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
   }
 `;
 

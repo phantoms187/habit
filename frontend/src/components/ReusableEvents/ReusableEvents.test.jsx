@@ -134,6 +134,15 @@ describe("ReusableEvents", () => {
     await waitFor(() => expect(screen.queryByLabelText("Start time")).not.toBeInTheDocument());
   });
 
+  it("keeps the category beside the title and the actions apart", () => {
+    renderList();
+    const summary = screen.getByRole("button", { name: "Walk" }).parentElement;
+    expect(screen.getByText("dogs").parentElement).toBe(summary);
+    const actions = screen.getByRole("button", { name: "Edit reusable event Walk" }).parentElement;
+    expect(summary.nextElementSibling).toBe(actions);
+    expect(actions).toHaveStyle({ marginLeft: "auto" });
+  });
+
   it("schedules a reusable event using a duration", async () => {
     const user = userEvent.setup();
     const { onSchedule } = renderList();

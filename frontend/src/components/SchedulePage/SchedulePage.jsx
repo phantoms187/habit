@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import Button from "../Button";
 import DayAgenda from "../DayAgenda";
-import { HeaderActions, HeaderTodayStack, HeaderYear } from "../Header/Header.styles";
+import { HeaderActions } from "../Header/Header.styles";
 import { ReusableEventsPanel } from "../ReusableEvents";
 import SidebarLayout from "../SidebarLayout";
 import MonthlyScheduleBoard from "../MonthlySchedulePage/MonthlyScheduleBoard";
@@ -132,6 +132,7 @@ const SchedulePage = () => {
 
   return (
     <SidebarLayout
+      year={activeView === "weekly" ? null : periodYear(activeView, date, weekStart, monthStart)}
       nav={
         <HeaderTimeframe>
           {periodNav}
@@ -144,14 +145,9 @@ const SchedulePage = () => {
       }
       action={
         <HeaderActions>
-          <HeaderTodayStack>
-            <Button variant="header" compact onClick={onToday}>
-              Today
-            </Button>
-            <HeaderYear aria-hidden="true">
-              {periodYear(activeView, date, weekStart, monthStart)}
-            </HeaderYear>
-          </HeaderTodayStack>
+          <Button variant="header" compact onClick={onToday}>
+            Today
+          </Button>
           <UserButton />
         </HeaderActions>
       }
@@ -160,7 +156,7 @@ const SchedulePage = () => {
       {activeView === "daily" && error ? <Status $error>{error}</Status> : null}
       <SchedulePane>
         {activeView === "daily" ? (
-          <DailyScheduleGrid>
+          <DailyScheduleGrid data-daily-grid="">
             <DayAgenda
               key={date}
               title={dayCardTitle(date)}

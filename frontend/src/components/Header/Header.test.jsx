@@ -14,6 +14,19 @@ describe("Header", () => {
     expect(screen.getByRole("heading", { name: "Habit" })).toBeInTheDocument();
   });
 
+  it("shows the year beside the logo in the title's type", () => {
+    renderWithTheme(
+      <MemoryRouter>
+        <Header year={2026} action={<button type="button">Today</button>} />
+      </MemoryRouter>
+    );
+    const year = screen.getByText("2026");
+    expect(screen.getByRole("link", { name: "Habit home" }).nextElementSibling).toBe(year);
+    expect(year).toHaveStyle({ fontSize: "1.7rem" });
+    expect(getComputedStyle(year).fontFamily).toContain("Fraunces");
+    expect(screen.getByRole("heading", { name: "Habit" })).toHaveStyle({ fontSize: "1.7rem" });
+  });
+
   it("navigates to /dashboard when the brand is clicked", async () => {
     const user = userEvent.setup();
     renderWithTheme(

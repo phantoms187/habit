@@ -32,6 +32,12 @@ export const Bar = styled.header`
     gap: 0.65rem 0.75rem;
     padding: 1rem 1.15rem;
   }
+
+  @media (max-width: 480px) {
+    column-gap: 0.5rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
 `;
 
 export const LeadingSlot = styled.div`
@@ -47,20 +53,37 @@ export const LeadingSlot = styled.div`
   }
 `;
 
+export const BrandGroup = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
+  justify-self: start;
+  position: relative;
+  z-index: 2;
+
+  @media (max-width: 900px) {
+    grid-area: brand;
+    gap: 0.85rem;
+  }
+
+  @media (max-width: 480px) {
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+  }
+`;
+
 export const Brand = styled(Link)`
   display: flex;
   align-items: center;
   gap: 0.85rem;
   min-width: 0;
-  justify-self: start;
-  position: relative;
-  z-index: 2;
   text-decoration: none;
   color: inherit;
   cursor: pointer;
 
-  @media (max-width: 900px) {
-    grid-area: brand;
+  @media (max-width: 480px) {
+    gap: 0.5rem;
   }
 `;
 
@@ -99,29 +122,28 @@ export const HeaderActions = styled.div`
   display: flex;
   align-items: center;
   gap: 0.75rem;
+
+  @media (max-width: 480px) {
+    gap: 0.5rem;
+  }
 `;
 
-/** Today button stacked above the period year (header corner, not the date cluster). */
-export const HeaderTodayStack = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-`;
-
+/** Period year beside the logo, set in the same type as the "Habit" title. */
 export const HeaderYear = styled.span`
+  flex-shrink: 0;
   font-family: ${({ theme }) => theme.fonts.display};
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 1.7rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.sage};
-  letter-spacing: 0.02em;
+  white-space: nowrap;
 `;
 
 export const Mark = styled.span`
   width: 2.4rem;
   height: 2.4rem;
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   border-radius: 12px;
   background: ${({ theme }) => theme.colors.moss};
@@ -141,6 +163,12 @@ export const Titles = styled.div`
     margin: 0.15rem 0 0;
     color: ${({ theme }) => theme.colors.sage};
   }
+
+  @media (max-width: 480px) {
+    p {
+      font-size: 0.85rem;
+    }
+  }
 `;
 
 /**
@@ -149,7 +177,7 @@ export const Titles = styled.div`
  */
 export const Tortoise = styled.span`
   position: absolute;
-  left: 18%;
+  left: ${({ $besideYear }) => ($besideYear ? "max(18%, 20rem)" : "18%")};
   top: 52%;
   z-index: 1;
   display: block;
@@ -168,7 +196,7 @@ export const Tortoise = styled.span`
   }
 
   @media (max-width: 900px) {
-    left: 28%;
+    left: ${({ $besideYear }) => ($besideYear ? "max(28%, 18rem)" : "28%")};
     width: 2.55rem;
     height: 1.5rem;
   }

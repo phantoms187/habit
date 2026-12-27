@@ -10,6 +10,7 @@ import { useConfirmDelete } from "../ConfirmDialog";
 import {
   DailyTaskCheck,
   Empty,
+  EntrySummary,
   InlineEntryChrome
 } from "../DayAgenda/DayAgenda.styles";
 import {
@@ -239,19 +240,21 @@ const ReusableEvents = ({
                   }}
                 >
                   <InlineEntryChrome>
-                    <TitleToggle
-                      type="button"
-                      aria-expanded={scheduling}
-                      title={`Add ${event.title} to ${dayLabel}`}
-                      onClick={() => toggleTime(event)}
-                    >
-                      {event.title}
-                    </TitleToggle>
-                    {event.category ? (
-                      <CategoryTag $category={event.category} $color={tint || undefined}>
-                        {event.category}
-                      </CategoryTag>
-                    ) : null}
+                    <EntrySummary>
+                      <TitleToggle
+                        type="button"
+                        aria-expanded={scheduling}
+                        title={`Add ${event.title} to ${dayLabel}`}
+                        onClick={() => toggleTime(event)}
+                      >
+                        {event.title}
+                      </TitleToggle>
+                      {event.category ? (
+                        <CategoryTag $category={event.category} $color={tint || undefined}>
+                          {event.category}
+                        </CategoryTag>
+                      ) : null}
+                    </EntrySummary>
                     {compact ? null : (
                       <MiniActions>
                         <Button

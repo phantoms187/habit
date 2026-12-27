@@ -57,6 +57,10 @@ describe("DayAgenda", () => {
     expect(screen.getByText("dogs").parentElement).toBe(row);
     expect(screen.getByRole("button", { name: "Edit Walk" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove Walk" })).toBeInTheDocument();
+    const actions = screen.getByRole("button", { name: "Edit Walk" }).parentElement;
+    expect(row.nextElementSibling).toBe(actions);
+    expect(actions).toHaveStyle({ marginLeft: "auto" });
+    expect(screen.getByRole("button", { name: "Walk" })).toHaveStyle({ flexGrow: "0" });
 
     await user.click(screen.getByRole("button", { name: "Walk" }));
     const description = screen.getByRole("dialog", { name: "Walk description" });

@@ -1,14 +1,28 @@
 import styled from "styled-components";
-import { CategoryTag, EntryChrome, EntryTime, TitleToggle } from "../ScheduleList/ScheduleList.styles";
+import { CategoryTag, EntryChrome, EntryTime, MiniActions, TitleToggle } from "../ScheduleList/ScheduleList.styles";
 
-/** Keep the agenda title, time and category in one row when space permits. */
+/** Title, time and category sit on the left; edit and delete stay on the right. */
 export const InlineEntryChrome = styled(EntryChrome)`
+  gap: 0.45rem;
+
+  > ${MiniActions} {
+    margin-left: auto;
+  }
+`;
+
+export const EntrySummary = styled.div`
+  flex: 1 1 auto;
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 0.45rem;
+  min-width: 0;
 
   > ${TitleToggle} {
-    flex: 1 1 3rem;
-    min-width: min(3rem, 100%);
+    flex: 0 1 auto;
+    display: block;
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   > ${EntryTime} {

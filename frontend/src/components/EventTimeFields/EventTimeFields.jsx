@@ -13,7 +13,7 @@ import {
 import { AllDayCheck } from "../DayAgenda/DayAgenda.styles";
 import TimePicker from "../TimePicker/TimePicker";
 import { Control, FieldLabel, PickerToggle, Root } from "../TimePicker/TimePicker.styles";
-import { ClearButton, DurationInput, FieldRow, Fields, Hint, Preset, Presets } from "./EventTimeFields.styles";
+import { ClearButton, DurationInput, DurationRow, FieldRow, Fields, Hint, Preset, Presets } from "./EventTimeFields.styles";
 
 /**
  * Start time, end time and an optional duration for event forms. While a
@@ -111,79 +111,81 @@ const EventTimeFields = ({
           disabled={allDay || driven}
           onChange={(nextEnd) => onChange({ start, end: nextEnd, duration })}
         />
-        <Root ref={durationRef}>
-          <FieldLabel htmlFor={durationId}>{durationLabel}</FieldLabel>
-          <Control $disabled={allDay}>
-            <DurationInput
-              ref={inputRef}
-              id={durationId}
-              value={allDay ? "" : duration}
-              placeholder="30 min"
-              aria-label={durationLabel}
-              aria-invalid={showHint || undefined}
-              aria-describedby={showHint ? hintId : undefined}
-              inputMode="text"
-              autoComplete="off"
-              spellCheck={false}
-              disabled={allDay}
-              onFocus={(event) => {
-                setTyping(true);
-                event.target.select?.();
-              }}
-              onChange={(event) => {
-                onChange({ start, end, duration: event.target.value });
-                setOpen(false);
-              }}
-              onBlur={(event) => {
-                setTyping(false);
-                commitDuration(event.target.value);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  event.target.blur();
-                }
-                if (event.key === "ArrowDown") {
-                  event.preventDefault();
-                  setOpen(true);
-                }
-              }}
-            />
-            {driven && !allDay ? (
-              <ClearButton
+        <DurationRow $allDay={Boolean(onAllDayChange)}>
+          <Root ref={durationRef}>
+            <FieldLabel htmlFor={durationId}>{durationLabel}</FieldLabel>
+            <Control $disabled={allDay}>
+              <DurationInput
+                ref={inputRef}
+                id={durationId}
+                value={allDay ? "" : duration}
+                placeholder="30 min"
+                aria-label={durationLabel}
+                aria-invalid={showHint || undefined}
+                aria-describedby={showHint ? hintId : undefined}
+                inputMode="text"
+                autoComplete="off"
+                spellCheck={false}
+                disabled={allDay}
+                onFocus={(event) => {
+                  setTyping(true);
+                  event.target.select?.();
+                }}
+                onChange={(event) => {
+                  onChange({ start, end, duration: event.target.value });
+                  setOpen(false);
+                }}
+                onBlur={(event) => {
+                  setTyping(false);
+                  commitDuration(event.target.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    event.target.blur();
+                  }
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    setOpen(true);
+                  }
+                }}
+              />
+              {driven && !allDay ? (
+                <ClearButton
+                  type="button"
+                  aria-label={`Clear ${durationLabel}`}
+                  title="Clear duration"
+                  // Keep focus in the input so a half-typed value is not committed.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={clearDuration}
+                >
+                  ×
+                </ClearButton>
+              ) : null}
+              <PickerToggle
+                ref={toggleRef}
                 type="button"
-                aria-label={`Clear ${durationLabel}`}
-                title="Clear duration"
-                // Keep focus in the input so a half-typed value is not committed.
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={clearDuration}
+                aria-expanded={open}
+                aria-controls={open ? presetsId : undefined}
+                aria-label={`Choose ${durationLabel}`}
+                disabled={allDay}
+                onClick={() => setOpen((current) => !current)}
               >
-                ×
-              </ClearButton>
-            ) : null}
-            <PickerToggle
-              ref={toggleRef}
-              type="button"
-              aria-expanded={open}
-              aria-controls={open ? presetsId : undefined}
-              aria-label={`Choose ${durationLabel}`}
-              disabled={allDay}
-              onClick={() => setOpen((current) => !current)}
-            >
-              ▾
-            </PickerToggle>
-          </Control>
-        </Root>
-        {onAllDayChange ? (
-          <AllDayCheck>
-            <input
-              type="checkbox"
-              checked={allDay}
-              onChange={(event) => onAllDayChange(event.target.checked)}
-            />
-            all day
-          </AllDayCheck>
-        ) : null}
+                ▾
+              </PickerToggle>
+            </Control>
+          </Root>
+          {onAllDayChange ? (
+            <AllDayCheck>
+              <input
+                type="checkbox"
+                checked={allDay}
+                onChange={(event) => onAllDayChange(event.target.checked)}
+              />
+              all day
+            </AllDayCheck>
+          ) : null}
+        </DurationRow>
       </FieldRow>
       {showHint ? <Hint id={hintId}>{DURATION_ERROR}</Hint> : null}
       {open && !allDay ? (
