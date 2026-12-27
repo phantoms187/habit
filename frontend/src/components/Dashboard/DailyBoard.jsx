@@ -192,7 +192,7 @@ const DailyBoard = ({ date }) => {
 
         <BoardColumn>
           <DaysUntilSlot>
-            <DaysUntilCard fromDate={localIsoDate()} />
+            <DaysUntilCard fromDate={date} />
           </DaysUntilSlot>
           <DogsSlot>
             <DogsCard />

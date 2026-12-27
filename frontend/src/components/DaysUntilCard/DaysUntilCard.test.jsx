@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithTheme } from "../../test-utils";
@@ -85,5 +86,44 @@ describe("DaysUntilCard", () => {
     await waitFor(() => {
       expect(screen.queryByText(/Party —/)).not.toBeInTheDocument();
     });
+  });
+
+  it("recomputes the count when fromDate cycles forward, backward, and across a month", async () => {
+    const user = userEvent.setup();
+    const storage = {
+      load: () => [{ id: "1", title: "New Year", date: "2027-01-01" }],
+      save: jest.fn((entries) => entries)
+    };
+
+    const CycleHarness = () => {
+      const [fromDate, setFromDate] = useState("2026-12-31");
+      return (
+        <>
+          <button type="button" onClick={() => setFromDate("2027-01-01")}>
+            Cycle forward
+          </button>
+          <button type="button" onClick={() => setFromDate("2027-01-02")}>
+            Cycle past target
+          </button>
+          <button type="button" onClick={() => setFromDate("2026-12-31")}>
+            Cycle backward
+          </button>
+          <DaysUntilCard fromDate={fromDate} storage={storage} />
+        </>
+      );
+    };
+
+    renderWithTheme(<CycleHarness />);
+
+    expect(await screen.findByText("New Year — 1 days until")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cycle forward" }));
+    expect(screen.getByText("New Year — 0 days until")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cycle past target" }));
+    expect(screen.getByText("New Year — -1 days until")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cycle backward" }));
+    expect(screen.getByText("New Year — 1 days until")).toBeInTheDocument();
   });
 });
