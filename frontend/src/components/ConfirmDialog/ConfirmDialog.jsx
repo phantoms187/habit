@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import PropTypes from "prop-types";
 import {
   Actions,
@@ -25,7 +26,8 @@ const ConfirmDialog = ({ open, title = "Are you sure?", message, onConfirm, onCa
 
   if (!open) return null;
 
-  return (
+  // Portal to body so translucent or stacked ancestors cannot cover the dialog.
+  return createPortal(
     <Backdrop role="presentation" onClick={onCancel}>
       <Dialog
         role="alertdialog"
@@ -45,7 +47,8 @@ const ConfirmDialog = ({ open, title = "Are you sure?", message, onConfirm, onCa
           </ConfirmButton>
         </Actions>
       </Dialog>
-    </Backdrop>
+    </Backdrop>,
+    document.body
   );
 };
 
