@@ -8,3 +8,7 @@ const meta = {
 export default meta;
 
 export const Default = {};
+
+export const WithYear = {
+  args: { year: 2026 }
+};

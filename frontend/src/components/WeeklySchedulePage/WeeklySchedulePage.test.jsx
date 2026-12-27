@@ -84,6 +84,46 @@ describe("Weekly schedule view", () => {
     });
   });
 
+  it("reserves the top right quarter of weekly event cards for edit and delete", async () => {
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/weekly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    const edit = await screen.findByRole("button", { name: "Edit Week walk" });
+    expect(edit.parentElement.parentElement).toContainElement(screen.getByText("Week walk"));
+    const css = Array.from(document.querySelectorAll("style[data-styled]"))
+      .map((style) => style.textContent)
+      .join("");
+    expect(css).toContain("grid-template-columns:minmax(0,3fr) minmax(0,1fr)");
+  });
+
+  it("edits a weekly event with a duration", async () => {
+    const user = userEvent.setup();
+    api.updateScheduleItem.mockResolvedValue({});
+    renderWithTheme(
+      <MemoryRouter initialEntries={["/schedule/weekly"]}>
+        <Routes>
+          <Route path="/schedule/:view" element={<SchedulePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Edit Week walk" }));
+    await user.type(screen.getByLabelText("Duration"), "1 hr");
+    expect(screen.getByLabelText("Event end time")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(api.updateScheduleItem).toHaveBeenCalledWith(
+        20,
+        expect.objectContaining({ starts_at: "08:00", ends_at: "09:00" })
+      )
+    );
+  });
+
   it("stacks days below 720px and lays them out in seven columns from 720px up", async () => {
     renderWithTheme(
       <MemoryRouter initialEntries={["/schedule/weekly"]}>

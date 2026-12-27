@@ -16,7 +16,7 @@ import {
   ScheduleEntryCard,
   TitleToggle
 } from "../ScheduleList/ScheduleList.styles";
-import { DetailActions, DetailPanel, DetailTime, InlineEntryChrome } from "./DayAgenda.styles";
+import { DetailActions, DetailPanel, DetailTime, EntrySummary, InlineEntryChrome } from "./DayAgenda.styles";
 
 const formatRange = (startsAt, endsAt) =>
   withNextDayLabel(
@@ -62,6 +62,17 @@ const DayAgendaEntry = ({
     onEdit(item);
   };
 
+  const titleToggle = (
+    <TitleToggle
+      type="button"
+      aria-expanded={expandOnClick ? open : undefined}
+      tabIndex={expandOnClick ? undefined : -1}
+      onClick={toggleExpand}
+    >
+      {item.title}
+    </TitleToggle>
+  );
+
   const cardDetails = (
     <>
       {showCardTime ? (
@@ -91,15 +102,14 @@ const DayAgendaEntry = ({
         $color={tint}
       >
         <Chrome>
-          <TitleToggle
-            type="button"
-            aria-expanded={expandOnClick ? open : undefined}
-            tabIndex={expandOnClick ? undefined : -1}
-            onClick={toggleExpand}
-          >
-            {item.title}
-          </TitleToggle>
-          {inlineDetails ? cardDetails : null}
+          {inlineDetails ? (
+            <EntrySummary>
+              {titleToggle}
+              {cardDetails}
+            </EntrySummary>
+          ) : (
+            titleToggle
+          )}
           {showActions ? (
             <MiniActions>
               {canEdit ? (

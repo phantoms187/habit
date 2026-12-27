@@ -10,8 +10,10 @@ import Card from "../Card";
 import { useConfirmDelete } from "../ConfirmDialog";
 import TextArea from "../TextArea";
 import { Input } from "../TextInput/TextInput.styles";
-import TimePicker, { formatClock } from "../TimePicker/TimePicker";
+import EventTimeFields from "../EventTimeFields";
+import { formatClock } from "../TimePicker/TimePicker";
 import { withNextDayLabel } from "../../utils/scheduleTime";
+import { DURATION_ERROR, effectiveEndTime, isInvalidDuration } from "../../utils/eventDuration";
 import {
   AddEvent,
   CategoryField,
@@ -35,7 +37,6 @@ import {
   FieldLabel,
   TitleField,
   TitleRow,
-  TimeRow,
   GridLane,
   GridRow,
   HourRail,
@@ -196,6 +197,7 @@ const emptyEvent = {
   eventTitle: "",
   eventStart: "",
   eventEnd: "",
+  eventDuration: "",
   eventDescription: "",
   category: "",
   customCategory: "",
@@ -207,7 +209,7 @@ const formSnapshot = (form) =>
   JSON.stringify({
     eventTitle: form.eventTitle.trim(),
     eventStart: form.eventStart || "",
-    eventEnd: form.eventEnd || "",
+    eventEnd: effectiveEndTime(form.eventStart, form.eventEnd, form.eventDuration) || "",
     eventDescription: form.eventDescription.trim(),
     category: form.customOpen ? form.customCategory.trim() : form.category || "",
     customColor: form.customOpen ? (form.customColor || DEFAULT_CUSTOM_COLOR).toUpperCase() : "",
@@ -272,6 +274,7 @@ const ScheduleList = ({ items, onAdd, onUpdate, onDelete }) => {
       eventTitle: item.title || "",
       eventStart: item.starts_at || "",
       eventEnd: item.ends_at || "",
+      eventDuration: "",
       eventDescription: item.description || "",
       category: isPreset ? item.category : "",
       customCategory: isCustom ? item.category : "",
@@ -308,11 +311,16 @@ const ScheduleList = ({ items, onAdd, onUpdate, onDelete }) => {
       setFormError("Pick or type a start time.");
       return;
     }
+    if (isInvalidDuration(eventForm.eventDuration)) {
+      setFormError(DURATION_ERROR);
+      return;
+    }
     const isCustom = Boolean(eventForm.customOpen && selectedCategory);
     const payload = {
       title: eventForm.eventTitle.trim(),
       starts_at: eventForm.eventStart,
-      ends_at: eventForm.eventEnd || null,
+      ends_at:
+        effectiveEndTime(eventForm.eventStart, eventForm.eventEnd, eventForm.eventDuration) || null,
       description: eventForm.eventDescription.trim(),
       category: selectedCategory || null,
       category_color: isCustom
@@ -585,20 +593,20 @@ More than {MAX_OVERLAP_COLS} events overlap at once — ask trip. before guessin
               </Button>
             </TitleRow>
           </TitleField>
-          <TimeRow>
-            <TimePicker
-              id="event-start"
-              label="Event start time"
-              value={eventForm.eventStart}
-              onChange={(eventStart) => setEventForm((current) => ({ ...current, eventStart }))}
-            />
-            <TimePicker
-              id="event-end"
-              label="Event end time"
-              value={eventForm.eventEnd}
-              onChange={(eventEnd) => setEventForm((current) => ({ ...current, eventEnd }))}
-            />
-          </TimeRow>
+          <EventTimeFields
+            idPrefix="event"
+            start={eventForm.eventStart}
+            end={eventForm.eventEnd}
+            duration={eventForm.eventDuration}
+            onChange={({ start, end, duration }) =>
+              setEventForm((current) => ({
+                ...current,
+                eventStart: start,
+                eventEnd: end,
+                eventDuration: duration
+              }))
+            }
+          />
           <CategoryField>
             <FieldLabel id="event-category-label">Category</FieldLabel>
             <CategoryOptions role="group" aria-labelledby="event-category-label">

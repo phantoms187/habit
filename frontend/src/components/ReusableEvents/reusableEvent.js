@@ -1,5 +1,6 @@
 import { allDayScheduleTimes } from "../../utils/allDay";
 import { DEFAULT_CUSTOM_COLOR, PRESET_CATEGORIES } from "../../utils/categories";
+import { effectiveEndTime } from "../../utils/eventDuration";
 
 export const emptyForm = {
   title: "",
@@ -35,8 +36,10 @@ export const payloadFromForm = (form) => {
 };
 
 /** Copy a reusable event's details into a new schedule item at the chosen time. */
-export const scheduleItemFromEvent = (event, { start, end, allDay }) => {
-  const times = allDay ? allDayScheduleTimes() : { starts_at: start, ends_at: end || null };
+export const scheduleItemFromEvent = (event, { start, end, duration, allDay }) => {
+  const times = allDay
+    ? allDayScheduleTimes()
+    : { starts_at: start, ends_at: effectiveEndTime(start, end, duration) || null };
   return {
     title: event.title,
     starts_at: times.starts_at,

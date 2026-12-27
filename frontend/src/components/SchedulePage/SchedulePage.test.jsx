@@ -90,6 +90,39 @@ describe("SchedulePage", () => {
     expect(api.fetchDay).toHaveBeenCalledWith("2026-11-28");
   });
 
+  it("shows the selected day's year beside the header logo", async () => {
+    renderSchedule("/schedule/daily?date=2027-03-04");
+    await screen.findByText("Walk");
+    const year = screen.getByText("2027");
+    expect(screen.getByRole("link", { name: "Habit home" }).nextElementSibling).toBe(year);
+  });
+
+  it("hides the header year on the weekly schedule only", async () => {
+    const user = userEvent.setup();
+    renderSchedule("/schedule/weekly?date=2027-03-04");
+    await screen.findByLabelText("Weekly schedule");
+    const logo = screen.getByRole("link", { name: "Habit home" });
+    expect(logo.nextElementSibling).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: "Monthly" }));
+    expect(logo.nextElementSibling).toHaveTextContent("2027");
+  });
+
+  it("gives the daily schedule two thirds of the width beside reusable events", async () => {
+    renderSchedule();
+    const walk = await screen.findByText("Walk");
+    const reusable = screen.getByText("Reusable Events");
+    const grid = walk.closest("[data-daily-grid]");
+    expect(grid.children).toHaveLength(2);
+    expect(grid.children[0]).toContainElement(walk);
+    expect(grid.children[1]).toContainElement(reusable);
+
+    const css = Array.from(document.querySelectorAll("style[data-styled]"))
+      .map((style) => style.textContent)
+      .join("");
+    expect(css).toMatch(/@media \(min-width:901px\)\{[^}]*grid-template-columns:minmax\(0,2fr\) minmax\(0,1fr\)/);
+  });
+
   it("keeps the view switcher under the date in the header", async () => {
     renderSchedule();
     expect(await screen.findByText("Walk")).toBeInTheDocument();

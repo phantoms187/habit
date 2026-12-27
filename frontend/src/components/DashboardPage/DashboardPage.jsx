@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import Button from "../Button";
 import DailyBoard from "../Dashboard/DailyBoard";
-import { HeaderActions, HeaderTodayStack, HeaderYear } from "../Header/Header.styles";
+import { HeaderActions } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
 import { periodYear, renderPeriodNav } from "../SchedulePage/periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "../SchedulePage/ScheduleViewSwitcher";
@@ -59,6 +59,7 @@ const DashboardPage = () => {
 
   return (
     <SidebarLayout
+      year={periodYear(activeView, date, weekStart, monthStart)}
       nav={
         <HeaderTimeframe>
           {periodNav}
@@ -71,14 +72,9 @@ const DashboardPage = () => {
       }
       action={
         <HeaderActions>
-          <HeaderTodayStack>
-            <Button variant="header" compact onClick={onToday}>
-              Today
-            </Button>
-            <HeaderYear aria-hidden="true">
-              {periodYear(activeView, date, weekStart, monthStart)}
-            </HeaderYear>
-          </HeaderTodayStack>
+          <Button variant="header" compact onClick={onToday}>
+            Today
+          </Button>
           <UserButton />
         </HeaderActions>
       }

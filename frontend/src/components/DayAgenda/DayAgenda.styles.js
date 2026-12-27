@@ -1,14 +1,28 @@
 import styled from "styled-components";
-import { CategoryTag, EntryChrome, EntryTime, TitleToggle } from "../ScheduleList/ScheduleList.styles";
+import { CategoryTag, EntryChrome, EntryTime, MiniActions, TitleToggle } from "../ScheduleList/ScheduleList.styles";
 
-/** Keep the agenda title, time and category in one row when space permits. */
+/** Title, time and category sit on the left; edit and delete stay on the right. */
 export const InlineEntryChrome = styled(EntryChrome)`
+  gap: 0.45rem;
+
+  > ${MiniActions} {
+    margin-left: auto;
+  }
+`;
+
+export const EntrySummary = styled.div`
+  flex: 1 1 auto;
+  display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 0.45rem;
+  min-width: 0;
 
   > ${TitleToggle} {
-    flex: 1 1 3rem;
-    min-width: min(3rem, 100%);
+    flex: 0 1 auto;
+    display: block;
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   > ${EntryTime} {
@@ -58,41 +72,6 @@ export const AllDayCheck = styled.label`
 export const DailyTaskCheck = styled(AllDayCheck)`
   align-self: flex-start;
   margin: 0;
-`;
-
-export const TimeRowWithAllDay = styled.div`
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 0.5rem;
-
-  &:has([role="listbox"]) {
-    align-items: start;
-
-    > ${AllDayCheck} {
-      margin-top: var(--all-day-open-offset, 2.75rem);
-    }
-  }
-
-  @media (max-width: 520px) {
-    grid-template-columns: minmax(0, 1fr) auto;
-
-    & > *:nth-child(1) {
-      grid-column: 1;
-      grid-row: 1;
-    }
-
-    & > *:nth-child(2) {
-      grid-column: 1 / -1;
-      grid-row: 2;
-    }
-
-    & > *:nth-child(3) {
-      grid-column: 2;
-      grid-row: 1;
-    }
-  }
 `;
 
 export const DetailActions = styled.div`

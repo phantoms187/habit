@@ -20,7 +20,7 @@ const pathForSection = (section, pathname) => {
   return `/${section}/${view}`;
 };
 
-const SidebarLayout = ({ children, nav = null, action = null }) => {
+const SidebarLayout = ({ children, year = null, nav = null, action = null }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const touchStart = useRef(null);
@@ -55,7 +55,7 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
 
   return (
     <Shell>
-      <Header nav={nav} action={action} />
+      <Header year={year} nav={nav} action={action} />
       <PageBody>
         <Sidebar aria-label="App navigation">
           <SidebarButton type="button" $active={onDashboard} onClick={goDashboard}>
@@ -84,6 +84,7 @@ const SidebarLayout = ({ children, nav = null, action = null }) => {
 
 SidebarLayout.propTypes = {
   children: PropTypes.node,
+  year: PropTypes.number,
   nav: PropTypes.node,
   action: PropTypes.node
 };

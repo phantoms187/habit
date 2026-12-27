@@ -1,6 +1,5 @@
 import styled, { css } from "styled-components";
 import { MOBILE_VIEWPORT_MAX_PX } from "../../hooks/useIsMobileViewport";
-import { TimeRowWithAllDay } from "../DayAgenda/DayAgenda.styles";
 import { TitleRow } from "../ScheduleList/ScheduleList.styles";
 
 export { Status } from "../Dashboard/Dashboard.styles";
@@ -33,27 +32,9 @@ const narrowDailyFormCss = css`
       flex-basis: 100%;
     }
   }
-
-  ${TimeRowWithAllDay} {
-    --all-day-open-offset: 0;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-
-    > *:nth-child(1),
-    > *:nth-child(2) {
-      grid-column: auto;
-      grid-row: auto;
-    }
-
-    > *:nth-child(3) {
-      grid-column: 1 / -1;
-      grid-row: auto;
-      justify-self: start;
-      margin-bottom: 0;
-    }
-  }
 `;
 
-/** Daily view: schedule and reusable events side by side; stacked on mobile. */
+/** Daily view: schedule takes two thirds beside reusable events; stacked on mobile. */
 export const DailyScheduleGrid = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -63,7 +44,14 @@ export const DailyScheduleGrid = styled.div`
   max-width: 100%;
 
   @media (min-width: ${DAILY_COLUMNS_MIN_PX}px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  /* The narrower reusable events panel puts its form buttons under the title. */
+  @media (min-width: ${DAILY_COLUMNS_MIN_PX}px) and (max-width: 1800px) {
+    > :nth-child(2) {
+      ${narrowDailyFormCss}
+    }
   }
 
   @media (max-width: 520px), (min-width: ${DAILY_COLUMNS_MIN_PX}px) and (max-width: 1200px) {

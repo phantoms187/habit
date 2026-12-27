@@ -138,6 +138,20 @@ describe("ScheduleList", () => {
     });
   });
 
+  it("adds a schedule block using a duration", async () => {
+    const user = userEvent.setup();
+    const onAdd = jest.fn();
+    renderWithTheme(<ScheduleList items={[]} onAdd={onAdd} onDelete={jest.fn()} />);
+
+    await user.click(screen.getByText("Add Event"));
+    await user.type(screen.getByLabelText("Event title"), "Garden");
+    await user.type(screen.getByLabelText("Event start time"), "8:00am{Enter}");
+    await user.type(screen.getByLabelText("Duration"), "30 min");
+    expect(screen.getByLabelText("Event end time")).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Add event" }));
+    expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ starts_at: "08:00", ends_at: "08:30" }));
+  });
+
   it("adds an event with a preset category tag", async () => {
     const user = userEvent.setup();
     const onAdd = jest.fn();

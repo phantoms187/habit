@@ -4,7 +4,7 @@ import WeekPicker from "../WeekPicker";
 import { endOfWeekSaturday, parseLocalIsoDate } from "../../utils/localDate";
 
 /**
- * Year for the header corner under Today (not inside the centered date cluster).
+ * Year shown beside the header logo (not inside the centered date cluster).
  * Daily → selected day; weekly → Saturday of the week; monthly → month start.
  */
 export const periodYear = (activeView, date, weekStart, monthStart) => {

@@ -134,6 +134,34 @@ describe("ReusableEvents", () => {
     await waitFor(() => expect(screen.queryByLabelText("Start time")).not.toBeInTheDocument());
   });
 
+  it("keeps the category beside the title and the actions apart", () => {
+    renderList();
+    const summary = screen.getByRole("button", { name: "Walk" }).parentElement;
+    expect(screen.getByText("dogs").parentElement).toBe(summary);
+    const actions = screen.getByRole("button", { name: "Edit reusable event Walk" }).parentElement;
+    expect(summary.nextElementSibling).toBe(actions);
+    expect(actions).toHaveStyle({ marginLeft: "auto" });
+  });
+
+  it("schedules a reusable event using a duration", async () => {
+    const user = userEvent.setup();
+    const { onSchedule } = renderList();
+    await user.click(screen.getByRole("button", { name: "Walk" }));
+    await typeTime(user, "Start time", "9:00am");
+    await user.type(screen.getByLabelText("Duration"), "30");
+    expect(screen.getByLabelText("End time")).toBeDisabled();
+    expect(screen.getByLabelText("End time")).toHaveValue("9:30am");
+
+    await user.clear(screen.getByLabelText("Duration"));
+    expect(screen.getByLabelText("End time")).toBeEnabled();
+
+    await user.type(screen.getByLabelText("Duration"), "2h");
+    await user.click(screen.getByRole("button", { name: "Add to schedule" }));
+    expect(onSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({ starts_at: "09:00", ends_at: "11:00" })
+    );
+  });
+
   it("carries custom colors and supports all day", async () => {
     const user = userEvent.setup();
     const { onSchedule } = renderList();
