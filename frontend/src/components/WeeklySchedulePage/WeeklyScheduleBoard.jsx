@@ -19,12 +19,12 @@ import {
   formatLocalIsoDate
 } from "../../utils/localDate";
 import {
-  Board,
   LoadingOverlay,
   LoadingSpinner,
   NotesSlot,
   Status
 } from "../Dashboard/Dashboard.styles";
+import { WeekBoard } from "./WeeklySchedulePage.styles";
 
 const emptyDay = {
   schedule_items: [],
@@ -118,7 +118,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
 
   const weekNotes = days.flatMap((day) => day.notes || []);
 
-  // Match Android WeekSchedule: full-width DayScheduleCard stack (24px gap via Board).
+  // Day cards stack below 720px (like Android WeekSchedule) and form columns from 720px up.
   return (
     <>
       {showSpinner ? (
@@ -127,7 +127,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
         </LoadingOverlay>
       ) : null}
       {error ? <Status $error>{error}</Status> : null}
-      <Board aria-label="Weekly schedule">
+      <WeekBoard aria-label="Weekly schedule">
         {days.map((day) => (
           <DayAgenda
             key={day.date}
@@ -145,7 +145,7 @@ const WeeklyScheduleBoard = ({ weekStart }) => {
             onDelete={(note) => run(() => deleteNote(note.id))}
           />
         </NotesSlot>
-      </Board>
+      </WeekBoard>
     </>
   );
 };
