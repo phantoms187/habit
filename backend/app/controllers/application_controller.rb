@@ -31,6 +31,7 @@ class ApplicationController < ActionController::API
       email = payload["email"].presence || payload.dig("email_addresses", 0)
       user.email = email if email.present?
     end
+    DemoHabitSeeder.refresh_for_user!(@current_user)
   rescue ClerkJwtVerifier::Error => e
     status = e.message.include?("not configured") ? :service_unavailable : :unauthorized
     render json: { error: e.message }, status: status
