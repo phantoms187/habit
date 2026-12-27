@@ -349,6 +349,8 @@ module GoogleCalendar
 
     def handle_cancelled!(event)
       item = find_linked_item(event)
+      # A deleted duplicate copy still carries the original item's id.
+      item = nil if item&.google_event_id.present? && item.google_event_id != event["id"]
       unless item
         @stats[:skipped] += 1
         return

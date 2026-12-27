@@ -43,6 +43,7 @@ The root README still calls the integration a sketch, but current Rails code imp
 - Google Clerk identity stays separate from Habit Calendar OAuth. Google-associated accounts receive a one-time import/sync decision; no generic Connect button for email-only users.
 - Pull enumerates calendars, paginates events, stores per-calendar sync tokens as JSON, does full backfill for stale/legacy tokens, handles expired tokens, maps event/category colors; Google wins on pull. Push service targets the connection's configured calendar and suppresses echo writes.
 - `DELETE google_calendar/connection` and `POST google_calendar/notifications` are still explicitly not implemented. `BACKLOG.md` lists webhook-driven push notifications as an alternative to polling. Host cron configuration does not prove background polling is operational.
+- Each create/update push sends one Google request and stores the returned event id. Pushes for the same schedule item are serialized with a Postgres advisory lock, and an already linked item is patched instead of inserted again. A cancelled Google event does not remove an item that is linked to a different event id.
 - Potential follow-up to investigate (not a confirmed bug): multi-calendar imports versus push service's configured-calendar target; token storage/encryption and scoped event identity should be reviewed before broadening sync. Validate with isolated test data, not production calendars.
 
 ## Local development and validation

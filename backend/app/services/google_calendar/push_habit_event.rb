@@ -16,6 +16,7 @@ module GoogleCalendar
     class ApiError < Error; end
 
     EVENTS_BASE = "https://www.googleapis.com/calendar/v3/calendars".freeze
+    PUSH_LOCK_OFFSET = 7_340_000_000_000
 
     class << self
       def call(user:, schedule_item:, action:)
@@ -41,10 +42,12 @@ module GoogleCalendar
       calendar_id = connection.calendar_id.presence || "primary"
 
       case @action
-      when :create
-        create_event!(connection: connection, calendar_id: calendar_id, access_token: access_token)
-      when :update
-        update_event!(connection: connection, calendar_id: calendar_id, access_token: access_token)
+      when :create, :update
+        # Both insert when unlinked and patch when linked, so a replayed or
+        # concurrent push cannot add a second Google event.
+        with_push_lock do
+          update_event!(connection: connection, calendar_id: calendar_id, access_token: access_token)
+        end
       when :destroy
         destroy_event!(calendar_id: calendar_id, access_token: access_token)
       else
@@ -53,6 +56,25 @@ module GoogleCalendar
     end
 
     private
+
+    def with_push_lock
+      return yield unless @schedule_item.persisted?
+
+      lock_key = PUSH_LOCK_OFFSET + @schedule_item.id.to_i
+      ScheduleItem.connection_pool.with_connection do |db|
+        db.execute("SELECT pg_advisory_lock(#{lock_key})")
+        begin
+          begin
+            @schedule_item.reload
+          rescue ActiveRecord::RecordNotFound
+            return :skipped_missing_item
+          end
+          yield
+        ensure
+          db.execute("SELECT pg_advisory_unlock(#{lock_key})")
+        end
+      end
+    end
 
     def create_event!(connection:, calendar_id:, access_token:)
       body = EventMapper.to_google_event(@schedule_item)
@@ -142,7 +164,7 @@ module GoogleCalendar
         return {} if allow_404 && code == 404
         return {} if method == Net::HTTP::Delete && code.between?(200, 299)
 
-        parse_response!(response)
+        return parse_response!(response)
       end
     rescue SocketError, Timeout::Error, Errno::ECONNREFUSED, Errno::EHOSTUNREACH => e
       raise ApiError, "Google Calendar push failed (#{e.message})"
