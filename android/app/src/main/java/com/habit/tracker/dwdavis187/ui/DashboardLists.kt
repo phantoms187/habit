@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,6 +65,8 @@ import com.habit.tracker.dwdavis187.api.HabitApi
 import com.habit.tracker.dwdavis187.api.Recording
 import com.habit.tracker.dwdavis187.api.TimesEntry
 import com.habit.tracker.dwdavis187.api.Todo
+import com.habit.tracker.dwdavis187.time.DaysUntilMath
+import com.habit.tracker.dwdavis187.time.LocalDates
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -129,7 +132,7 @@ fun DailyDashboard(
     onError: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val month = date.take(7)
+    val month = LocalDates.today().take(7)
     var daysUntil by remember { mutableStateOf<List<DaysUntilEntry>>(emptyList()) }
     var dogs by remember { mutableStateOf<List<DogActivity>>(emptyList()) }
     var times by remember { mutableStateOf<List<TimesEntry>>(emptyList()) }
@@ -177,7 +180,7 @@ fun DailyDashboard(
     val tasksCard: @Composable () -> Unit = {
         TaskEditorCard(
             todos = day?.todos.orEmpty(),
-            onAdd = { title -> save { api.createTodo(date, title) } },
+            onAdd = { title, category, color -> save { api.createTodo(date, title, category, color) } },
             onToggle = { todo -> save { api.updateTodo(todo.id, completed = !todo.completed) } },
             onRemove = { id -> save { api.deleteTodo(id) } },
         )
@@ -220,6 +223,7 @@ fun DailyDashboard(
     }
     val daysUntilCard: @Composable () -> Unit = {
         DaysUntilEditor(
+            fromDate = date,
             entries = daysUntil,
             onAdd = { title, target -> save { api.createDaysUntil(title, target) } },
             onEdit = { id, title, target -> save { api.updateDaysUntil(id, title, target) } },
@@ -317,9 +321,12 @@ private fun TitleListCard(
 ) {
     var open by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
+    val confirm = rememberConfirmDelete()
     BoardCard(title, subtitle, if (open) "close" else addLabel, { open = !open; draft = "" }) {
         if (items.isEmpty() && !open) EmptyLine(empty)
-        items.forEach { (id, label) -> ItemRow(label, onRemove = { onRemove(id) }) }
+        items.forEach { (id, label) ->
+            ItemRow(label, onRemove = { confirm.request(label) { onRemove(id) } })
+        }
         if (open) {
             DraftField(draft, fieldLabel, { draft = it }) {
                 val next = draft.trim()
@@ -331,6 +338,7 @@ private fun TitleListCard(
             }
         }
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 /** Exercise entries match health category schedule bubbles (fill, chip, bold title). */
@@ -342,6 +350,7 @@ private fun ExerciseListCard(
 ) {
     var open by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
+    val confirm = rememberConfirmDelete()
     BoardCard(
         title = "Exercise",
         subtitle = "ripped yet?",
@@ -350,7 +359,7 @@ private fun ExerciseListCard(
     ) {
         if (items.isEmpty() && !open) EmptyLine("No exercise chosen yet.")
         items.forEach { (id, label) ->
-            ExerciseHealthEntry(title = label, onRemove = { onRemove(id) })
+            ExerciseHealthEntry(title = label, onRemove = { confirm.request(label) { onRemove(id) } })
         }
         if (open) {
             DraftField(draft, "Exercise for the day", { draft = it }) {
@@ -363,6 +372,7 @@ private fun ExerciseListCard(
             }
         }
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 @Composable
@@ -413,28 +423,68 @@ private fun ExerciseHealthEntry(title: String, onRemove: () -> Unit) {
 @Composable
 private fun TaskEditorCard(
     todos: List<Todo>,
-    onAdd: (String) -> Unit,
+    onAdd: (String, String?, String?) -> Unit,
     onToggle: (Todo) -> Unit,
     onRemove: (Long) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
-    BoardCard("Tasks", "Keep the list short enough to finish", if (open) "close" else "Add Task +", { open = !open; draft = "" }) {
+    var category by remember { mutableStateOf("") }
+    var customCategory by remember { mutableStateOf("") }
+    var customColor by remember { mutableStateOf(DEFAULT_CUSTOM_COLOR) }
+    var customOpen by remember { mutableStateOf(false) }
+    val confirm = rememberConfirmDelete()
+    BoardCard("Tasks", "Keep the list short enough to finish", if (open) "close" else "Add Task +", {
+        open = !open
+        draft = ""
+        category = ""
+        customCategory = ""
+        customColor = DEFAULT_CUSTOM_COLOR
+        customOpen = false
+    }) {
         if (todos.isEmpty() && !open) EmptyLine("No todos yet. Add one small thing.")
         todos.forEach { todo ->
-            TaskCategoryEntry(todo = todo, onToggle = { onToggle(todo) }, onRemove = { onRemove(todo.id) })
+            TaskCategoryEntry(todo = todo, onToggle = { onToggle(todo) }, onRemove = { confirm.request(todo.title) { onRemove(todo.id) } })
         }
         if (open) {
             DraftField(draft, "New todo", { draft = it }) {
                 val next = draft.trim()
                 if (next.isNotEmpty()) {
-                    onAdd(next)
+                    val selected = if (customOpen) customCategory.trim() else category
+                    val isCustom = customOpen && selected.isNotEmpty()
+                    onAdd(
+                        next,
+                        selected.ifBlank { null },
+                        if (isCustom) normalizeHex(customColor.ifBlank { DEFAULT_CUSTOM_COLOR }) else null,
+                    )
                     draft = ""
+                    category = ""
+                    customCategory = ""
+                    customOpen = false
                     open = false
                 }
             }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                PRESET_CATEGORIES.forEach { name ->
+                    CategoryChip(name, !customOpen && category == name) {
+                        category = name
+                        customOpen = false
+                        customCategory = ""
+                        customColor = DEFAULT_CUSTOM_COLOR
+                    }
+                }
+                CategoryChip("+", customOpen, label = "Add custom category") {
+                    category = ""
+                    customOpen = true
+                }
+            }
+            if (customOpen) {
+                DraftField(customCategory, "Type a category", { customCategory = it.take(40) }) {}
+                DraftField(customColor, "#RRGGBB", { customColor = it }, keyboard = KeyboardType.Ascii) {}
+            }
         }
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 /** Task rows match schedule bubbles: full category gradient surface + outline chip. */
@@ -502,6 +552,7 @@ private fun NoteEditorCard(
     var open by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    val confirm = rememberConfirmDelete()
     BoardCard("Notes", "Leave a trail for tomorrow", if (open) "close" else "Add Note +", {
         open = !open
         title = ""
@@ -509,7 +560,7 @@ private fun NoteEditorCard(
     }) {
         if (notes.isEmpty() && !open) EmptyLine("No notes yet.")
         notes.forEach { note ->
-            ItemRow(note.title.ifBlank { note.body }, detail = if (note.title.isBlank()) null else note.body, onRemove = { onRemove(note.id) })
+            ItemRow(note.title.ifBlank { note.body }, detail = if (note.title.isBlank()) null else note.body, onRemove = { confirm.request(note.title.ifBlank { note.body }) { onRemove(note.id) } })
         }
         if (open) {
             DraftField(title, "Title", { title = it }) {}
@@ -524,6 +575,7 @@ private fun NoteEditorCard(
             }
         }
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 @Composable
@@ -534,6 +586,7 @@ private fun RecordingsCard(
     onRemove: (Long) -> Unit,
 ) {
     val context = LocalContext.current
+    val confirm = rememberConfirmDelete()
     var open by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -552,7 +605,7 @@ private fun RecordingsCard(
         if (recordings.isEmpty() && !open) EmptyLine("No recordings yet.")
         recordings.forEach { recording ->
             val detail = if (recording.byteSize > 0) "${recording.byteSize} bytes" else "Saved for $date"
-            ItemRow(recording.name, detail = detail, onRemove = { onRemove(recording.id) })
+            ItemRow(recording.name, detail = detail, onRemove = { confirm.request(recording.name) { onRemove(recording.id) } })
         }
         if (open) {
             DraftField(name, "Recording name", { name = it }) {
@@ -573,11 +626,13 @@ private fun RecordingsCard(
             )
         }
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DaysUntilEditor(
+    fromDate: String,
     entries: List<DaysUntilEntry>,
     onAdd: (String, String) -> Unit,
     onEdit: (Long, String, String) -> Unit,
@@ -586,6 +641,7 @@ private fun DaysUntilEditor(
     var dialogOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Long?>(null) }
     var title by remember { mutableStateOf("") }
+    val confirm = rememberConfirmDelete()
     val editingEntry = entries.firstOrNull { it.id == editing }
     BoardCard("Days until", null, if (dialogOpen) "close" else "Add countdown +", {
         dialogOpen = !dialogOpen
@@ -594,11 +650,16 @@ private fun DaysUntilEditor(
     }) {
         if (entries.isEmpty() && !dialogOpen) EmptyLine("Nothing on the horizon.")
         entries.forEach { entry ->
-            ItemRow(entry.title, detail = entry.date, onEdit = {
-                editing = entry.id
-                title = entry.title
-                dialogOpen = true
-            }, onRemove = { onRemove(entry.id) })
+            val days = DaysUntilMath.calendarDaysUntil(fromDate, entry.date)
+            ItemRow(
+                DaysUntilMath.formatDaysUntilLine(entry.title, days),
+                onEdit = {
+                    editing = entry.id
+                    title = entry.title
+                    dialogOpen = true
+                },
+                onRemove = { confirm.request(entry.title) { onRemove(entry.id) } },
+            )
         }
     }
     if (dialogOpen) {
@@ -622,6 +683,7 @@ private fun DaysUntilEditor(
             },
         )
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -716,6 +778,7 @@ private fun DogsEditor(
     var open by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Long?>(null) }
     var title by remember { mutableStateOf("") }
+    val confirm = rememberConfirmDelete()
     BoardCard("Dogs", null, if (open) "close" else "Add activity +", {
         open = !open
         editing = null
@@ -727,7 +790,7 @@ private fun DogsEditor(
                 editing = dog.id
                 title = dog.title
                 open = true
-            }, onRemove = { onRemove(dog.id) })
+            }, onRemove = { confirm.request(dog.title) { onRemove(dog.id) } })
         }
         if (open) {
             DraftField(title, "Activity", { title = it }) {
@@ -742,6 +805,7 @@ private fun DogsEditor(
             }
         }
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 @Composable
@@ -753,6 +817,7 @@ private fun TimesEditor(
 ) {
     var open by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("") }
+    val confirm = rememberConfirmDelete()
     BoardCard("Times this month", null, if (open) "close" else "Add tracker +", {
         open = !open
         title = ""
@@ -779,7 +844,7 @@ private fun TimesEditor(
                 CountButton("+", "Increase ${entry.title}") {
                     onCount(entry, entry.count + 1)
                 }
-                RemoveButton { onRemove(entry.id) }
+                RemoveButton { confirm.request(entry.title) { onRemove(entry.id) } }
             }
         }
         if (open) {
@@ -793,6 +858,7 @@ private fun TimesEditor(
             }
         }
     }
+    ConfirmDeleteDialog(confirm)
 }
 
 @Composable
