@@ -21,7 +21,8 @@ export const theme = {
   },
   fonts: {
     display: '"Fraunces", "Times New Roman", serif',
-    body: '"Nunito", "Segoe UI", sans-serif'
+    body: '"Nunito", "Segoe UI", sans-serif',
+    journal: '"Nunito", "Segoe UI", sans-serif'
   },
   radii: {
     sm: "8px",

@@ -3,6 +3,7 @@ import AuthTokenBridge from "./components/AuthTokenBridge/AuthTokenBridge";
 import DashboardPage from "./components/DashboardPage";
 import GoogleCalendarImportPrompt from "./components/GoogleCalendarImportPrompt";
 import Landing from "./components/Landing";
+import JournalPage from "./components/JournalPage";
 import RequireAuth from "./components/RequireAuth/RequireAuth";
 import SchedulePage from "./components/SchedulePage";
 import SignInPage from "./components/SignInPage/SignInPage";
@@ -22,6 +23,15 @@ const App = () => (
         element={
           <RequireAuth>
             <DashboardPage />
+          </RequireAuth>
+        }
+      />
+      <Route path="/journal" element={<Navigate to="/journal/daily" replace />} />
+      <Route
+        path="/journal/:view"
+        element={
+          <RequireAuth>
+            <JournalPage />
           </RequireAuth>
         }
       />

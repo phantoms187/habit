@@ -1,6 +1,6 @@
 # Habit
 
-A daily habit tracker with a React frontend, a Rails API, and PostgreSQL. Each day has a todo list, a schedule, and notes. The UI uses an earthy palette centered on dark forest green.
+A daily habit tracker with a React frontend, a Rails API, and PostgreSQL. Each day has a todo list, a schedule, notes, and journal entries. The UI uses an earthy palette centered on dark forest green.
 
 ## Project layout
 
@@ -51,6 +51,15 @@ API examples:
 - `POST /api/v1/todos` with `{ "date": "2026-11-13", "todo": { "title": "Walk" } }`
 - `POST /api/v1/schedule_items` with `{ "date": "...", "schedule_item": { "title": "Deep work", "starts_at": "09:00", "ends_at": "11:30" } }`
 - `POST /api/v1/notes` with `{ "date": "...", "note": { "title": "Intention", "body": "..." } }`
+- `GET /api/v1/journal_entries?start=2026-11-09&end=2026-11-15`
+- `POST /api/v1/journal_entries` with `{ "journal_entry": { "date": "2026-11-13", "title": "Quiet morning", "body": "..." } }`
+- `PATCH /api/v1/journal_entries/:id` with `{ "journal_entry": { "title": "Slow morning", "body": "..." } }`
+- `GET /api/v1/journal_notes?week_start=2026-11-08`
+- `POST /api/v1/journal_notes` with `{ "journal_note": { "week_start": "2026-11-08", "title": "Focus", "body": "..." } }`
+- `DELETE /api/v1/journal_notes/:id`
+- `GET /api/v1/journal_month_notes?month_start=2026-11-01`
+- `POST /api/v1/journal_month_notes` with `{ "journal_month_note": { "month_start": "2026-11-01", "title": "Theme", "body": "..." } }`
+- `DELETE /api/v1/journal_month_notes/:id`
 
 ## Auth (Clerk Hobby)
 

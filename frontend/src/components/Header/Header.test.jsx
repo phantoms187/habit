@@ -27,6 +27,44 @@ describe("Header", () => {
     expect(screen.getByRole("heading", { name: "Habit" })).toHaveStyle({ fontSize: "1.7rem" });
   });
 
+  describe("with a date in the header", () => {
+    const renderHeader = (mobile, year = 2026) => {
+      window.matchMedia = jest.fn().mockReturnValue({
+        matches: mobile,
+        addEventListener: jest.fn(),
+        removeEventListener: jest.fn()
+      });
+      renderWithTheme(
+        <MemoryRouter>
+          <Header year={year} nav={<span data-testid="date">Jan 5</span>} />
+        </MemoryRouter>
+      );
+    };
+
+    afterEach(() => {
+      delete window.matchMedia;
+    });
+
+    it("puts the year above the date on desktop", () => {
+      renderHeader(false);
+      const year = screen.getByText("2026");
+      expect(year.nextElementSibling).toBe(screen.getByTestId("date"));
+      expect(getComputedStyle(year).fontFamily).toContain("Nunito");
+    });
+
+    it("keeps the year beside the logo on smaller screens", () => {
+      renderHeader(true);
+      expect(screen.getByRole("link", { name: "Habit home" }).nextElementSibling).toBe(
+        screen.getByText("2026")
+      );
+    });
+
+    it("shows no year when none is given", () => {
+      renderHeader(false, null);
+      expect(screen.getByTestId("date").previousElementSibling).toBeNull();
+    });
+  });
+
   it("navigates to /dashboard when the brand is clicked", async () => {
     const user = userEvent.setup();
     renderWithTheme(

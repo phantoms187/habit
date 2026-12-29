@@ -90,22 +90,23 @@ describe("SchedulePage", () => {
     expect(api.fetchDay).toHaveBeenCalledWith("2026-11-28");
   });
 
-  it("shows the selected day's year beside the header logo", async () => {
+  it("shows the selected day's year above the header date", async () => {
     renderSchedule("/schedule/daily?date=2027-03-04");
     await screen.findByText("Walk");
     const year = screen.getByText("2027");
-    expect(screen.getByRole("link", { name: "Habit home" }).nextElementSibling).toBe(year);
+    expect(year.nextElementSibling).toContainElement(screen.getByLabelText(/^Choose date/));
   });
 
   it("hides the header year on the weekly schedule only", async () => {
     const user = userEvent.setup();
     renderSchedule("/schedule/weekly?date=2027-03-04");
     await screen.findByLabelText("Weekly schedule");
-    const logo = screen.getByRole("link", { name: "Habit home" });
-    expect(logo.nextElementSibling).toBeNull();
+    expect(screen.queryByText("2027")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: "Monthly" }));
-    expect(logo.nextElementSibling).toHaveTextContent("2027");
+    expect(screen.getByText("2027").nextElementSibling).toContainElement(
+      screen.getByLabelText(/^Choose month/)
+    );
   });
 
   it("gives the daily schedule two thirds of the width beside reusable events", async () => {
