@@ -1,7 +1,10 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 
 /** Week N (28px/1.2) + gap + range (16px/1.25) — tallest period label in the header. */
 export const HEADER_PERIOD_LABEL_MIN_HEIGHT = "calc(28px * 1.2 + 0.15rem + 16px * 1.25)";
+
+const DESKTOP_MEDIA = "not all and (max-width: 900px)";
+const DESKTOP_PERIOD_LABEL_MIN_HEIGHT = "calc(32px * 1.25 + 0.15rem + 18px * 1.25)";
 
 const HEADER_NAV_BUTTON_SIZE = "1.68rem"; // 80% of the previous 2.1rem
 const HEADER_NAV_GAP = "20px";
@@ -12,7 +15,7 @@ export const DateLabel = styled.p`
   min-width: 0;
   max-width: 100%;
   text-align: center;
-  font-family: ${({ theme }) => theme.fonts.display};
+  font-family: ${({ theme, $onHeader }) => ($onHeader ? theme.fonts.body : theme.fonts.display)};
   /* Header: daily/monthly/week title 28px; week date range 16px. */
   font-size: ${({ $onHeader, $tone }) => {
     if ($tone === "weekRange") return "16px";
@@ -32,6 +35,11 @@ export const DateLabel = styled.p`
     font-size: 0.55em;
     line-height: 0;
     vertical-align: super;
+  }
+
+  @media ${DESKTOP_MEDIA} {
+    ${({ $onHeader, $tone }) =>
+      $onHeader && `font-size: ${$tone === "weekRange" ? "18px" : "32px"};`}
   }
 
   @media (max-width: 720px) {
@@ -85,7 +93,7 @@ export const DateLabelButton = styled.button`
   border: 0;
   background: transparent;
   text-align: center;
-  font-family: ${({ theme }) => theme.fonts.display};
+  font-family: ${({ theme, $onHeader }) => ($onHeader ? theme.fonts.body : theme.fonts.display)};
   font-size: ${({ $onHeader }) => ($onHeader ? "28px" : "1.2rem")};
   font-weight: 700;
   color: ${({ theme, $onHeader }) => ($onHeader ? theme.colors.white : theme.colors.forest)};
@@ -110,6 +118,10 @@ export const DateLabelButton = styled.button`
 
   @media (max-width: 720px) {
     font-size: ${({ $onHeader }) => ($onHeader ? "28px" : "1.1rem")};
+  }
+
+  @media ${DESKTOP_MEDIA} {
+    ${({ $onHeader }) => $onHeader && "font-size: 32px;"}
   }
 `;
 
@@ -141,6 +153,17 @@ export const Controls = styled.div`
   min-width: 0;
   min-height: ${HEADER_PERIOD_LABEL_MIN_HEIGHT};
   box-sizing: border-box;
+
+  ${({ $onHeader }) =>
+    $onHeader &&
+    css`
+      @media ${DESKTOP_MEDIA} {
+        &,
+        ${WeekLabelStack} {
+          min-height: ${DESKTOP_PERIOD_LABEL_MIN_HEIGHT};
+        }
+      }
+    `}
   margin: 0 auto;
   overflow: visible;
 

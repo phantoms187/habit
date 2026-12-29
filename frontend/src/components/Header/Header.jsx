@@ -1,4 +1,5 @@
 import PropTypes from "prop-types";
+import { useIsMobileViewport } from "../../hooks/useIsMobileViewport";
 import {
   ActionSlot,
   Bar,
@@ -38,31 +39,46 @@ const Header = ({
   leading = null,
   nav = null,
   action = null
-}) => (
-  <Bar $hasLeading={Boolean(leading)}>
-    {leading ? <LeadingSlot>{leading}</LeadingSlot> : null}
-    <BrandGroup>
-      <Brand to="/dashboard" aria-label="Habit home">
-        <Mark aria-hidden="true">H</Mark>
-        <Titles>
-          <h1>{title}</h1>
-          <p>{subtitle}</p>
-        </Titles>
-      </Brand>
-      {year != null ? <HeaderYear aria-hidden="true">{year}</HeaderYear> : null}
-    </BrandGroup>
-    <Tortoise aria-hidden="true" $besideYear={year != null}>
-      <TortoiseSilhouette />
-    </Tortoise>
-    <NavSlot>{nav}</NavSlot>
-    <ActionSlot>{action}</ActionSlot>
-  </Bar>
-);
+}) => {
+  const mobile = useIsMobileViewport();
+  const aboveDate = !mobile && Boolean(nav) && year != null;
+  const besideLogo = !aboveDate && year != null;
+  const yearLabel =
+    year != null ? (
+      <HeaderYear aria-hidden="true" $aboveDate={aboveDate}>
+        {year}
+      </HeaderYear>
+    ) : null;
+
+  return (
+    <Bar $hasLeading={Boolean(leading)}>
+      {leading ? <LeadingSlot>{leading}</LeadingSlot> : null}
+      <BrandGroup>
+        <Brand to="/dashboard" aria-label="Habit home">
+          <Mark aria-hidden="true">H</Mark>
+          <Titles>
+            <h1>{title}</h1>
+            <p>{subtitle}</p>
+          </Titles>
+        </Brand>
+        {besideLogo ? yearLabel : null}
+      </BrandGroup>
+      <Tortoise aria-hidden="true" $besideYear={besideLogo}>
+        <TortoiseSilhouette />
+      </Tortoise>
+      <NavSlot $stacked={aboveDate}>
+        {aboveDate ? yearLabel : null}
+        {nav}
+      </NavSlot>
+      <ActionSlot>{action}</ActionSlot>
+    </Bar>
+  );
+};
 
 Header.propTypes = {
   title: PropTypes.string,
   subtitle: PropTypes.string,
-  /** Period year shown to the right of the logo. */
+  /** Period year shown above the date on desktop and beside the logo on smaller screens. */
   year: PropTypes.number,
   leading: PropTypes.node,
   nav: PropTypes.node,
