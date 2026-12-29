@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
 import DashboardPage from "./DashboardPage";
 import * as api from "../../api/client";
-import { localIsoDate, parseLocalIsoDate, shiftLocalIsoDate } from "../../utils/localDate";
+import { localIsoDate, parseLocalIsoDate, shiftLocalIsoDate, startOfWeekSunday } from "../../utils/localDate";
 
 jest.mock("../../api/client");
 jest.mock("@clerk/react", () => ({
@@ -100,17 +100,35 @@ describe("DashboardPage", () => {
     expect(screen.queryByRole("button", { name: "Done editing" })).not.toBeInTheDocument();
   });
 
-  it("keeps non-daily views as scaffolds", async () => {
+  it("opens the weekly board from the timeframe tabs and follows week navigation", async () => {
     const user = userEvent.setup();
+    const thisWeek = startOfWeekSunday(localIsoDate());
+    api.fetchWeek.mockImplementation(async (weekStart) => ({
+      week_start: weekStart,
+      big_wins: [{ id: 1, kind: "big_win", title: `Win for ${weekStart}` }],
+      improvements: []
+    }));
     renderDashboard();
     await screen.findByText("I'm Excited about:");
 
     await user.click(screen.getByRole("tab", { name: "Weekly" }));
     expect(screen.getByRole("tab", { name: "Weekly" })).toHaveAttribute("aria-selected", "true");
-    expect(
-      screen.getByText("Weekly main page — scaffold for trip. to build out.")
-    ).toBeInTheDocument();
+    expect(await screen.findByText(`Win for ${thisWeek}`)).toBeInTheDocument();
+    expect(screen.getByText("Big wins")).toBeInTheDocument();
+    expect(screen.getByText("How I'll improve")).toBeInTheDocument();
     expect(screen.queryByText("I'm Excited about:")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(
+      await screen.findByText(`Win for ${shiftLocalIsoDate(thisWeek, 7)}`)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Today" }));
+    expect(await screen.findByText(`Win for ${thisWeek}`)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Monthly" }));
+    expect(screen.getByText(/Monthly main page — scaffold/)).toBeInTheDocument();
+    expect(screen.queryByText("Big wins")).not.toBeInTheDocument();
   });
 
   it("navigates to Schedule from the sidebar", async () => {

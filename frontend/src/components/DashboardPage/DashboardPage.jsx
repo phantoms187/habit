@@ -5,6 +5,7 @@ import Button from "../Button";
 import DailyBoard from "../Dashboard/DailyBoard";
 import { HeaderActions } from "../Header/Header.styles";
 import SidebarLayout from "../SidebarLayout";
+import WeeklyBoard from "../WeeklyBoard";
 import { periodYear, renderPeriodNav } from "../SchedulePage/periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "../SchedulePage/ScheduleViewSwitcher";
 import { HeaderTimeframe, SchedulePane } from "../SchedulePage/SchedulePage.styles";
@@ -22,6 +23,7 @@ const VIEW_LABELS = {
 /**
  * Dashboard timeframe shell — same header chrome as Schedule.
  * Daily restores the main-page inputs (excited / exercise / priorities / todos / notes).
+ * Weekly shows the review of last week and planning for the week.
  */
 const DashboardPage = () => {
   const { view: viewParam } = useParams();
@@ -81,6 +83,8 @@ const DashboardPage = () => {
     >
       {activeView === "daily" ? (
         <DailyBoard date={date} />
+      ) : activeView === "weekly" ? (
+        <WeeklyBoard weekStart={weekStart} />
       ) : (
         <SchedulePane>
           <Title>Dashboard</Title>

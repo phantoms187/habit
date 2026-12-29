@@ -1,5 +1,6 @@
 class User < ApplicationRecord
   has_many :days, dependent: :destroy
+  has_many :weeks, dependent: :destroy
   has_many :recordings, dependent: :destroy
   has_many :days_until_entries, dependent: :destroy
   has_many :dogs, dependent: :destroy

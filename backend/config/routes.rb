@@ -4,6 +4,8 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       get "days/:date", to: "days#show"
+      get "weeks/:week_start", to: "weeks#show"
+      resources :week_review_items, only: %i[create destroy]
 
       resources :todos, only: %i[create update destroy]
       resources :schedule_items, only: %i[create update destroy]

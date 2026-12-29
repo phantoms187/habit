@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_060200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_070000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -182,6 +182,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_060200) do
     t.index ["clerk_user_id"], name: "index_users_on_clerk_user_id", unique: true
   end
 
+  create_table "week_review_items", force: :cascade do |t|
+    t.bigint "week_id", null: false
+    t.string "kind", null: false
+    t.string "title", null: false
+    t.integer "position", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["week_id"], name: "index_week_review_items_on_week_id"
+  end
+
+  create_table "weeks", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "week_start", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "week_start"], name: "index_weeks_on_user_id_and_week_start", unique: true
+  end
+
   add_foreign_key "days", "users"
   add_foreign_key "days_until_entries", "users"
   add_foreign_key "dogs", "users"
@@ -196,4 +214,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_060200) do
   add_foreign_key "schedule_items", "days"
   add_foreign_key "times_this_month_entries", "users"
   add_foreign_key "todos", "days"
+  add_foreign_key "week_review_items", "weeks"
+  add_foreign_key "weeks", "users"
 end

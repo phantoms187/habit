@@ -139,6 +139,17 @@ export const createFocusItem = (date, focus_item) =>
 
 export const deleteFocusItem = (id) => request(`/focus_items/${id}`, { method: "DELETE" });
 
+export const fetchWeek = (weekStart) => request(`/weeks/${weekStart}`);
+
+export const createWeekReviewItem = (week_start, week_review_item) =>
+  request("/week_review_items", {
+    method: "POST",
+    body: JSON.stringify({ week_start, week_review_item })
+  });
+
+export const deleteWeekReviewItem = (id) =>
+  request(`/week_review_items/${id}`, { method: "DELETE" });
+
 export const fetchDaysUntilEntries = () => request("/days_until_entries");
 
 export const fetchDaysUntilEntry = (id) => request(`/days_until_entries/${id}`);
