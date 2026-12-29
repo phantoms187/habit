@@ -46,6 +46,8 @@ const JournalWeeklyBoard = ({ weekStart }) => {
     activeWeek.current = weekStart;
     setError("");
     setNotesError("");
+    setWeek({ start: null, entriesByDate: {} });
+    setNotes({ start: null, items: [] });
     const dates = daysOfWeekSunday(weekStart);
     fetchJournalEntries(dates[0], dates[dates.length - 1])
       .then((rows) => {
@@ -61,7 +63,11 @@ const JournalWeeklyBoard = ({ weekStart }) => {
     };
   }, [weekStart, loadNotes]);
 
+  const loaded = week.start === weekStart;
+  const notesLoaded = notes.start === weekStart;
+
   const runNoteAction = async (action) => {
+    if (!notesLoaded) return;
     setNotesError("");
     try {
       await action();
@@ -71,7 +77,6 @@ const JournalWeeklyBoard = ({ weekStart }) => {
     }
   };
 
-  const loaded = week.start === weekStart;
   const dates = daysOfWeekSunday(weekStart);
 
   return (
@@ -106,7 +111,9 @@ const JournalWeeklyBoard = ({ weekStart }) => {
         <NotesSlot>
           <NoteList
             key={`journal-notes-${weekStart}`}
-            notes={notes.start === weekStart ? notes.items : []}
+            notes={notesLoaded ? notes.items : []}
+            showAdd={notesLoaded}
+            empty={notesLoaded ? undefined : ""}
             onAdd={(note) =>
               runNoteAction(() => createJournalNote({ week_start: weekStart, ...note }))
             }

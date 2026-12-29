@@ -1,3 +1,4 @@
+import { JournalPane } from "../JournalPage/JournalPage.styles";
 import { MemoryRouter } from "react-router-dom";
 import JournalMonthlyBoard from "./JournalMonthlyBoard";
 import { startOfMonth, localIsoDate } from "../../utils/localDate";
@@ -9,7 +10,9 @@ const meta = {
   decorators: [
     (Story) => (
       <MemoryRouter>
-        <Story />
+        <JournalPane>
+          <Story />
+        </JournalPane>
       </MemoryRouter>
     )
   ]

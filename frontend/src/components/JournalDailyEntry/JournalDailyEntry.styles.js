@@ -15,6 +15,7 @@ const MARGIN_RULE = "#D9534F";
 
 const notebookPaper = css`
   padding: ${PAGE_TOP}px 1rem ${PAGE_TOP}px ${MARGIN_X + 14}px;
+  font-family: ${({ theme }) => theme.fonts.journal};
   color: ${({ theme }) => theme.colors.ink};
   font-size: 16px;
   font-weight: 500;

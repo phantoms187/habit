@@ -31,4 +31,31 @@ describe("JournalMonthlyBoard", () => {
     expect(within(grid).queryByText("Month opener")).not.toBeInTheDocument();
     expect(within(grid).getAllByText("1").length).toBeGreaterThan(0);
   });
+
+  it("renders the grid without counts until the month loads", async () => {
+    let resolve;
+    api.fetchJournalEntries.mockImplementation(() => new Promise((done) => (resolve = done)));
+    renderWithTheme(
+      <MemoryRouter>
+        <JournalMonthlyBoard monthStart={startOfMonth(localIsoDate())} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("grid", { name: "Monthly journal" })).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    resolve([]);
+    expect((await screen.findAllByRole("img", { name: "No journal entries" })).length).toBeGreaterThan(27);
+  });
+
+  it("shows load errors without counts", async () => {
+    api.fetchJournalEntries.mockRejectedValue(new Error("Could not load month"));
+    renderWithTheme(
+      <MemoryRouter>
+        <JournalMonthlyBoard monthStart={startOfMonth(localIsoDate())} />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText("Could not load month")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
 });

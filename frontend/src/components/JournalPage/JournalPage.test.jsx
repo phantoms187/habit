@@ -80,7 +80,7 @@ describe("JournalPage", () => {
     expect(screen.getByRole("tab", { name: "Daily" })).toHaveAttribute("aria-selected", "true");
     await waitFor(() => expect(screen.getByRole("button", { name: "New entry" })).toBeEnabled());
     expect(api.fetchJournalEntries).toHaveBeenCalledWith(today(), today());
-    expect(screen.getByText(dayCardTitle(today()))).toBeInTheDocument();
+    expect(getComputedStyle(screen.getByText(dayCardTitle(today()))).fontFamily).toContain("Nunito");
     expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
     expect(screen.queryByText("Notes")).not.toBeInTheDocument();
   });
@@ -115,6 +115,29 @@ describe("JournalPage", () => {
     expect(await screen.findByRole("article", { name: "Night" })).toBeInTheDocument();
     expect(api.updateJournalEntry).toHaveBeenCalledWith(11, { title: "Night", body: "Evening notes" });
     expect(screen.getAllByRole("article")).toHaveLength(2);
+  });
+
+  it("waits quietly for the day's entries before allowing edits", async () => {
+    let resolve;
+    api.fetchJournalEntries.mockImplementation(() => new Promise((done) => (resolve = done)));
+    renderJournal();
+
+    expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("No journal entries for this day yet.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New entry" })).toBeDisabled();
+
+    resolve([]);
+    expect(await screen.findByText("No journal entries for this day yet.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New entry" })).toBeEnabled();
+  });
+
+  it("shows a load error and keeps new entries disabled", async () => {
+    api.fetchJournalEntries.mockRejectedValue(new Error("Could not load journal"));
+    renderJournal();
+
+    expect(await screen.findByText("Could not load journal")).toBeInTheDocument();
+    expect(screen.queryByText("No journal entries for this day yet.")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New entry" })).toBeDisabled();
   });
 
   it("keeps the editor open when saving fails and discards on cancel", async () => {

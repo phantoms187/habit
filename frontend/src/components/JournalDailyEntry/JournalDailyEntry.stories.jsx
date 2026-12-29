@@ -1,3 +1,4 @@
+import { JournalPane } from "../JournalPage/JournalPage.styles";
 import { useState } from "react";
 import JournalDailyEntry from "./JournalDailyEntry";
 
@@ -38,9 +39,9 @@ const meta = {
   render: (args) => <Interactive {...args} />,
   decorators: [
     (Story) => (
-      <div style={{ display: "flex", flexDirection: "column", height: 640 }}>
+      <JournalPane $fill style={{ height: 640 }}>
         <Story />
-      </div>
+      </JournalPane>
     )
   ]
 };

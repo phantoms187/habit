@@ -27,8 +27,8 @@ export const Count = styled.p`
   margin: 0;
   min-width: 0;
   color: ${({ theme, $empty }) => ($empty ? theme.colors.muted : theme.colors.forest)};
-  font-family: ${({ theme }) => theme.fonts.display};
-  font-weight: 650;
+  font-family: ${({ theme }) => theme.fonts.journal};
+  font-weight: ${({ $empty }) => ($empty ? 400 : 700)};
   line-height: 1;
   text-align: center;
   ${({ $compact }) => ($compact ? monthlyCountCss : weeklyCountCss)}

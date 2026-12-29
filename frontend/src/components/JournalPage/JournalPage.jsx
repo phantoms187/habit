@@ -70,7 +70,6 @@ const JournalPage = () => {
       setDay({ date: nextDate, entries: payload || [] });
     } catch (loadError) {
       if (loadSeq.current !== seq) return;
-      setDay({ date: nextDate, entries: [] });
       setError(statusErrorMessage(loadError));
     }
   }, []);
@@ -112,6 +111,7 @@ const JournalPage = () => {
   );
 
   const openEditor = (entry) => {
+    if (loading) return;
     setError("");
     setEditing({ entry });
   };
@@ -122,6 +122,7 @@ const JournalPage = () => {
   };
 
   const handleSave = async (journalEntry) => {
+    if (!editorOpen || saving) return;
     const seq = loadSeq.current;
     const existing = editing?.entry;
     setSaving(true);
@@ -173,9 +174,8 @@ const JournalPage = () => {
         </HeaderActions>
       }
     >
-      {activeView === "daily" && loading ? <Status>Loading your journal...</Status> : null}
-      {activeView === "daily" && error ? <Status $error>{error}</Status> : null}
       <JournalPane $fill={editorOpen}>
+        {activeView === "daily" && error ? <Status $error>{error}</Status> : null}
         {activeView === "daily" ? (
           <DailyJournal $fill={editorOpen}>
             <JournalDailyEntry

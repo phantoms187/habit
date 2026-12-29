@@ -1,5 +1,5 @@
 import PropTypes from "prop-types";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import JournalEntryCount from "../JournalEntryCount";
 import { fetchJournalEntries } from "../../api/client";
@@ -45,72 +45,66 @@ const JournalMonthlyBoard = ({ monthStart }) => {
   const today = localIsoDate();
   const compactLayout = useIsMobileViewport();
   const gridDates = useMemo(() => daysOfMonthGrid(monthStart), [monthStart]);
-  const [entriesByDate, setEntriesByDate] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [month, setMonth] = useState({ start: null, entriesByDate: {} });
   const [error, setError] = useState("");
 
   const openDayJournal = (date) => {
     navigate(`/journal/daily?date=${date}`);
   };
 
-  const loadMonth = useCallback(async (anchor) => {
-    setError("");
-    const dates = daysOfMonth(anchor);
-    setLoading(true);
-    try {
-      const rows = await fetchJournalEntries(dates[0], dates[dates.length - 1]);
-      setEntriesByDate(groupJournalEntriesByDate(rows));
-    } catch (loadError) {
-      setEntriesByDate({});
-      setError(statusErrorMessage(loadError));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    setEntriesByDate({});
-    loadMonth(monthStart);
-  }, [monthStart, loadMonth]);
+    let cancelled = false;
+    const dates = daysOfMonth(monthStart);
+    setError("");
+    setMonth({ start: null, entriesByDate: {} });
+    fetchJournalEntries(dates[0], dates[dates.length - 1])
+      .then((rows) => {
+        if (!cancelled) setMonth({ start: monthStart, entriesByDate: groupJournalEntriesByDate(rows) });
+      })
+      .catch((loadError) => {
+        if (!cancelled) setError(statusErrorMessage(loadError));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [monthStart]);
 
+  const loaded = month.start === monthStart;
   const MonthShell = compactLayout ? MobileMonthShell : CalendarShell;
-  const blankLoading = loading && Object.keys(entriesByDate).length === 0;
 
   return (
     <>
       {error ? <Status $error>{error}</Status> : null}
-      {blankLoading ? null : (
-        <MonthShell>
-          <WeekdayRow aria-hidden="true">
-            {WEEKDAYS.map((label) => (
-              <WeekdayLabel key={label}>{label}</WeekdayLabel>
-            ))}
-          </WeekdayRow>
-          <MonthGrid role="grid" aria-label="Monthly journal">
-            {gridDates.map((date) => {
-              const inMonth = isSameMonth(date, monthStart);
-              const dayNum = parseLocalIsoDate(date).getDate();
-              const isToday = date === today;
-              const count = entriesByDate[date]?.length || 0;
+      <MonthShell>
+        <WeekdayRow aria-hidden="true">
+          {WEEKDAYS.map((label) => (
+            <WeekdayLabel key={label}>{label}</WeekdayLabel>
+          ))}
+        </WeekdayRow>
+        <MonthGrid role="grid" aria-label="Monthly journal">
+          {gridDates.map((date) => {
+            const inMonth = isSameMonth(date, monthStart);
+            const dayNum = parseLocalIsoDate(date).getDate();
+            const isToday = date === today;
+            const count = loaded ? month.entriesByDate[date]?.length || 0 : 0;
 
-              return (
-                <DayCell
-                  key={date}
-                  role="gridcell"
-                  aria-label={inMonth ? `Open journal for ${date}` : date}
-                  aria-current={isToday && inMonth ? "date" : undefined}
-                  $outside={!inMonth}
-                  $clickable={inMonth}
-                  {...dayOpenHandlers(inMonth, date, openDayJournal)}
-                >
-                  <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
-                  {inMonth ? <JournalEntryCount count={count} loaded={!loading && !error} compact /> : null}
-                </DayCell>
-              );
-            })}
-          </MonthGrid>
-        </MonthShell>
-      )}
+            return (
+              <DayCell
+                key={date}
+                role="gridcell"
+                aria-label={inMonth ? `Open journal for ${date}` : date}
+                aria-current={isToday && inMonth ? "date" : undefined}
+                $outside={!inMonth}
+                $clickable={inMonth}
+                {...dayOpenHandlers(inMonth, date, openDayJournal)}
+              >
+                <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
+                {inMonth ? <JournalEntryCount count={count} loaded={loaded} compact /> : null}
+              </DayCell>
+            );
+          })}
+        </MonthGrid>
+      </MonthShell>
     </>
   );
 };

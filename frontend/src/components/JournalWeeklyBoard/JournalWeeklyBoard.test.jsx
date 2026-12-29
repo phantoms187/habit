@@ -45,6 +45,31 @@ describe("JournalWeeklyBoard", () => {
     });
   });
 
+  it("hides counts and note state until the week loads", async () => {
+    let resolveEntries;
+    let resolveNotes;
+    api.fetchJournalEntries.mockImplementation(() => new Promise((done) => (resolveEntries = done)));
+    api.fetchJournalNotes.mockImplementation(() => new Promise((done) => (resolveNotes = done)));
+    renderBoard();
+
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.queryByText(/No notes yet/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Note" })).not.toBeInTheDocument();
+
+    resolveEntries([]);
+    resolveNotes([]);
+    expect(await screen.findAllByRole("img", { name: "No journal entries" })).toHaveLength(7);
+    expect(await screen.findByText(/No notes yet/)).toBeInTheDocument();
+  });
+
+  it("shows load errors without counts", async () => {
+    api.fetchJournalEntries.mockRejectedValue(new Error("Could not load week"));
+    renderBoard();
+
+    expect(await screen.findByText("Could not load week")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("stores weekly journal notes through the journal notes API", async () => {
     const user = userEvent.setup();
     renderBoard();

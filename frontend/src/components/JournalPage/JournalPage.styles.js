@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { SchedulePane } from "../SchedulePage/SchedulePage.styles";
+import { SchedulePane, Status } from "../SchedulePage/SchedulePage.styles";
 
 const fillColumn = ({ $fill }) =>
   $fill &&
@@ -11,6 +11,19 @@ const fillColumn = ({ $fill }) =>
 
 export const JournalPane = styled(SchedulePane)`
   ${fillColumn}
+  font-family: ${({ theme }) => theme.fonts.journal};
+
+  > ${Status} {
+    margin-bottom: 1.25rem;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: ${({ theme }) => theme.fonts.journal};
+    font-weight: 700;
+    letter-spacing: normal;
+  }
 `;
 
 export const DailyJournal = styled.div`
