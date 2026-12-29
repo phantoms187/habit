@@ -9,9 +9,9 @@ const LINE_HEIGHT = 32;
 const RULE_OFFSET = 27;
 const PAGE_TOP = 8;
 const MARGIN_X = 40;
-export const PAPER = "#FFFBEA";
-export const RULE = "#B7CFE3";
-export const MARGIN_RULE = "#D9534F";
+const PAPER = "#FFFBEA";
+const RULE = "#B7CFE3";
+const MARGIN_RULE = "#D9534F";
 
 const notebookPaper = css`
   padding: ${PAGE_TOP}px 1rem ${PAGE_TOP}px ${MARGIN_X + 14}px;

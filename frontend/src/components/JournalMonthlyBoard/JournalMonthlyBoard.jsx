@@ -16,13 +16,13 @@ import { useIsMobileViewport } from "../../hooks/useIsMobileViewport";
 import { Status } from "../Dashboard/Dashboard.styles";
 import {
   CalendarShell,
+  DayCell,
   DayNumber,
   MobileMonthShell,
   MonthGrid,
   WeekdayLabel,
   WeekdayRow
 } from "../MonthlySchedulePage/MonthlySchedulePage.styles";
-import { JournalDayCell } from "./JournalMonthlyBoard.styles";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -94,7 +94,7 @@ const JournalMonthlyBoard = ({ monthStart }) => {
               const count = entriesByDate[date]?.length || 0;
 
               return (
-                <JournalDayCell
+                <DayCell
                   key={date}
                   role="gridcell"
                   aria-label={inMonth ? `Open journal for ${date}` : date}
@@ -105,7 +105,7 @@ const JournalMonthlyBoard = ({ monthStart }) => {
                 >
                   <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
                   {inMonth ? <JournalEntryCount count={count} loaded={!loading && !error} compact /> : null}
-                </JournalDayCell>
+                </DayCell>
               );
             })}
           </MonthGrid>

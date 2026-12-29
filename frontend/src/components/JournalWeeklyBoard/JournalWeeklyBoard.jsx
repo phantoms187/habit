@@ -14,7 +14,7 @@ import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { groupJournalEntriesByDate } from "../../utils/journalEntries";
 import { daysOfWeekSunday, formatLocalIsoDate, localIsoDate } from "../../utils/localDate";
 import { NotesSlot, Status } from "../Dashboard/Dashboard.styles";
-import { JournalWeekBoard } from "./JournalWeeklyBoard.styles";
+import { WeekBoard } from "../WeeklySchedulePage/WeeklySchedulePage.styles";
 
 const dayCardTitle = (isoDate) =>
   formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
@@ -77,7 +77,7 @@ const JournalWeeklyBoard = ({ weekStart }) => {
   return (
     <>
       {error || notesError ? <Status $error>{error || notesError}</Status> : null}
-      <JournalWeekBoard aria-label="Weekly journal">
+      <WeekBoard aria-label="Weekly journal">
         {dates.map((date) => (
           <Card
             key={date}
@@ -113,7 +113,7 @@ const JournalWeeklyBoard = ({ weekStart }) => {
             onDelete={(note) => runNoteAction(() => deleteJournalNote(note.id))}
           />
         </NotesSlot>
-      </JournalWeekBoard>
+      </WeekBoard>
     </>
   );
 };
