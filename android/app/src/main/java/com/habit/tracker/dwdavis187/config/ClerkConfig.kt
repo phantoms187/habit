@@ -21,9 +21,9 @@ object ClerkConfig {
     fun statusMessage(value: String): String {
         val key = value.trim()
         return when {
-            key.isEmpty() -> "Clerk publishable key is missing. Set CLERK_PUBLISHABLE_KEY."
+            key.isEmpty() -> "Clerk publishable key is missing. Set CLERK_PUBLISHABLE_KEY_DEVELOPMENT or CLERK_PUBLISHABLE_KEY_PRODUCTION."
             isSecretKey(key) -> "Clerk secret keys cannot be placed in the Android app."
-            isPlaceholder(key) -> "Clerk publishable key is still the placeholder. Set CLERK_PUBLISHABLE_KEY."
+            isPlaceholder(key) -> "Clerk publishable key is still the placeholder. Set CLERK_PUBLISHABLE_KEY_DEVELOPMENT or CLERK_PUBLISHABLE_KEY_PRODUCTION."
             !isPublishableKey(key) -> "Clerk publishable key must start with pk_test_ or pk_live_."
             else -> "Clerk publishable key is configured."
         }

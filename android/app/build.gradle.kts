@@ -14,31 +14,61 @@ val localProperties = Properties().apply {
     }
 }
 
-fun configValue(name: String, fallback: String): String {
+fun configLookup(name: String): String {
     val fromEnv = System.getenv(name)?.trim().orEmpty()
     if (fromEnv.isNotEmpty()) return fromEnv
     val fromLocal = localProperties.getProperty(name)?.trim().orEmpty()
     if (fromLocal.isNotEmpty()) return fromLocal
     val fromGradle = (project.findProperty(name) as String?)?.trim().orEmpty()
     if (fromGradle.isNotEmpty()) return fromGradle
-    return fallback
+    return ""
+}
+
+fun firstConfig(vararg names: String): String {
+    for (name in names) {
+        val value = configLookup(name)
+        if (value.isNotEmpty()) return value
+    }
+    return ""
 }
 
 fun quoted(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
-val clerkPublishableKey = configValue(
-    "CLERK_PUBLISHABLE_KEY",
-    "pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-)
-// Fallback for CI / unset local.properties. Prefer production HTTPS when testing
-// the custom-domain cutover: https://habit-00to.onrender.com/api/v1 (web VITE_API_BASE)
-// or https://dwdavis187.dev/api/v1 (portfolio proxy). Do not use habit-three-delta.
-val habitApiBaseUrl = configValue(
-    "HABIT_API_BASE_URL",
-    "http://10.0.2.2:3000/api/v1",
-)
-val onyxPenEnabled = configValue("HABIT_ONYX_PEN_ENABLED", "false").equals("true", ignoreCase = true)
+val clerkPlaceholder = "pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+val developmentApiDefault = "http://10.0.2.2:3000/api/v1"
+val releaseApiDefault = "https://habit-00to.onrender.com/api/v1"
+
+val legacyClerkKey = firstConfig("CLERK_PUBLISHABLE_KEY")
+val legacyApiBaseUrl = firstConfig("HABIT_API_BASE_URL")
+
+// Development flavor: development Clerk instance + local emulator API.
+// Legacy CLERK_PUBLISHABLE_KEY is used only when it is a pk_test_ key, so a
+// production key left in local.properties cannot be baked into emulator builds.
+val developmentClerkKey = firstConfig("CLERK_PUBLISHABLE_KEY_DEVELOPMENT").ifEmpty {
+    if (legacyClerkKey.startsWith("pk_test_")) legacyClerkKey else clerkPlaceholder
+}
+val developmentApiBaseUrl = firstConfig("HABIT_API_BASE_URL_DEVELOPMENT").ifEmpty {
+    if (legacyApiBaseUrl.startsWith("http://")) legacyApiBaseUrl else developmentApiDefault
+}
+
+// Production flavor: production Clerk instance + production API. Used for Play upload.
+// AGP rejects a product flavor named "release" because that is already a build type.
+val productionClerkKey = firstConfig(
+    "CLERK_PUBLISHABLE_KEY_PRODUCTION",
+    "CLERK_PUBLISHABLE_KEY_RELEASE",
+).ifEmpty {
+    if (legacyClerkKey.startsWith("pk_live_")) legacyClerkKey else clerkPlaceholder
+}
+val productionApiBaseUrl = firstConfig(
+    "HABIT_API_BASE_URL_PRODUCTION",
+    "HABIT_API_BASE_URL_RELEASE",
+).ifEmpty {
+    if (legacyApiBaseUrl.startsWith("https://")) legacyApiBaseUrl else releaseApiDefault
+}
+
+val onyxPenEnabled = firstConfig("HABIT_ONYX_PEN_ENABLED").ifEmpty { "false" }
+    .equals("true", ignoreCase = true)
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties()
@@ -59,11 +89,23 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "CLERK_PUBLISHABLE_KEY", quoted(clerkPublishableKey))
-        buildConfigField("String", "HABIT_API_BASE_URL", quoted(habitApiBaseUrl))
         buildConfigField("boolean", "ONYX_PEN_ENABLED", onyxPenEnabled.toString())
         buildConfigField("String", "TARGET_DEVICE", quoted("BOOX Note Air 6 C"))
         buildConfigField("int", "KALEIDO_COLOR_COUNT", "4096")
+    }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("development") {
+            dimension = "environment"
+            buildConfigField("String", "CLERK_PUBLISHABLE_KEY", quoted(developmentClerkKey))
+            buildConfigField("String", "HABIT_API_BASE_URL", quoted(developmentApiBaseUrl))
+        }
+        create("production") {
+            dimension = "environment"
+            buildConfigField("String", "CLERK_PUBLISHABLE_KEY", quoted(productionClerkKey))
+            buildConfigField("String", "HABIT_API_BASE_URL", quoted(productionApiBaseUrl))
+        }
     }
 
     signingConfigs {
@@ -123,6 +165,23 @@ android {
             )
         }
     }
+}
+
+// Play upload: production product flavor + release build type.
+tasks.register("bundlePlayRelease") {
+    group = "build"
+    description = "Build the signed (when keystore.properties is present) Play Store AAB for the production flavor."
+    dependsOn("bundleProductionRelease")
+}
+tasks.register("assemblePlayRelease") {
+    group = "build"
+    description = "Assemble the production-flavor release APK used for Play-style packaging checks."
+    dependsOn("assembleProductionRelease")
+}
+tasks.register("assembleEmulatorDebug") {
+    group = "build"
+    description = "Assemble the development-flavor debug APK for local emulator testing."
+    dependsOn("assembleDevelopmentDebug")
 }
 
 dependencies {
