@@ -7,7 +7,7 @@ import JournalDailyEntry from "../JournalDailyEntry";
 import JournalMonthlyBoard from "../JournalMonthlyBoard";
 import JournalWeeklyBoard from "../JournalWeeklyBoard";
 import SidebarLayout from "../SidebarLayout";
-import { fetchJournalEntry, saveJournalEntry } from "../../api/client";
+import { createJournalEntry, fetchJournalEntries, updateJournalEntry } from "../../api/client";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
   isLocalIsoDate,
@@ -22,8 +22,6 @@ import { DailyJournal, JournalPane } from "./JournalPage.styles";
 
 const VALID_VIEWS = new Set(TIMEFRAME_VIEWS.map((view) => view.id));
 
-const emptyEntry = { id: null, title: "", body: "" };
-
 const JournalPage = () => {
   const { view: viewParam } = useParams();
   const activeView = viewParam || "daily";
@@ -34,8 +32,8 @@ const JournalPage = () => {
   const [date, setDateState] = useState(() => dateFromQuery || today);
   const [weekStart, setWeekStart] = useState(() => startOfWeekSunday(dateFromQuery || today));
   const [monthStart, setMonthStart] = useState(() => startOfMonth(dateFromQuery || today));
-  const [entry, setEntry] = useState(emptyEntry);
-  const [status, setStatus] = useState("Loading your journal...");
+  const [day, setDay] = useState({ date: null, entries: [] });
+  const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -62,27 +60,34 @@ const JournalPage = () => {
   const loadDay = useCallback(async (nextDate) => {
     const seq = loadSeq.current + 1;
     loadSeq.current = seq;
-    setStatus("Loading your journal...");
+    setDay({ date: null, entries: [] });
+    setEditing(null);
+    setSaving(false);
     setError("");
     try {
-      const payload = await fetchJournalEntry(nextDate);
+      const payload = await fetchJournalEntries(nextDate, nextDate);
       if (loadSeq.current !== seq) return;
-      setEntry({ ...emptyEntry, ...payload });
-      setStatus("");
+      setDay({ date: nextDate, entries: payload || [] });
     } catch (loadError) {
       if (loadSeq.current !== seq) return;
-      setEntry(emptyEntry);
+      setDay({ date: nextDate, entries: [] });
       setError(statusErrorMessage(loadError));
-      setStatus("");
     }
-  }, [loadSeq]);
+  }, []);
 
   useEffect(() => {
     if (activeView !== "daily") return undefined;
-    setEntry(emptyEntry);
     loadDay(date);
-    return undefined;
+    return () => {
+      loadSeq.current += 1;
+      setDay({ date: null, entries: [] });
+      setEditing(null);
+      setSaving(false);
+    };
   }, [activeView, date, loadDay]);
+
+  const loading = day.date !== date;
+  const editorOpen = activeView === "daily" && !loading && Boolean(editing);
 
   const onToday = () => {
     const nextToday = localIsoDate();
@@ -106,16 +111,38 @@ const JournalPage = () => {
     [activeView, date, monthStart, setDate, today, weekStart]
   );
 
+  const openEditor = (entry) => {
+    setError("");
+    setEditing({ entry });
+  };
+
+  const closeEditor = () => {
+    setError("");
+    setEditing(null);
+  };
+
   const handleSave = async (journalEntry) => {
+    const seq = loadSeq.current;
+    const existing = editing?.entry;
     setSaving(true);
     setError("");
     try {
-      const saved = await saveJournalEntry(date, journalEntry);
-      setEntry({ ...emptyEntry, ...saved });
+      const saved = existing
+        ? await updateJournalEntry(existing.id, journalEntry)
+        : await createJournalEntry({ date, ...journalEntry });
+      if (loadSeq.current !== seq) return;
+      setDay((current) => ({
+        ...current,
+        entries: existing
+          ? current.entries.map((entry) => (entry.id === saved.id ? saved : entry))
+          : [...current.entries, saved]
+      }));
+      setEditing(null);
     } catch (saveError) {
+      if (loadSeq.current !== seq) return;
       setError(statusErrorMessage(saveError));
     } finally {
-      setSaving(false);
+      if (loadSeq.current === seq) setSaving(false);
     }
   };
 
@@ -125,7 +152,7 @@ const JournalPage = () => {
 
   return (
     <SidebarLayout
-      fillPane={activeView === "daily"}
+      fillPane={editorOpen}
       year={activeView === "weekly" ? null : periodYear(activeView, date, weekStart, monthStart)}
       nav={
         <HeaderTimeframe>
@@ -146,12 +173,21 @@ const JournalPage = () => {
         </HeaderActions>
       }
     >
-      {activeView === "daily" && status ? <Status>{status}</Status> : null}
-      {error ? <Status $error>{error}</Status> : null}
-      <JournalPane $fill={activeView === "daily"}>
+      {activeView === "daily" && loading ? <Status>Loading your journal...</Status> : null}
+      {activeView === "daily" && error ? <Status $error>{error}</Status> : null}
+      <JournalPane $fill={editorOpen}>
         {activeView === "daily" ? (
-          <DailyJournal>
-            <JournalDailyEntry date={date} entry={entry} saving={saving} onSave={handleSave} />
+          <DailyJournal $fill={editorOpen}>
+            <JournalDailyEntry
+              date={date}
+              entries={loading ? [] : day.entries}
+              editing={editorOpen ? editing : null}
+              loading={loading}
+              saving={saving}
+              onEdit={openEditor}
+              onCancel={closeEditor}
+              onSave={handleSave}
+            />
           </DailyJournal>
         ) : null}
         {activeView === "weekly" ? <JournalWeeklyBoard weekStart={weekStart} /> : null}

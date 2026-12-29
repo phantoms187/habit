@@ -1,7 +1,9 @@
 import PropTypes from "prop-types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import JournalEntryCount from "../JournalEntryCount";
 import { fetchJournalEntries } from "../../api/client";
+import { groupJournalEntriesByDate } from "../../utils/journalEntries";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
   daysOfMonth,
@@ -14,14 +16,13 @@ import { useIsMobileViewport } from "../../hooks/useIsMobileViewport";
 import { Status } from "../Dashboard/Dashboard.styles";
 import {
   CalendarShell,
-  DayCell,
   DayNumber,
   MobileMonthShell,
   MonthGrid,
   WeekdayLabel,
   WeekdayRow
 } from "../MonthlySchedulePage/MonthlySchedulePage.styles";
-import { CenteredTitle } from "./JournalMonthlyBoard.styles";
+import { JournalDayCell } from "./JournalMonthlyBoard.styles";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -58,11 +59,7 @@ const JournalMonthlyBoard = ({ monthStart }) => {
     setLoading(true);
     try {
       const rows = await fetchJournalEntries(dates[0], dates[dates.length - 1]);
-      const next = {};
-      (rows || []).forEach((row) => {
-        next[row.date] = row;
-      });
-      setEntriesByDate(next);
+      setEntriesByDate(groupJournalEntriesByDate(rows));
     } catch (loadError) {
       setEntriesByDate({});
       setError(statusErrorMessage(loadError));
@@ -94,10 +91,10 @@ const JournalMonthlyBoard = ({ monthStart }) => {
               const inMonth = isSameMonth(date, monthStart);
               const dayNum = parseLocalIsoDate(date).getDate();
               const isToday = date === today;
-              const title = inMonth ? entriesByDate[date]?.title || "" : "";
+              const count = entriesByDate[date]?.length || 0;
 
               return (
-                <DayCell
+                <JournalDayCell
                   key={date}
                   role="gridcell"
                   aria-label={inMonth ? `Open journal for ${date}` : date}
@@ -107,8 +104,8 @@ const JournalMonthlyBoard = ({ monthStart }) => {
                   {...dayOpenHandlers(inMonth, date, openDayJournal)}
                 >
                   <DayNumber $today={isToday && inMonth}>{dayNum}</DayNumber>
-                  {inMonth ? <CenteredTitle>{title}</CenteredTitle> : null}
-                </DayCell>
+                  {inMonth ? <JournalEntryCount count={count} loaded={!loading && !error} compact /> : null}
+                </JournalDayCell>
               );
             })}
           </MonthGrid>

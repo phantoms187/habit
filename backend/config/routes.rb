@@ -16,9 +16,8 @@ Rails.application.routes.draw do
       resources :days_until_entries, only: %i[index show create update destroy]
       resources :dogs, only: %i[index show create update destroy]
       resources :times_this_month_entries, only: %i[index show create update destroy]
-      get "journal_entries", to: "journal_entries#index"
-      get "journal_entries/:date", to: "journal_entries#show"
-      put "journal_entries/:date", to: "journal_entries#upsert"
+      resources :journal_entries, only: %i[index create update]
+      resources :journal_notes, only: %i[index create destroy]
 
       # Google Calendar sync — path B first-time import prompt for Google accounts.
       # No Connect route/button. Email-only users never start Calendar OAuth.

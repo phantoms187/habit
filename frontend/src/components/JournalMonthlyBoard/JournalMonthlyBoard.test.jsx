@@ -11,15 +11,11 @@ jest.mock("../../hooks/useIsMobileViewport", () => ({
 }));
 
 describe("JournalMonthlyBoard", () => {
-  it("shows the day number and centered journal title in each month cell", async () => {
+  it("shows the day number and journal entry count in each month cell", async () => {
     const monthStart = startOfMonth(localIsoDate());
     const dates = daysOfMonth(monthStart);
     api.fetchJournalEntries.mockResolvedValue(
-      dates.map((date, index) => ({
-        date,
-        title: index === 0 ? "Month opener" : "",
-        body: ""
-      }))
+      ["Month opener", "Second", "Third"].map((title, id) => ({ id, date: dates[0], title, body: "" }))
     );
 
     renderWithTheme(
@@ -29,7 +25,10 @@ describe("JournalMonthlyBoard", () => {
     );
 
     const grid = await screen.findByRole("grid", { name: "Monthly journal" });
-    expect(within(grid).getByText("Month opener")).toBeInTheDocument();
+    const first = within(grid).getByRole("gridcell", { name: `Open journal for ${dates[0]}` });
+    expect(await within(first).findByRole("img", { name: "3 journal entries" })).toHaveTextContent("3");
+    expect(within(grid).getAllByText("—")).toHaveLength(dates.length - 1);
+    expect(within(grid).queryByText("Month opener")).not.toBeInTheDocument();
     expect(within(grid).getAllByText("1").length).toBeGreaterThan(0);
   });
 });

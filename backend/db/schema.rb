@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_010000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_060100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -75,8 +75,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010000) do
     t.text "body", default: "", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["user_id", "date"], name: "index_journal_entries_on_user_id_and_date", unique: true
+    t.index ["user_id", "date"], name: "index_journal_entries_on_user_id_and_date"
     t.index ["user_id"], name: "index_journal_entries_on_user_id"
+  end
+
+  create_table "journal_notes", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.date "week_start", null: false
+    t.string "title"
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "week_start"], name: "index_journal_notes_on_user_id_and_week_start"
   end
 
   create_table "notes", force: :cascade do |t|
@@ -168,6 +178,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_010000) do
   add_foreign_key "focus_items", "days"
   add_foreign_key "google_calendar_connections", "users"
   add_foreign_key "journal_entries", "users"
+  add_foreign_key "journal_notes", "users"
   add_foreign_key "notes", "days"
   add_foreign_key "recordings", "users"
   add_foreign_key "reusable_events", "users"

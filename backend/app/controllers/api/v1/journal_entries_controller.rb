@@ -8,34 +8,34 @@ module Api
           return render json: { error: "Invalid date range." }, status: :bad_request
         end
 
-        entries = current_user.journal_entries.where(date: start_date..end_date).index_by(&:date)
-        render json: (start_date..end_date).map { |date|
-          entries[date]&.payload || JournalEntry.blank_payload(date)
-        }
+        entries = current_user.journal_entries.where(date: start_date..end_date).ordered
+        render json: entries.map(&:payload)
       end
 
-      def show
-        date = Date.iso8601(params[:date])
-        entry = current_user.journal_entries.find_by(date: date)
-        render json: entry&.payload || JournalEntry.blank_payload(date)
+      def create
+        date = Date.iso8601(journal_entry_params.require(:date).to_s)
+        entry = current_user.journal_entries.create!(journal_entry_attrs.merge(date: date))
+        render json: entry.payload, status: :created
       end
 
-      def upsert
-        date = Date.iso8601(params[:date])
-        entry = current_user.journal_entries.find_or_initialize_by(date: date)
-        entry.assign_attributes(journal_entry_attrs)
-        entry.save!
+      def update
+        entry = current_user.journal_entries.find(params[:id])
+        entry.update!(journal_entry_attrs)
         render json: entry.payload
       end
 
       private
 
+      def journal_entry_params
+        params.require(:journal_entry).permit(:date, :title, :body)
+      end
+
       def journal_entry_attrs
-        permitted = params.require(:journal_entry).permit(:title, :body)
-        {
-          title: permitted[:title].to_s.strip,
-          body: permitted[:body].to_s
-        }
+        permitted = journal_entry_params
+        attrs = {}
+        attrs[:title] = permitted[:title].to_s.strip if permitted.key?(:title)
+        attrs[:body] = permitted[:body].to_s if permitted.key?(:body)
+        attrs
       end
     end
   end

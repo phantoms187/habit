@@ -1,4 +1,5 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { renderWithTheme } from "../../test-utils";
 import { daysOfWeekSunday, formatLocalIsoDate, startOfWeekSunday, localIsoDate } from "../../utils/localDate";
@@ -7,28 +8,67 @@ import * as api from "../../api/client";
 
 jest.mock("../../api/client");
 
+const weekStart = startOfWeekSunday(localIsoDate());
+const note = { id: 4, week_start: weekStart, title: "Focus", body: "Write daily" };
+
+const renderBoard = () =>
+  renderWithTheme(
+    <MemoryRouter>
+      <JournalWeeklyBoard weekStart={weekStart} />
+    </MemoryRouter>
+  );
+
 describe("JournalWeeklyBoard", () => {
-  it("centers each day's journal title under the schedule-style date", async () => {
-    const weekStart = startOfWeekSunday(localIsoDate());
-    api.fetchJournalEntries.mockResolvedValue(
-      daysOfWeekSunday(weekStart).map((date, index) => ({
-        date,
-        title: index === 0 ? "Sunday pages" : "",
-        body: ""
-      }))
-    );
+  beforeEach(() => {
+    jest.clearAllMocks();
+    api.fetchJournalEntries.mockResolvedValue([
+      { id: 1, date: weekStart, title: "Sunday pages", body: "" },
+      { id: 2, date: weekStart, title: "Brunch", body: "" }
+    ]);
+    api.fetchJournalNotes.mockResolvedValue([]);
+    api.createJournalNote.mockResolvedValue(note);
+    api.deleteJournalNote.mockResolvedValue(null);
+  });
 
-    renderWithTheme(
-      <MemoryRouter>
-        <JournalWeeklyBoard weekStart={weekStart} />
-      </MemoryRouter>
-    );
+  it("shows each day's journal entry count and a dash for empty days", async () => {
+    renderBoard();
 
-    expect(await screen.findByText("Sunday pages")).toBeInTheDocument();
+    const first = screen.getByLabelText(`Open journal for ${weekStart}`);
+    expect(await within(first).findByRole("img", { name: "2 journal entries" })).toHaveTextContent("2");
+    expect(screen.getAllByRole("img", { name: "No journal entries" })).toHaveLength(6);
+    expect(screen.getAllByText("—")).toHaveLength(6);
+    expect(screen.queryByText("Sunday pages")).not.toBeInTheDocument();
     daysOfWeekSunday(weekStart).forEach((iso) => {
       expect(
         screen.getByText(formatLocalIsoDate(iso, { weekday: "short", month: "short", day: "numeric" }))
       ).toBeInTheDocument();
     });
+  });
+
+  it("stores weekly journal notes through the journal notes API", async () => {
+    const user = userEvent.setup();
+    renderBoard();
+    await waitFor(() => expect(api.fetchJournalNotes).toHaveBeenCalledWith(weekStart));
+
+    await user.click(screen.getByRole("button", { name: "Add Note", expanded: false }));
+    await user.type(screen.getByLabelText("Title"), "Focus");
+    await user.type(screen.getByLabelText("Note"), "Write daily");
+    api.fetchJournalNotes.mockResolvedValue([note]);
+    await user.click(screen.getByRole("button", { name: "Save note" }));
+
+    expect(api.createJournalNote).toHaveBeenCalledWith({
+      week_start: weekStart,
+      title: "Focus",
+      body: "Write daily"
+    });
+    expect(await screen.findByText("Write daily")).toBeInTheDocument();
+
+    api.fetchJournalNotes.mockResolvedValue([]);
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+    expect(api.deleteJournalNote).toHaveBeenCalledWith(4);
+    await waitFor(() => expect(screen.queryByText("Write daily")).not.toBeInTheDocument());
+    expect(api.createNote).not.toHaveBeenCalled();
+    expect(api.deleteNote).not.toHaveBeenCalled();
   });
 });

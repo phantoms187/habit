@@ -196,13 +196,25 @@ export const updateTimesThisMonthEntry = (id, times_this_month_entry, month) =>
 export const deleteTimesThisMonthEntry = (id) =>
   request(`/times_this_month_entries/${id}`, { method: "DELETE" });
 
-export const fetchJournalEntry = (date) => request(`/journal_entries/${date}`);
-
 export const fetchJournalEntries = (start, end) =>
   request(`/journal_entries?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
 
-export const saveJournalEntry = (date, journal_entry) =>
-  request(`/journal_entries/${date}`, {
-    method: "PUT",
+export const createJournalEntry = (journal_entry) =>
+  request("/journal_entries", {
+    method: "POST",
     body: JSON.stringify({ journal_entry })
   });
+
+export const updateJournalEntry = (id, journal_entry) =>
+  request(`/journal_entries/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ journal_entry })
+  });
+
+export const fetchJournalNotes = (weekStart) =>
+  request(`/journal_notes?week_start=${encodeURIComponent(weekStart)}`);
+
+export const createJournalNote = (journal_note) =>
+  request("/journal_notes", { method: "POST", body: JSON.stringify({ journal_note }) });
+
+export const deleteJournalNote = (id) => request(`/journal_notes/${id}`, { method: "DELETE" });
