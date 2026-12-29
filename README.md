@@ -55,6 +55,9 @@ API examples:
 - `GET /api/v1/journal_notes?week_start=2026-11-08`
 - `POST /api/v1/journal_notes` with `{ "journal_note": { "week_start": "2026-11-08", "title": "Focus", "body": "..." } }`
 - `DELETE /api/v1/journal_notes/:id`
+- `GET /api/v1/journal_month_notes?month_start=2026-11-01`
+- `POST /api/v1/journal_month_notes` with `{ "journal_month_note": { "month_start": "2026-11-01", "title": "Theme", "body": "..." } }`
+- `DELETE /api/v1/journal_month_notes/:id`
 
 ## Auth (Clerk Hobby)
 

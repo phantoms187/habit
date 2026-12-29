@@ -58,6 +58,7 @@ describe("JournalPage", () => {
       rows.filter((row) => row.date >= start && row.date <= end)
     );
     api.fetchJournalNotes.mockResolvedValue([]);
+    api.fetchJournalMonthNotes.mockResolvedValue([]);
     api.createJournalEntry.mockImplementation(async (values) => {
       const row = { id: 10 + rows.length, ...values };
       rows = [...rows, row];

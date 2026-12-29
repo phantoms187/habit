@@ -218,3 +218,15 @@ export const createJournalNote = (journal_note) =>
   request("/journal_notes", { method: "POST", body: JSON.stringify({ journal_note }) });
 
 export const deleteJournalNote = (id) => request(`/journal_notes/${id}`, { method: "DELETE" });
+
+export const fetchJournalMonthNotes = (monthStart) =>
+  request(`/journal_month_notes?month_start=${encodeURIComponent(monthStart)}`);
+
+export const createJournalMonthNote = (journal_month_note) =>
+  request("/journal_month_notes", {
+    method: "POST",
+    body: JSON.stringify({ journal_month_note })
+  });
+
+export const deleteJournalMonthNote = (id) =>
+  request(`/journal_month_notes/${id}`, { method: "DELETE" });

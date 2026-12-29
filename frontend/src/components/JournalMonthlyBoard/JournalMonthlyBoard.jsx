@@ -2,7 +2,14 @@ import PropTypes from "prop-types";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import JournalEntryCount from "../JournalEntryCount";
-import { fetchJournalEntries } from "../../api/client";
+import NoteList from "../NoteList";
+import {
+  createJournalMonthNote,
+  deleteJournalMonthNote,
+  fetchJournalEntries,
+  fetchJournalMonthNotes
+} from "../../api/client";
+import { useJournalNotes } from "../../hooks/useJournalNotes";
 import { groupJournalEntriesByDate } from "../../utils/journalEntries";
 import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import {
@@ -23,8 +30,16 @@ import {
   WeekdayLabel,
   WeekdayRow
 } from "../MonthlySchedulePage/MonthlySchedulePage.styles";
+import { MonthNotes } from "./JournalMonthlyBoard.styles";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+const MONTH_NOTES = {
+  periodKey: "month_start",
+  fetchNotes: (monthStart) => fetchJournalMonthNotes(monthStart),
+  createNote: (note) => createJournalMonthNote(note),
+  deleteNote: (id) => deleteJournalMonthNote(id)
+};
 
 const dayOpenHandlers = (inMonth, date, openDayJournal) =>
   inMonth
@@ -47,6 +62,7 @@ const JournalMonthlyBoard = ({ monthStart }) => {
   const gridDates = useMemo(() => daysOfMonthGrid(monthStart), [monthStart]);
   const [month, setMonth] = useState({ start: null, entriesByDate: {} });
   const [error, setError] = useState("");
+  const notes = useJournalNotes(monthStart, MONTH_NOTES);
 
   const openDayJournal = (date) => {
     navigate(`/journal/daily?date=${date}`);
@@ -74,7 +90,7 @@ const JournalMonthlyBoard = ({ monthStart }) => {
 
   return (
     <>
-      {error ? <Status $error>{error}</Status> : null}
+      {error || notes.error ? <Status $error>{error || notes.error}</Status> : null}
       <MonthShell>
         <WeekdayRow aria-hidden="true">
           {WEEKDAYS.map((label) => (
@@ -105,6 +121,9 @@ const JournalMonthlyBoard = ({ monthStart }) => {
           })}
         </MonthGrid>
       </MonthShell>
+      <MonthNotes>
+        <NoteList key={notes.key} {...notes.listProps} />
+      </MonthNotes>
     </>
   );
 };
