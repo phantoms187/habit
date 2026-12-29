@@ -23,7 +23,7 @@ const VIEW_LABELS = {
 /**
  * Dashboard timeframe shell — same header chrome as Schedule.
  * Daily restores the main-page inputs (excited / exercise / priorities / todos / notes).
- * Weekly shows the review of last week.
+ * Weekly shows the review of last week and planning for the week.
  */
 const DashboardPage = () => {
   const { view: viewParam } = useParams();

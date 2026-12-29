@@ -1,5 +1,6 @@
 class WeekReviewItem < ApplicationRecord
-  KINDS = %w[big_win improvement].freeze
+  PLAN_CATEGORIES = %w[personal work family dogs].freeze
+  KINDS = (%w[big_win improvement] + PLAN_CATEGORIES.map { |category| "plan_#{category}" }).freeze
 
   belongs_to :week
 

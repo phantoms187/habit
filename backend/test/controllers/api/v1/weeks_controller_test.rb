@@ -17,6 +17,7 @@ class Api::V1::WeeksControllerTest < ActionDispatch::IntegrationTest
     assert_equal "2026-12-27", body["week_start"]
     assert_equal [], body["big_wins"]
     assert_equal [], body["improvements"]
+    assert_equal({ "personal" => [], "work" => [], "family" => [], "dogs" => [] }, body["plans"])
   end
 
   test "show rejects an invalid date" do

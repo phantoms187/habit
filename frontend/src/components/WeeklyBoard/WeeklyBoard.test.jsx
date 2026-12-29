@@ -58,6 +58,29 @@ describe("WeeklyBoard", () => {
     await waitFor(() => expect(api.deleteWeekReviewItem).toHaveBeenCalledWith(10));
   });
 
+  it("shows planning below the review and saves plans for the selected week", async () => {
+    const user = userEvent.setup();
+    api.fetchWeek.mockResolvedValue({
+      ...payload,
+      plans: { personal: [], work: [{ id: 30, kind: "plan_work", title: "Ship v2" }], family: [], dogs: [] }
+    });
+    renderWithTheme(<WeeklyBoard weekStart={weekStart} />);
+
+    expect(await screen.findByText("Ship v2")).toBeInTheDocument();
+    const review = screen.getByRole("region", { name: "Review of last week" });
+    const planning = screen.getByRole("region", { name: "Planning upcoming week" });
+    expect(review.compareDocumentPosition(planning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(planning).getByText(/27 – .*2/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Add Family", expanded: false }));
+    await user.type(screen.getByLabelText("Family plan for this week"), "Game night{Enter}");
+
+    expect(api.createWeekReviewItem).toHaveBeenCalledWith(weekStart, {
+      kind: "plan_family",
+      title: "Game night"
+    });
+  });
+
   it("shows API errors", async () => {
     api.fetchWeek.mockRejectedValue(new Error("Request failed (500)"));
     renderWithTheme(<WeeklyBoard weekStart={weekStart} />);

@@ -22,6 +22,28 @@ class Api::V1::WeekReviewItemsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "stores planning items under their category for that week" do
+    stub_clerk_auth! do
+      %w[personal work family dogs].each do |category|
+        post "/api/v1/week_review_items",
+             params: { week_start: "2026-12-27", week_review_item: { kind: "plan_#{category}", title: category } },
+             headers: auth_header,
+             as: :json
+        assert_response :created
+      end
+
+      get "/api/v1/weeks/2026-12-27", headers: auth_header
+      body = JSON.parse(response.body)
+      %w[personal work family dogs].each do |category|
+        assert_equal [ category ], body["plans"][category].map { |item| item["title"] }
+      end
+      assert_equal [], body["big_wins"]
+
+      get "/api/v1/weeks/2027-01-03", headers: auth_header
+      assert JSON.parse(response.body)["plans"].values.all?(&:empty?)
+    end
+  end
+
   test "rejects a blank title or unknown kind" do
     stub_clerk_auth! do
       post "/api/v1/week_review_items",

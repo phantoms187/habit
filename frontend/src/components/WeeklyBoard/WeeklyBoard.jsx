@@ -5,6 +5,7 @@ import { statusErrorMessage } from "../../utils/apiErrorDisplay";
 import { endOfWeekSaturday, formatLocalIsoDate, shiftWeekSunday } from "../../utils/localDate";
 import { LoadingOverlay, LoadingSpinner, Status } from "../Dashboard/Dashboard.styles";
 import EntryList from "../EntryList/EntryList";
+import WeekPlanColumns from "../WeekPlanColumns";
 import {
   Heading,
   HeadingRow,
@@ -79,9 +80,34 @@ LastWeekReview.propTypes = {
   onDelete: PropTypes.func.isRequired
 };
 
+/** Planning section shown below the review of last week. */
+export const UpcomingWeekPlan = ({ weekStart, plans, onAdd, onDelete }) => {
+  const headingId = useId();
+
+  return (
+    <Section aria-labelledby={headingId}>
+      <HeadingRow>
+        <Heading id={headingId}>Planning upcoming week</Heading>
+        <Range>
+          {shortDate(weekStart)} – {shortDate(endOfWeekSaturday(weekStart))}
+        </Range>
+      </HeadingRow>
+      <WeekPlanColumns weekStart={weekStart} plans={plans} onAdd={onAdd} onDelete={onDelete} />
+    </Section>
+  );
+};
+
+UpcomingWeekPlan.propTypes = {
+  weekStart: PropTypes.string.isRequired,
+  plans: PropTypes.objectOf(PropTypes.arrayOf(itemShape)).isRequired,
+  onAdd: PropTypes.func.isRequired,
+  onDelete: PropTypes.func.isRequired
+};
+
 const emptyWeek = {
   big_wins: [],
-  improvements: []
+  improvements: [],
+  plans: {}
 };
 
 const SPINNER_DELAY_MS = 3000;
@@ -138,6 +164,9 @@ const WeeklyBoard = ({ weekStart }) => {
     }
   };
 
+  const addItem = (kind, title) => run(() => createWeekReviewItem(weekStart, { kind, title }));
+  const removeItem = (item) => run(() => deleteWeekReviewItem(item.id));
+
   return (
     <>
       {showSpinner ? (
@@ -151,8 +180,14 @@ const WeeklyBoard = ({ weekStart }) => {
           weekStart={weekStart}
           bigWins={week.big_wins || []}
           improvements={week.improvements || []}
-          onAdd={(kind, title) => run(() => createWeekReviewItem(weekStart, { kind, title }))}
-          onDelete={(item) => run(() => deleteWeekReviewItem(item.id))}
+          onAdd={addItem}
+          onDelete={removeItem}
+        />
+        <UpcomingWeekPlan
+          weekStart={weekStart}
+          plans={week.plans || {}}
+          onAdd={addItem}
+          onDelete={removeItem}
         />
       </WeeklyBoardGrid>
     </>

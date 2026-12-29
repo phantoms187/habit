@@ -22,11 +22,21 @@ class Week < ApplicationRecord
       id: id,
       week_start: week_start.iso8601,
       big_wins: week_review_items.ordered.where(kind: "big_win").map(&:payload),
-      improvements: week_review_items.ordered.where(kind: "improvement").map(&:payload)
+      improvements: week_review_items.ordered.where(kind: "improvement").map(&:payload),
+      plans: plans_payload
     }
   end
 
   private
+
+  def plans_payload
+    grouped = week_review_items.ordered
+      .where(kind: WeekReviewItem::PLAN_CATEGORIES.map { |category| "plan_#{category}" })
+      .group_by(&:kind)
+    WeekReviewItem::PLAN_CATEGORIES.to_h do |category|
+      [ category, (grouped["plan_#{category}"] || []).map(&:payload) ]
+    end
+  end
 
   def normalize_week_start
     self.week_start = Week.start_for(week_start) if week_start

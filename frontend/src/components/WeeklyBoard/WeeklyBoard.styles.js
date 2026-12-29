@@ -52,7 +52,7 @@ export const Slot = styled.div`
 export const WeeklyBoardGrid = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 2.5rem;
   align-items: start;
   min-width: 0;
   max-width: 100%;
