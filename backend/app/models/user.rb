@@ -5,6 +5,7 @@ class User < ApplicationRecord
   has_many :dogs, dependent: :destroy
   has_many :times_this_month_entries, dependent: :destroy
   has_many :reusable_events, dependent: :destroy
+  has_many :journal_entries, dependent: :destroy
   has_one :google_calendar_connection, dependent: :destroy
 
   validates :clerk_user_id, presence: true, uniqueness: true

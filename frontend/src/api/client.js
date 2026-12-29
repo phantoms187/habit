@@ -195,3 +195,14 @@ export const updateTimesThisMonthEntry = (id, times_this_month_entry, month) =>
 
 export const deleteTimesThisMonthEntry = (id) =>
   request(`/times_this_month_entries/${id}`, { method: "DELETE" });
+
+export const fetchJournalEntry = (date) => request(`/journal_entries/${date}`);
+
+export const fetchJournalEntries = (start, end) =>
+  request(`/journal_entries?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`);
+
+export const saveJournalEntry = (date, journal_entry) =>
+  request(`/journal_entries/${date}`, {
+    method: "PUT",
+    body: JSON.stringify({ journal_entry })
+  });

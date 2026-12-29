@@ -1,6 +1,6 @@
 # Habit
 
-A daily habit tracker with a React frontend, a Rails API, and PostgreSQL. Each day has a todo list, a schedule, and notes. The UI uses an earthy palette centered on dark forest green.
+A daily habit tracker with a React frontend, a Rails API, and PostgreSQL. Each day has a todo list, a schedule, notes, and a journal entry. The UI uses an earthy palette centered on dark forest green.
 
 ## Project layout
 
@@ -49,6 +49,9 @@ API examples:
 - `POST /api/v1/todos` with `{ "date": "2026-11-13", "todo": { "title": "Walk" } }`
 - `POST /api/v1/schedule_items` with `{ "date": "...", "schedule_item": { "title": "Deep work", "starts_at": "09:00", "ends_at": "11:30" } }`
 - `POST /api/v1/notes` with `{ "date": "...", "note": { "title": "Intention", "body": "..." } }`
+- `GET /api/v1/journal_entries/2026-11-13`
+- `PUT /api/v1/journal_entries/2026-11-13` with `{ "journal_entry": { "title": "Quiet morning", "body": "..." } }`
+- `GET /api/v1/journal_entries?start=2026-11-09&end=2026-11-15`
 
 ## Auth (Clerk Hobby)
 

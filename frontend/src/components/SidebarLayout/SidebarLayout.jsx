@@ -20,12 +20,21 @@ const pathForSection = (section, pathname) => {
   return `/${section}/${view}`;
 };
 
+const SECTION_ORDER = ["dashboard", "schedule", "journal"];
+
+const currentSection = (pathname) => {
+  if (pathname === "/schedule" || pathname.startsWith("/schedule/")) return "schedule";
+  if (pathname === "/journal" || pathname.startsWith("/journal/")) return "journal";
+  return "dashboard";
+};
+
 const SidebarLayout = ({ children, year = null, nav = null, action = null }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const touchStart = useRef(null);
   const onDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const onSchedule = pathname === "/schedule" || pathname.startsWith("/schedule/");
+  const onJournal = pathname === "/journal" || pathname.startsWith("/journal/");
 
   const go = (path) => {
     navigate(path);
@@ -33,6 +42,7 @@ const SidebarLayout = ({ children, year = null, nav = null, action = null }) => 
 
   const goDashboard = () => go(pathForSection("dashboard", pathname));
   const goSchedule = () => go(pathForSection("schedule", pathname));
+  const goJournal = () => go(pathForSection("journal", pathname));
 
   const onPaneTouchStart = (event) => {
     if (event.touches.length !== 1) return;
@@ -49,8 +59,14 @@ const SidebarLayout = ({ children, year = null, nav = null, action = null }) => 
     const dy = touch.clientY - start.y;
     if (Math.abs(dx) < SWIPE_MIN_DX) return;
     if (Math.abs(dy) > Math.abs(dx) * SWIPE_MAX_DY_RATIO) return;
-    if (dx < 0 && onDashboard) goSchedule();
-    if (dx > 0 && onSchedule) goDashboard();
+    const section = currentSection(pathname);
+    const index = SECTION_ORDER.indexOf(section);
+    if (dx < 0 && index < SECTION_ORDER.length - 1) {
+      go(pathForSection(SECTION_ORDER[index + 1], pathname));
+    }
+    if (dx > 0 && index > 0) {
+      go(pathForSection(SECTION_ORDER[index - 1], pathname));
+    }
   };
 
   return (
@@ -67,6 +83,9 @@ const SidebarLayout = ({ children, year = null, nav = null, action = null }) => 
             </SidebarScheduleLabel>
             <GoogleCalendarRefreshButton />
           </SidebarScheduleRow>
+          <SidebarButton type="button" $active={onJournal} onClick={goJournal}>
+            Journal
+          </SidebarButton>
         </Sidebar>
         <Pane onTouchStart={onPaneTouchStart} onTouchEnd={onPaneTouchEnd}>
           {children}
@@ -75,8 +94,10 @@ const SidebarLayout = ({ children, year = null, nav = null, action = null }) => 
       <MobileBottomNav
         onDashboard={onDashboard}
         onSchedule={onSchedule}
+        onJournal={onJournal}
         onDashboardTab={goDashboard}
         onScheduleTab={goSchedule}
+        onJournalTab={goJournal}
       />
     </Shell>
   );
