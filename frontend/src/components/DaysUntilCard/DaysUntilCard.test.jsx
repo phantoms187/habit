@@ -5,7 +5,7 @@ import { renderWithTheme } from "../../test-utils";
 import DaysUntilCard from "./DaysUntilCard";
 
 describe("DaysUntilCard", () => {
-  it("shows Title — N days until for each entry including negatives", async () => {
+  it("shows Title: N for each entry including negatives", async () => {
     const storage = {
       load: () => [
         { id: "1", title: "Birthday", date: "2026-12-21" },
@@ -16,8 +16,9 @@ describe("DaysUntilCard", () => {
 
     renderWithTheme(<DaysUntilCard fromDate="2026-12-09" storage={storage} />);
 
-    expect(await screen.findByText("Birthday — 12 days until")).toBeInTheDocument();
-    expect(screen.getByText("Trip — -1 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Birthday: 12")).toBeInTheDocument();
+    expect(screen.getByText("Trip: -1")).toBeInTheDocument();
+    expect(screen.getByText("Trip: -1")).toHaveStyle({ fontSize: "1.15rem", fontWeight: 700 });
     expect(screen.getByText("Add countdown")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Remove Birthday" })).toBeInTheDocument();
@@ -48,7 +49,7 @@ describe("DaysUntilCard", () => {
     await waitFor(() => {
       expect(storage.save).toHaveBeenCalled();
     });
-    expect(await screen.findByText("Launch — 10 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Launch: 10")).toBeInTheDocument();
   });
 
   it("edits and removes an existing entry inline", async () => {
@@ -66,7 +67,7 @@ describe("DaysUntilCard", () => {
       <DaysUntilCard fromDate="2026-12-09" storage={storage} empty="" />
     );
 
-    expect(await screen.findByText("Birthday — 12 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Birthday: 12")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Edit" }));
     const titleInput = screen.getByLabelText("Countdown title");
@@ -77,7 +78,7 @@ describe("DaysUntilCard", () => {
     await user.type(dateInput, "2026-12-11");
     await user.click(screen.getByRole("button", { name: "Save countdown" }));
 
-    expect(await screen.findByText("Party — 2 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Party: 2")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Remove Party" }));
     const dialog = await screen.findByRole("alertdialog");
@@ -115,15 +116,15 @@ describe("DaysUntilCard", () => {
 
     renderWithTheme(<CycleHarness />);
 
-    expect(await screen.findByText("New Year — 1 days until")).toBeInTheDocument();
+    expect(await screen.findByText("New Year: 1")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Cycle forward" }));
-    expect(screen.getByText("New Year — 0 days until")).toBeInTheDocument();
+    expect(screen.getByText("New Year: 0")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Cycle past target" }));
-    expect(screen.getByText("New Year — -1 days until")).toBeInTheDocument();
+    expect(screen.getByText("New Year: -1")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Cycle backward" }));
-    expect(screen.getByText("New Year — 1 days until")).toBeInTheDocument();
+    expect(screen.getByText("New Year: 1")).toBeInTheDocument();
   });
 });

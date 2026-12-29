@@ -157,30 +157,30 @@ describe("DashboardPage", () => {
 
     renderDashboard();
 
-    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Horizon: 12")).toBeInTheDocument();
     expect(screen.getByText("Sunshine")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByText("Horizon — 11 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Horizon: 11")).toBeInTheDocument();
     expect(screen.getByText("Sunshine")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Horizon: 12")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(await screen.findByText("Horizon — 13 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Horizon: 13")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Today" }));
-    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Horizon: 12")).toBeInTheDocument();
 
     for (let step = 0; step < daysToNextMonth; step += 1) {
       await user.click(screen.getByRole("button", { name: "Next" }));
     }
     expect(
-      await screen.findByText(`Horizon — ${12 - daysToNextMonth} days until`)
+      await screen.findByText(`Horizon: ${12 - daysToNextMonth}`)
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Today" }));
-    expect(await screen.findByText("Horizon — 12 days until")).toBeInTheDocument();
+    expect(await screen.findByText("Horizon: 12")).toBeInTheDocument();
   });
 });
