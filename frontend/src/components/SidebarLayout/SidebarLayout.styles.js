@@ -123,6 +123,12 @@ export const Pane = styled.div`
   gap: 1.25rem;
   align-content: start;
   touch-action: pan-y;
+  ${({ $fill }) =>
+    $fill &&
+    `
+    display: flex;
+    flex-direction: column;
+  `}
 
   @media (max-width: ${MOBILE_NAV_MAX}) {
     /* Keep content above the fixed bottom tabs (never under the header). */

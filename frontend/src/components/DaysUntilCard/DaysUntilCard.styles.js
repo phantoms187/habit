@@ -130,7 +130,8 @@ export const Row = styled.div`
 export const Line = styled.p`
   margin: 0;
   color: ${({ theme }) => theme.colors.forest};
-  font-size: 1.05rem;
+  font-size: 1.15rem;
+  font-weight: 700;
   line-height: 1.35;
   overflow-wrap: anywhere;
 `;

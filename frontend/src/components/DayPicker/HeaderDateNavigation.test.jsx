@@ -38,6 +38,15 @@ describe("Header date navigation", () => {
     }
   });
 
+  it.each(pickers)("sets the %s header date in Nunito", (view, Picker, props) => {
+    renderWithTheme(<Picker {...props} variant="header" onChange={jest.fn()} />);
+
+    const label = screen.getByLabelText(/^Choose/);
+    const lines = view === "monthly" ? [label] : [...label.children];
+    expect(lines.length).toBeGreaterThan(0);
+    lines.forEach((line) => expect(getComputedStyle(line).fontFamily).toContain("Nunito"));
+  });
+
   it.each(pickers)("preserves the compact spacing of the %s non-header picker", (_, Picker, props) => {
     renderWithTheme(<Picker {...props} onChange={jest.fn()} />);
     expect(screen.getByRole("button", { name: "Previous" }).parentElement).toHaveStyle({

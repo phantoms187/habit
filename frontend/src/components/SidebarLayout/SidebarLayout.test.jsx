@@ -40,18 +40,27 @@ const renderAppShell = (initialPath = "/dashboard/daily") =>
             </SidebarLayout>
           }
         />
+        <Route
+          path="/journal/:view"
+          element={
+            <SidebarLayout>
+              <p>Journal view content</p>
+            </SidebarLayout>
+          }
+        />
       </Routes>
     </MemoryRouter>
   );
 
 describe("SidebarLayout", () => {
-  it("exposes mobile bottom tabs for Dashboard and Schedule", async () => {
+  it("exposes mobile bottom tabs for Dashboard, Schedule, and Journal", async () => {
     const user = userEvent.setup();
     renderAppShell("/dashboard/weekly");
 
     expect(screen.getByRole("navigation", { name: "Primary" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Schedule" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Journal" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Edit Dashboard" })).not.toBeInTheDocument();
     expect(screen.getByText("Dashboard view content")).toBeInTheDocument();
@@ -59,6 +68,9 @@ describe("SidebarLayout", () => {
 
     await user.click(screen.getByRole("button", { name: "Schedule" }));
     expect(screen.getByText("Schedule view content")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Journal" }));
+    expect(screen.getByText("Journal view content")).toBeInTheDocument();
   });
 
   it("marks Schedule active on schedule routes", () => {
@@ -70,12 +82,20 @@ describe("SidebarLayout", () => {
     );
   });
 
-  it("swipes left/right between dashboard and schedule", () => {
+  it("swipes left/right between dashboard, schedule, and journal", () => {
     renderAppShell("/dashboard/daily");
     const pane = screen.getByText("Dashboard view content").parentElement;
 
     fireEvent.touchStart(pane, { touches: [{ clientX: 200, clientY: 120 }] });
     fireEvent.touchEnd(pane, { changedTouches: [{ clientX: 80, clientY: 125 }] });
+    expect(screen.getByText("Schedule view content")).toBeInTheDocument();
+
+    fireEvent.touchStart(pane, { touches: [{ clientX: 200, clientY: 120 }] });
+    fireEvent.touchEnd(pane, { changedTouches: [{ clientX: 80, clientY: 125 }] });
+    expect(screen.getByText("Journal view content")).toBeInTheDocument();
+
+    fireEvent.touchStart(pane, { touches: [{ clientX: 80, clientY: 120 }] });
+    fireEvent.touchEnd(pane, { changedTouches: [{ clientX: 220, clientY: 118 }] });
     expect(screen.getByText("Schedule view content")).toBeInTheDocument();
 
     fireEvent.touchStart(pane, { touches: [{ clientX: 80, clientY: 120 }] });

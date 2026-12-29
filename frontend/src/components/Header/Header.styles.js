@@ -90,6 +90,7 @@ export const Brand = styled(Link)`
 export const NavSlot = styled.div`
   justify-self: center;
   display: flex;
+  flex-direction: ${({ $stacked }) => ($stacked ? "column" : "row")};
   justify-content: center;
   align-items: center;
   width: 100%;
@@ -137,6 +138,22 @@ export const HeaderYear = styled.span`
   letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.sage};
   white-space: nowrap;
+  ${({ $aboveDate, theme }) =>
+    $aboveDate &&
+    `
+    margin-bottom: 0.15rem;
+    font-family: ${theme.fonts.body};
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+
+    /* The one-line month label sits lower inside its reserved height. */
+    &:has(+ * [aria-label^="Choose month"]) {
+      position: relative;
+      top: 0.55rem;
+    }
+  `}
 `;
 
 export const Mark = styled.span`

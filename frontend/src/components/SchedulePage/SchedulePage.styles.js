@@ -98,6 +98,10 @@ export const ViewButton = styled.button`
   cursor: pointer;
   transition: 0.15s ease;
 
+  @media not all and (max-width: 900px) {
+    font-size: 1.05rem;
+  }
+
   &:hover:not(:disabled) {
     background: ${({ theme }) => theme.colors.moss};
   }

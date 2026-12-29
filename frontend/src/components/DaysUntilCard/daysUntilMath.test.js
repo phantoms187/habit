@@ -1,10 +1,10 @@
 import { calendarDaysUntil, formatDaysUntilLine } from "./daysUntilMath";
 
 describe("daysUntilMath", () => {
-  it("formats every entry as Title — N days until", () => {
-    expect(formatDaysUntilLine("Birthday", 12)).toBe("Birthday — 12 days until");
-    expect(formatDaysUntilLine("Birthday", 0)).toBe("Birthday — 0 days until");
-    expect(formatDaysUntilLine("Birthday", -1)).toBe("Birthday — -1 days until");
+  it("formats every entry as Title: N", () => {
+    expect(formatDaysUntilLine("Birthday", 12)).toBe("Birthday: 12");
+    expect(formatDaysUntilLine("Birthday", 0)).toBe("Birthday: 0");
+    expect(formatDaysUntilLine("Birthday", -1)).toBe("Birthday: -1");
   });
 
   it("returns signed calendar day counts without clamping past dates", () => {
