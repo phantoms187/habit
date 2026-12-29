@@ -58,6 +58,15 @@ data class DayPayload(
 )
 
 @Serializable
+data class ReusableEvent(
+    val id: Long,
+    val title: String,
+    val category: String? = null,
+    @SerialName("category_color") val categoryColor: String? = null,
+    @SerialName("daily_task") val dailyTask: Boolean = true,
+)
+
+@Serializable
 data class DaysUntilEntry(
     val id: Long,
     val title: String,

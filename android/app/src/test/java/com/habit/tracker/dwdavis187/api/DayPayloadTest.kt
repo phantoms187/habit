@@ -57,6 +57,22 @@ class DayPayloadTest {
     }
 
     @Test
+    fun parsesReusableEventsAndDefaultsDailyTask() {
+        val event = json.decodeFromString(
+            ReusableEvent.serializer(),
+            """{"id": 4, "title": "Walk", "category": "dogs", "category_color": null}""",
+        )
+        assertEquals("Walk", event.title)
+        assertEquals("dogs", event.category)
+        assertEquals(true, event.dailyTask)
+        val calendar = json.decodeFromString(
+            ReusableEvent.serializer(),
+            """{"id": 5, "title": "Standup", "daily_task": false}""",
+        )
+        assertEquals(false, calendar.dailyTask)
+    }
+
+    @Test
     fun mapsApiErrors() {
         assertEquals("Title can't be blank", ApiErrors.message(422, """{"error":["Title can't be blank"]}"""))
         assertEquals("Sign in required", ApiErrors.message(401, """{"error":"Sign in required"}"""))
