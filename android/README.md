@@ -15,34 +15,67 @@ Target device: BOOX Note Air 6 C (Android 16, Kaleido 3 e-paper, about 4,096 col
 
 Local Android builds can run from Android Studio on Windows (Studio JBR) or in WSL with OpenJDK 17. From Windows, `scripts/android-wsl.ps1` starts the WSL path. GitHub Actions still builds on Ubuntu with JDK 17.
 
+## Product flavors
+
+The app has two product flavors in dimension `environment`. Both keep package `com.habit.tracker.dwdavis187`.
+
+| Flavor | Used for | Clerk key | API base |
+| --- | --- | --- | --- |
+| `development` | Local emulator testing | `CLERK_PUBLISHABLE_KEY_DEVELOPMENT` (`pk_test_…`) | `HABIT_API_BASE_URL_DEVELOPMENT` (default `http://10.0.2.2:3000/api/v1`) |
+| `production` | Packaged Play Store upload | `CLERK_PUBLISHABLE_KEY_PRODUCTION` (`pk_live_…`) | `HABIT_API_BASE_URL_PRODUCTION` (default `https://habit-00to.onrender.com/api/v1`) |
+
+Build types stay `debug` and `release`. Local emulator runs use **`developmentDebug`**. The Play upload artifact is the **`productionRelease`** variant (`production` flavor + `release` build type). Android Gradle Plugin does not allow a product flavor named `release`, because that name is already the release build type. Do not upload a development-flavor build.
+
+If a flavor-specific name is unset, the older single-pair names still apply only when they match that flavor: a `pk_test_…` key or `http://…` API is development-only; a `pk_live_…` key or `https://…` API is production-only. That keeps a production key in `local.properties` from being baked into an emulator build.
+
+`CLERK_PUBLISHABLE_KEY_RELEASE` and `HABIT_API_BASE_URL_RELEASE` are accepted aliases for the production flavor.
+
 ## Configuration
 
 Copy `local.properties.example` to `local.properties` (gitignored).
 
-- `CLERK_PUBLISHABLE_KEY` — Clerk publishable key only (`pk_test_…` or `pk_live_…`). Do not put a Clerk secret key in the app.
-- `HABIT_API_BASE_URL` — Rails API base, including `/api/v1`.
+- `CLERK_PUBLISHABLE_KEY_DEVELOPMENT` — development Clerk publishable key only. Do not put a Clerk secret key in the app.
+- `HABIT_API_BASE_URL_DEVELOPMENT` — local Rails API base, including `/api/v1`. Emulator default: `http://10.0.2.2:3000/api/v1`.
+- `CLERK_PUBLISHABLE_KEY_PRODUCTION` — production Clerk publishable key only.
+- `HABIT_API_BASE_URL_PRODUCTION` — production Rails API base, including `/api/v1`.
 - `HABIT_ONYX_PEN_ENABLED` — optional. Leave `false` unless handwriting is enabled. Screen refresh uses `onyxsdk-device`. Pen raw drawing uses `onyxsdk-pen` only when this flag is true.
 
 The same names can be supplied as environment variables or Gradle properties. CI builds with the placeholder publishable key.
 
 ### Custom domain (production)
 
-Habit production web lives at `https://habit.dwdavis187.dev` (Clerk Frontend API host `clerk.habit.dwdavis187.dev`). Match that setup when testing the domain cutover:
+Habit production web lives at `https://habit.dwdavis187.dev` (Clerk Frontend API host `clerk.habit.dwdavis187.dev`). Match that setup on the **production** flavor:
 
 | Setting | Production value |
 | --- | --- |
-| `CLERK_PUBLISHABLE_KEY` | Production publishable key for `clerk.habit.dwdavis187.dev` (same as web `VITE_CLERK_PUBLISHABLE_KEY`) |
-| `HABIT_API_BASE_URL` | `https://habit-00to.onrender.com/api/v1` (same as web `VITE_API_BASE`) |
+| `CLERK_PUBLISHABLE_KEY_PRODUCTION` | Production publishable key for `clerk.habit.dwdavis187.dev` (same as web `VITE_CLERK_PUBLISHABLE_KEY`) |
+| `HABIT_API_BASE_URL_PRODUCTION` | `https://habit-00to.onrender.com/api/v1` (same as web `VITE_API_BASE`) |
 
-Alternate same API via the portfolio proxy: `https://dwdavis187.dev/api/v1`. Do not point the app at `habit-three-delta.vercel.app` or other retired hosts. Release builds keep `usesCleartextTraffic=false`; HTTPS bases need no cleartext flag. Debug builds still allow cleartext for a local Rails server at `http://10.0.2.2:3000/api/v1`.
+Alternate same API via the portfolio proxy: `https://dwdavis187.dev/api/v1`. Do not point the app at `habit-three-delta.vercel.app` or other retired hosts. Release build types keep `usesCleartextTraffic=false`; HTTPS bases need no cleartext flag. Debug build types still allow cleartext so the development flavor can call local Rails at `http://10.0.2.2:3000/api/v1`.
 
 Package name for Clerk registration: `com.habit.tracker.dwdavis187`.
 
-Release signing reads the gitignored `android/keystore.properties` file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and uses it for the release build type. Debug signing stays automatic and uses the WSL debug keystore at `~/.android/debug.keystore` when the build runs as the WSL user. The release keystore used by that properties file is `~/habit-signing/habit-release.jks` in the WSL home, outside this repository. Do not commit `keystore.properties`, `*.jks`, or passwords.
+Release signing reads the gitignored `android/keystore.properties` file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and uses it for the **release build type** of every flavor. Debug signing stays automatic and uses the WSL debug keystore at `~/.android/debug.keystore` when the build runs as the WSL user. The release keystore used by that properties file is `~/habit-signing/habit-release.jks` in the WSL home, outside this repository. Do not commit `keystore.properties`, `*.jks`, or passwords. If `keystore.properties` is absent, the release build type stays unsigned.
 
-## Build and unit tests
+## Build, Play upload, and unit tests
 
-From WSL:
+Local emulator (development flavor, debug):
+
+```bash
+cd android
+./gradlew :app:assembleDevelopmentDebug :app:testDevelopmentDebugUnitTest
+```
+
+Play Store package (production flavor, release build type). Use this AAB for upload. Signing requires `android/keystore.properties`.
+
+```bash
+cd android
+./gradlew :app:bundlePlayRelease
+# equivalent:
+# ./gradlew :app:bundleProductionRelease
+```
+
+From WSL, the helper script defaults to the development emulator variant:
 
 ```bash
 bash scripts/android-wsl.sh
@@ -54,7 +87,7 @@ From Windows, the same build starts in WSL:
 powershell -File scripts/android-wsl.ps1
 ```
 
-The script sets `JAVA_HOME` to the WSL OpenJDK 17 and runs `./gradlew :app:assembleDebug :app:testDebugUnitTest` unless other Gradle tasks are passed through.
+The script sets `JAVA_HOME` to the WSL OpenJDK 17 and runs `./gradlew :app:assembleDevelopmentDebug :app:testDevelopmentDebugUnitTest` unless other Gradle tasks are passed through.
 
 Device testing on the tablet stays manual. Emulator or phone runs skip Onyx refresh when the device service is absent.
 

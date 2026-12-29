@@ -10,7 +10,7 @@ Habit is a daily habit tracker/planner with dashboard and schedule views, an ear
 | --- | --- |
 | Web | `frontend/`: React 18, Vite 4.5, React Router 6, styled-components 5, Clerk React 6, Jest 29 + Testing Library, Storybook 7.6. JavaScript/JSX. Node >=20.9 per package.json; use the committed npm lockfile and npm commands. |
 | API | `backend/`: Rails 8.1, PostgreSQL, Puma, rack-cors, JWT validation with Clerk JWKS/RS256. |
-| Native | `android/`: native Kotlin (not a webview), Gradle 9.5.1, SDK 36/min 24, JVM target 17, high-contrast e-paper UI. Android Studio JBR 25 or WSL OpenJDK 17. |
+| Native | `android/`: native Kotlin (not a webview), Gradle 9.5.1, SDK 36/min 24, JVM target 17, high-contrast e-paper UI. Android Studio JBR 25 or WSL OpenJDK 17. Product flavors: `development` (dev Clerk key + local emulator API) and `production` (production Clerk key + production API). Emulator uses `developmentDebug`; Play upload uses `bundlePlayRelease` (`productionRelease`). |
 | Hosting | Vercel SPA at https://habit.dwdavis187.dev; Rails API at https://habit-00to.onrender.com/api/v1; Render PostgreSQL. `render.yaml` describes a free web/database blueprint, boot-time migrations and optional paid five-minute cron. `frontend/vercel.json` has a daily cron forwarder. Actual remote service settings are not verified. |
 | Auth | Clerk sign-in/sign-up, protected dashboard and schedule routes, Clerk Bearer session token to API, server-side per-user isolation. Google-associated users may separately authorize Google Calendar through Habit OAuth; email-only accounts never receive that prompt. Shared demo login is `GET /api/habit-demo` on the Habit Vercel project (`frontend/api/habit-demo.js`): rate-limited mint of a 60s Clerk sign-in token for `HABIT_DEMO_USER_ID`, then 302 to `/sign-in?__clerk_ticket=…`. Sample rows: `rake demo:seed` / `demo:reset` for Habit local today. Mint cannot reach Postgres; Rails refreshes that demo user's today on the first authenticated API request when Render has `HABIT_DEMO_USER_ID`. |
 
@@ -71,7 +71,7 @@ npm run build
 npm run storybook
 ```
 
-Vite runs on port 5173, Rails 3000, Storybook 6006. Android builds: from root `bash scripts/android-wsl.sh` or Windows `powershell -File scripts/android-wsl.ps1`; see platform README for key/API config. Check the active branch's scripts and CI workflow before running commands. Use example env files; configure real secrets only in local ignored files or host secret stores, never in Git or shared assistant notes.
+Vite runs on port 5173, Rails 3000, Storybook 6006. Android builds: from root `bash scripts/android-wsl.sh` or Windows `powershell -File scripts/android-wsl.ps1` (development emulator variant). Play upload: `./gradlew :app:bundlePlayRelease` from `android/`. See platform README for flavor-specific key/API config. Check the active branch's scripts and CI workflow before running commands. Use example env files; configure real secrets only in local ignored files or host secret stores, never in Git or shared assistant notes.
 
 ## Concurrent work and handoff
 

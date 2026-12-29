@@ -20,7 +20,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root/android"
 
 if [[ $# -eq 0 ]]; then
-  set -- :app:assembleDebug :app:testDebugUnitTest
+  set -- :app:assembleDevelopmentDebug :app:testDevelopmentDebugUnitTest
 fi
 
 exec ./gradlew "$@"

@@ -24,9 +24,13 @@ jobs:
           packages: platform-tools
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-      - name: Assemble debug and run unit tests
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --no-daemon
+      - name: Assemble debug flavors and run unit tests
+        run: ./gradlew :app:assembleDevelopmentDebug :app:assembleProductionDebug :app:testDevelopmentDebugUnitTest --no-daemon
         env:
+          CLERK_PUBLISHABLE_KEY_DEVELOPMENT: pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          HABIT_API_BASE_URL_DEVELOPMENT: http://10.0.2.2:3000/api/v1
+          CLERK_PUBLISHABLE_KEY_PRODUCTION: pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+          HABIT_API_BASE_URL_PRODUCTION: https://habit-00to.onrender.com/api/v1
           CLERK_PUBLISHABLE_KEY: pk_test_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
           HABIT_API_BASE_URL: http://10.0.2.2:3000/api/v1
           HABIT_ONYX_PEN_ENABLED: "false"

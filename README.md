@@ -91,7 +91,7 @@ Storybook runs at `http://localhost:6006`.
 
 ## Android
 
-The native client lives in `android/`. Copy `android/local.properties.example` to `android/local.properties` and set the Clerk publishable key plus the Rails API base. See [`android/README.md`](android/README.md).
+The native client lives in `android/`. Copy `android/local.properties.example` to `android/local.properties` and set the development and production Clerk publishable keys plus API bases. Local emulator testing uses the `development` flavor (`assembleDevelopmentDebug`). Play Store upload uses the `production` flavor (`bundlePlayRelease`). See [`android/README.md`](android/README.md).
 
 Local Android builds run in WSL with the WSL OpenJDK 17:
 
