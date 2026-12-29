@@ -28,7 +28,7 @@ const currentSection = (pathname) => {
   return "dashboard";
 };
 
-const SidebarLayout = ({ children, year = null, nav = null, action = null }) => {
+const SidebarLayout = ({ children, year = null, nav = null, action = null, fillPane = false }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const touchStart = useRef(null);
@@ -87,7 +87,7 @@ const SidebarLayout = ({ children, year = null, nav = null, action = null }) => 
             Journal
           </SidebarButton>
         </Sidebar>
-        <Pane onTouchStart={onPaneTouchStart} onTouchEnd={onPaneTouchEnd}>
+        <Pane $fill={fillPane} onTouchStart={onPaneTouchStart} onTouchEnd={onPaneTouchEnd}>
           {children}
         </Pane>
       </PageBody>
@@ -107,7 +107,9 @@ SidebarLayout.propTypes = {
   children: PropTypes.node,
   year: PropTypes.number,
   nav: PropTypes.node,
-  action: PropTypes.node
+  action: PropTypes.node,
+  /** Lay children out in a column so a growing child can fill the pane's height. */
+  fillPane: PropTypes.bool
 };
 
 export default SidebarLayout;

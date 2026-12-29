@@ -22,10 +22,25 @@ describe("JournalDailyEntry", () => {
     expect(screen.getByLabelText("Title")).toHaveValue("Quiet morning");
     expect(screen.getByLabelText("Entry")).toHaveValue("Tea and a walk.");
 
+    const header = screen.getByRole("heading", { level: 2 }).parentElement;
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(header).toContainElement(save);
+    expect(save.form).toBe(screen.getByLabelText("Title").form);
+
+    await user.clear(screen.getByLabelText("Entry"));
+    await user.type(screen.getByLabelText("Entry"), "A long walk.");
     await user.clear(screen.getByLabelText("Title"));
     await user.type(screen.getByLabelText("Title"), "Slow morning");
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(onSave).toHaveBeenCalledWith({ title: "Slow morning", body: "Tea and a walk." });
+    expect(onSave).toHaveBeenCalledWith({ title: "Slow morning", body: "A long walk." });
+  });
+
+  it("disables Save while an entry is saving", () => {
+    renderWithTheme(
+      <JournalDailyEntry date="2026-12-28" entry={{ title: "", body: "" }} saving onSave={jest.fn()} />
+    );
+
+    expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
   });
 });

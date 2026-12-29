@@ -89,6 +89,8 @@ describe("JournalPage", () => {
       expect(screen.getByLabelText("Title")).toHaveValue("Quiet morning");
     });
     expect(screen.getByLabelText("Entry")).toHaveValue("Tea and a walk.");
+    const pane = screen.getByLabelText("App navigation").nextElementSibling;
+    expect(getComputedStyle(pane).flexDirection).toBe("column");
     expect(screen.getByText(dayCardTitle(localIsoDate()))).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Agenda" })).not.toBeInTheDocument();
     expect(screen.queryByText("Notes")).not.toBeInTheDocument();

@@ -5,9 +5,10 @@ import Card from "../Card";
 import TextArea from "../TextArea";
 import TextInput from "../TextInput";
 import { formatLocalIsoDate } from "../../utils/localDate";
-import { Actions, Form } from "./JournalDailyEntry.styles";
+import { Form, Panel } from "./JournalDailyEntry.styles";
 
 const emptyEntry = { title: "", body: "" };
+const FORM_ID = "journal-entry-form";
 
 const dayCardTitle = (isoDate) =>
   formatLocalIsoDate(isoDate, { weekday: "short", month: "short", day: "numeric" });
@@ -39,31 +40,36 @@ const JournalDailyEntry = ({ date, entry, saving = false, onSave }) => {
     form.title !== (entry?.title || "") || form.body !== (entry?.body || emptyEntry.body);
 
   return (
-    <Card title={dayCardTitle(date)} flushHeader>
-      <Form onSubmit={handleSubmit}>
-        <TextInput
-          id="journal-title"
-          label="Title"
-          name="title"
-          value={form.title}
-          onChange={handleChange}
-          placeholder="Name this day"
-        />
-        <TextArea
-          id="journal-body"
-          label="Entry"
-          name="body"
-          value={form.body}
-          onChange={handleChange}
-          placeholder="Write about this day"
-        />
-        <Actions>
-          <Button type="submit" dirty={dirty} disabled={saving}>
+    <Panel>
+      <Card
+        title={dayCardTitle(date)}
+        flushHeader
+        headerAction={
+          <Button type="submit" form={FORM_ID} dirty={dirty} disabled={saving}>
             {saving ? "Saving…" : "Save"}
           </Button>
-        </Actions>
-      </Form>
-    </Card>
+        }
+      >
+        <Form id={FORM_ID} onSubmit={handleSubmit}>
+          <TextInput
+            id="journal-title"
+            label="Title"
+            name="title"
+            value={form.title}
+            onChange={handleChange}
+            placeholder="Name this day"
+          />
+          <TextArea
+            id="journal-body"
+            label="Entry"
+            name="body"
+            value={form.body}
+            onChange={handleChange}
+            placeholder="Write about this day"
+          />
+        </Form>
+      </Card>
+    </Panel>
   );
 };
 

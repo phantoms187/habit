@@ -17,8 +17,8 @@ import {
 } from "../../utils/localDate";
 import { periodYear, renderPeriodNav } from "../SchedulePage/periodNav";
 import ScheduleViewSwitcher, { TIMEFRAME_VIEWS } from "../SchedulePage/ScheduleViewSwitcher";
-import { HeaderTimeframe, SchedulePane, Status } from "../SchedulePage/SchedulePage.styles";
-import { DailyJournal } from "./JournalPage.styles";
+import { HeaderTimeframe, Status } from "../SchedulePage/SchedulePage.styles";
+import { DailyJournal, JournalPane } from "./JournalPage.styles";
 
 const VALID_VIEWS = new Set(TIMEFRAME_VIEWS.map((view) => view.id));
 
@@ -125,6 +125,7 @@ const JournalPage = () => {
 
   return (
     <SidebarLayout
+      fillPane={activeView === "daily"}
       year={activeView === "weekly" ? null : periodYear(activeView, date, weekStart, monthStart)}
       nav={
         <HeaderTimeframe>
@@ -147,7 +148,7 @@ const JournalPage = () => {
     >
       {activeView === "daily" && status ? <Status>{status}</Status> : null}
       {error ? <Status $error>{error}</Status> : null}
-      <SchedulePane>
+      <JournalPane $fill={activeView === "daily"}>
         {activeView === "daily" ? (
           <DailyJournal>
             <JournalDailyEntry date={date} entry={entry} saving={saving} onSave={handleSave} />
@@ -155,7 +156,7 @@ const JournalPage = () => {
         ) : null}
         {activeView === "weekly" ? <JournalWeeklyBoard weekStart={weekStart} /> : null}
         {activeView === "monthly" ? <JournalMonthlyBoard monthStart={monthStart} /> : null}
-      </SchedulePane>
+      </JournalPane>
     </SidebarLayout>
   );
 };
