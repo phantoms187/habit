@@ -40,15 +40,35 @@ class HabitApi(
     suspend fun fetchDay(date: String): DayPayload =
         json.decodeFromString(DayPayload.serializer(), request("GET", "/days/$date"))
 
-    suspend fun createTodo(date: String, title: String): Todo {
+    suspend fun createTodo(
+        date: String,
+        title: String,
+        category: String? = null,
+        categoryColor: String? = null,
+    ): Todo {
         val body = buildJsonObject {
             put("date", date)
-            put("todo", buildJsonObject { put("title", title) })
+            put(
+                "todo",
+                buildJsonObject {
+                    put("title", title)
+                    if (category != null) put("category", category)
+                    if (categoryColor != null) put("category_color", categoryColor)
+                },
+            )
         }
         return json.decodeFromString(Todo.serializer(), request("POST", "/todos", body))
     }
 
-    suspend fun updateTodo(id: Long, title: String? = null, completed: Boolean? = null, position: Int? = null): Todo {
+    suspend fun updateTodo(
+        id: Long,
+        title: String? = null,
+        completed: Boolean? = null,
+        position: Int? = null,
+        category: String? = null,
+        categoryColor: String? = null,
+        clearCategory: Boolean = false,
+    ): Todo {
         val body = buildJsonObject {
             put(
                 "todo",
@@ -56,6 +76,13 @@ class HabitApi(
                     if (title != null) put("title", title)
                     if (completed != null) put("completed", completed)
                     if (position != null) put("position", position)
+                    if (clearCategory) {
+                        put("category", kotlinx.serialization.json.JsonNull)
+                        put("category_color", kotlinx.serialization.json.JsonNull)
+                    } else {
+                        if (category != null) put("category", category)
+                        if (categoryColor != null) put("category_color", categoryColor)
+                    }
                 },
             )
         }
@@ -99,6 +126,54 @@ class HabitApi(
 
     suspend fun deleteScheduleItem(id: Long) {
         request("DELETE", "/schedule_items/$id")
+    }
+
+    suspend fun fetchReusableEvents(): List<ReusableEvent> =
+        decodeList(request("GET", "/reusable_events"))
+
+    suspend fun createReusableEvent(
+        title: String,
+        category: String? = null,
+        categoryColor: String? = null,
+        dailyTask: Boolean = true,
+    ): ReusableEvent {
+        val body = buildJsonObject {
+            put(
+                "reusable_event",
+                buildJsonObject {
+                    put("title", title)
+                    if (category != null) put("category", category)
+                    if (categoryColor != null) put("category_color", categoryColor)
+                    put("daily_task", dailyTask)
+                },
+            )
+        }
+        return json.decodeFromString(ReusableEvent.serializer(), request("POST", "/reusable_events", body))
+    }
+
+    suspend fun updateReusableEvent(
+        id: Long,
+        title: String,
+        category: String? = null,
+        categoryColor: String? = null,
+        dailyTask: Boolean = true,
+    ): ReusableEvent {
+        val body = buildJsonObject {
+            put(
+                "reusable_event",
+                buildJsonObject {
+                    put("title", title)
+                    if (category != null) put("category", category) else put("category", kotlinx.serialization.json.JsonNull)
+                    if (categoryColor != null) put("category_color", categoryColor) else put("category_color", kotlinx.serialization.json.JsonNull)
+                    put("daily_task", dailyTask)
+                },
+            )
+        }
+        return json.decodeFromString(ReusableEvent.serializer(), request("PATCH", "/reusable_events/$id", body))
+    }
+
+    suspend fun deleteReusableEvent(id: Long) {
+        request("DELETE", "/reusable_events/$id")
     }
 
     suspend fun createNote(date: String, title: String?, bodyText: String): Note {
