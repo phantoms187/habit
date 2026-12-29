@@ -46,6 +46,8 @@ bundle exec rails server -b 0.0.0.0 -p 3000
 API examples:
 
 - `GET /api/v1/days/2026-11-13`
+- `GET /api/v1/weeks/2026-11-08`
+- `POST /api/v1/week_review_items` with `{ "week_start": "2026-11-08", "week_review_item": { "kind": "big_win", "title": "Finished the book" } }` (`kind` is `big_win` or `improvement`)
 - `POST /api/v1/todos` with `{ "date": "2026-11-13", "todo": { "title": "Walk" } }`
 - `POST /api/v1/schedule_items` with `{ "date": "...", "schedule_item": { "title": "Deep work", "starts_at": "09:00", "ends_at": "11:30" } }`
 - `POST /api/v1/notes` with `{ "date": "...", "note": { "title": "Intention", "body": "..." } }`

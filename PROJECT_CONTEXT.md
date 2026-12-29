@@ -28,6 +28,8 @@ Habit is a daily habit tracker/planner with dashboard and schedule views, an ear
 
 ## Existing progress and latest development
 
+The web weekly dashboard (`/dashboard/weekly`, `frontend/src/components/WeeklyBoard/`) opens with a review of last week: "Big wins" and "How I'll improve" entry lists. Entries belong to the user's `weeks` row for the displayed Sunday-start week and are stored in `week_review_items`. API: `GET weeks/:week_start`, `POST week_review_items`, `DELETE week_review_items/:id`. Android does not show this review yet.
+
 Recent merged work (not a claim that every feature has been production-tested):
 - [#116](https://github.com/phantoms187/habit/pull/116): compact edge-to-edge monthly calendar for viewports <=900px; preserves full month grid on larger screens; reuses shared mobile viewport hook.
 - [#115](https://github.com/phantoms187/habit/pull/115): responsive day-card activity format. Desktop retains time/category/action controls; mobile displays title and color with expand-to-details, while create form retains time/category.
